@@ -7,13 +7,13 @@ All notable changes to Waveform are documented here. Format follows
 ## [Unreleased]
 
 ### added
-- short-lived (jwt) SoundCloud tokens are renewed in the background, so the
+- short-lived (jwt) soundcloud tokens are renewed in the background, so the
   account stays signed in; when renewal is impossible the app says the session
   expired and offers to sign in again. not yet verified against a live jwt
   account.
 
 ### fixed
-- windows: cookies read from the sign-in window carried a trailing NUL, so the
+- windows: cookies read from the sign-in window carried a trailing nul, so the
   token was never recognised.
 - sign-in checks every token cookie and retries after a network error; a pasted
   token is checked before it is saved.

@@ -38,23 +38,34 @@ class MockTokenVerifier implements TokenVerifier {
 }
 
 class HttpTokenVerifier implements TokenVerifier {
-  const HttpTokenVerifier(this._dio, this._ids);
+  const HttpTokenVerifier(this._dio, this._ids, {this.log});
 
   final Dio _dio;
   final ClientIdResolver _ids;
+  final void Function(String message)? log;
 
+  /// A JWT is asked about with its own client_id first and the scraped one
+  /// second: neither is documented to work, so a token is refused only when
+  /// both refuse it. Which one worked is remembered for later requests.
   @override
   Future<TokenCheck> check(String token) async {
-    final own = OauthToken.parse(token).clientId;
+    final own = _ids.payloadFor(token);
     var result = await _ask(token, own);
-    // A stale scraped client_id also answers 401: rotate it and ask again.
-    if (own == null && result is TokenRejected) {
-      try {
-        await _ids.refresh();
-      } catch (_) {
-        return const TokenUnreachable();
+    if (result is TokenRejected) {
+      // The scraped client_id may simply be stale, which also answers 401.
+      if (own == null) {
+        try {
+          await _ids.refresh();
+        } catch (_) {
+          return const TokenUnreachable();
+        }
       }
       result = await _ask(token, null);
+      if (own != null && result is TokenValid) _ids.refuse(own);
+    }
+    if (OauthToken.parse(token).isJwt) {
+      final source = _ids.payloadFor(token) == null ? 'bundle' : 'payload';
+      log?.call('[auth] /me → ${result.runtimeType} (client_id from $source)');
     }
     return result;
   }

@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'oauth_token.dart';
+
 /// Добывает `client_id` так же, как веб-клиент/yt-dlp: грузит soundcloud.com,
 /// перебирает <script src> (с конца — там основной бандл), ищет в JS
 /// `client_id:"<32 alnum>"`. Кэширует; [refresh] форсит повторную добычу
@@ -16,6 +18,21 @@ class ClientIdResolver {
   static const _plain = ResponseType.plain;
 
   Future<String> get() async => _cached ?? await _dedupedFetch();
+
+  /// Ids from JWT payloads that api-v2 refused while the scraped one worked.
+  final _refused = <String>{};
+
+  /// The id from [token]'s payload, unless there is none or it was refused.
+  String? payloadFor(String? token) {
+    final id = OauthToken.parse(token).clientId;
+    return id == null || _refused.contains(id) ? null : id;
+  }
+
+  /// The id to send a request authorised by [token] with.
+  Future<String> forToken(String? token) async =>
+      payloadFor(token) ?? await get();
+
+  void refuse(String clientId) => _refused.add(clientId);
 
   /// Параллельные get()/refresh() делят один запрос в полёте, а не качают
   /// главную и бандлы по нескольку раз.

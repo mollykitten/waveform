@@ -530,6 +530,84 @@ void main() {
       ]);
     });
 
+    /// api-v2 that takes the token [good] only with the scraped client_id.
+    Dio bundleOnly(String good) => Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final cid = options.queryParameters['client_id'] as String;
+            seen.add((cid, options.headers['Authorization'] as String?));
+            final ok =
+                cid == 'cid' &&
+                options.headers['Authorization'] == 'OAuth $good';
+            final response = Response<dynamic>(
+              requestOptions: options,
+              statusCode: ok ? 200 : 401,
+              data: <String, dynamic>{'id': 7, 'collection': <dynamic>[]},
+            );
+            ok
+                ? handler.resolve(response)
+                : handler.reject(
+                    DioException(requestOptions: options, response: response),
+                  );
+          },
+        ),
+      );
+
+    test('a refused payload client_id falls back to the scraped one', () async {
+      final token = fakeJwt(clientId: 'ClientOfTheToken');
+      final verifier = HttpTokenVerifier(bundleOnly(token), ids);
+
+      expect(await verifier.check(token), isA<TokenValid>());
+
+      expect(seen.map((e) => e.$1), ['ClientOfTheToken', 'cid']);
+      expect(await ids.forToken(token), 'cid');
+    });
+
+    test('a token is refused only when both client ids refuse it', () async {
+      final token = fakeJwt(clientId: 'ClientOfTheToken');
+      final verifier = HttpTokenVerifier(bundleOnly('other'), ids);
+
+      expect(await verifier.check(token), isA<TokenRejected>());
+      expect(ids.payloadFor(token), 'ClientOfTheToken');
+    });
+
+    test('a request refused for its client_id is sent again', () async {
+      final token = fakeJwt(clientId: 'ClientOfTheToken');
+      await auth().signIn(token, userId: '7');
+      final client = bundleOnly(token);
+      final verifier = HttpTokenVerifier(client, ids);
+      final r = SessionRefresher(
+        currentToken: () => state().userToken,
+        isExpired: () => state().sessionExpired,
+        check: verifier.check,
+        exchange: (_) async => const ExchangeRejected(),
+        beginRotation: () =>
+            (_, _) => false,
+        markExpired: auth().markExpired,
+        log: Talker(),
+      );
+
+      await api(client, r.recover).streamTracks();
+
+      expect(seen.map((e) => e.$1), [
+        'ClientOfTheToken',
+        'ClientOfTheToken',
+        'cid',
+        'cid',
+      ]);
+      expect(state().sessionExpired, isFalse);
+    });
+
+    test('an expired session never returns an empty likes page', () async {
+      await auth().signIn('old', userId: '7');
+      auth().markExpired('old');
+      await expectLater(
+        api(dio('old'), null).likesPage(),
+        throwsA(isA<SessionExpiredException>()),
+      );
+    });
+
     test('a second 401 is not retried again', () async {
       await auth().signIn('old', userId: '7');
       final r = refresher((_) async => renewed('7'));

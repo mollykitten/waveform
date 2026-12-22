@@ -160,7 +160,11 @@ class SessionRefresher {
     if (expiresAt == null) return;
     // Look again once it has really run out, or later with a growing pause.
     final untilDead = expiresAt.difference(_now()) + const Duration(seconds: 5);
-    final wait = untilDead > _backoff ? untilDead : _backoff;
+    // A token the server still takes can wait until it has run out; a failed
+    // attempt is repeated sooner.
+    final wait = result == Recovery.stillValid && untilDead > _backoff
+        ? untilDead
+        : _backoff;
     _backoff = _backoff * 2 > _maxBackoff ? _maxBackoff : _backoff * 2;
     _schedule(wait, 'retry');
   }

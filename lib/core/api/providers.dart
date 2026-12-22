@@ -55,6 +55,7 @@ final tokenVerifierProvider = Provider<TokenVerifier>((ref) {
   return HttpTokenVerifier(
     ref.watch(_dioProvider),
     ref.watch(clientIdResolverProvider),
+    log: ref.watch(talkerProvider).info,
   );
 });
 
@@ -94,6 +95,7 @@ final webviewApiExecutorProvider = Provider<WebviewApiExecutor?>((ref) {
     },
     tokenGetter: () async => ref.read(authControllerProvider).userToken,
     clientIdGetter: () => ids.get(),
+    clientIdFor: ids.forToken,
     log: ref.watch(talkerProvider),
   );
   ref.onDispose(ex.dispose);

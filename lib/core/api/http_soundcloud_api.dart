@@ -61,15 +61,16 @@ class HttpSoundcloudApi implements SoundcloudApi {
       ? null
       : Options(headers: {'Authorization': 'OAuth $token'});
 
-  /// A JWT only works with the client_id it was issued to.
-  Future<String> _clientId(String? token) async =>
-      OauthToken.parse(token).clientId ?? await _ids.get();
+  /// Anonymous and legacy requests use the scraped id, a JWT its own unless
+  /// api-v2 has refused that one.
+  Future<String> _clientId(String? token) => _ids.forToken(token);
 
-  /// Runs a personal request; after a 401 that renewed the token it is
-  /// repeated exactly once.
+  /// Runs a personal request; after a 401 that renewed the token, or settled
+  /// which client_id it takes, the request is repeated exactly once.
   Future<T> _withRecovery<T>(Future<T> Function(String? token) call) async {
     if (_expired) throw const SessionExpiredException();
     final token = _token;
+    final sentAs = _ids.payloadFor(token);
     try {
       return await call(token);
     } on DioException catch (e) {
@@ -79,7 +80,9 @@ class HttpSoundcloudApi implements SoundcloudApi {
       }
       await recover(token);
       final next = _token;
-      if (_expired || next == token) rethrow;
+      if (_expired || (next == token && _ids.payloadFor(next) == sentAs)) {
+        rethrow;
+      }
       return call(next);
     }
   }
@@ -124,12 +127,13 @@ class HttpSoundcloudApi implements SoundcloudApi {
   Future<LikeOutcome> writeOutcome(String method, String path) async {
     if (_expired) return LikeOutcome.expired;
     final token = _token;
+    final sentAs = _ids.payloadFor(token);
     var status = await _writeStatus(method, path);
     final recover = _recover;
     if (status == 401 && recover != null && token != null) {
       final recovery = await recover(token);
       if (_expired) return LikeOutcome.expired;
-      if (_token != token) {
+      if (_token != token || _ids.payloadFor(_token) != sentAs) {
         status = await _writeStatus(method, path);
       } else if (recovery == Recovery.unavailable) {
         return LikeOutcome.failed;
@@ -356,28 +360,36 @@ class HttpSoundcloudApi implements SoundcloudApi {
     String? nextHref,
     int limit = 50,
   }) async {
-    return _tryAuthed<({List<Track> tracks, String? nextHref})>(() async {
-      late final dynamic data;
-      if (nextHref != null) {
-        // Cursor-страница: SC возвращает полный URL уже с offset=<курсор>;
-        // достаточно подмешать наш свежий client_id и токен.
-        data = await _getUrl(nextHref, true);
-      } else {
-        final id = await _meId();
-        if (id == null) {
-          return (tracks: <Track>[], nextHref: null);
+    return _tryAuthed<({List<Track> tracks, String? nextHref})>(
+      () async {
+        late final dynamic data;
+        if (nextHref != null) {
+          // Cursor-страница: SC возвращает полный URL уже с offset=<курсор>;
+          // достаточно подмешать наш свежий client_id и токен.
+          data = await _getUrl(nextHref, true);
+        } else {
+          final id = await _meId();
+          if (id == null) {
+            if (_expired) throw const SessionExpiredException();
+            return (tracks: <Track>[], nextHref: null);
+          }
+          data = await _get('/users/$id/track_likes', {'limit': limit}, true);
         }
-        data = await _get('/users/$id/track_likes', {'limit': limit}, true);
-      }
-      final page = _page(
-        data,
-        (j) => TrackDto.fromJson(asMap(j['track'] ?? j)),
-      );
-      return (
-        tracks: page.mapList((d) => d.toDomain()),
-        nextHref: page.nextHref,
-      );
-    }, () async => (tracks: <Track>[], nextHref: null));
+        final page = _page(
+          data,
+          (j) => TrackDto.fromJson(asMap(j['track'] ?? j)),
+        );
+        return (
+          tracks: page.mapList((d) => d.toDomain()),
+          nextHref: page.nextHref,
+        );
+      },
+      () async {
+        // An empty page would look like "no likes" and wipe the list.
+        if (_expired) throw const SessionExpiredException();
+        return (tracks: <Track>[], nextHref: null);
+      },
+    );
   }
 
   /// GET абсолютного URL (для next_href пагинации). Подмешиваем свежий

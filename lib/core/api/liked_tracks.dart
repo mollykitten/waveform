@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'me_likes.dart';
@@ -22,7 +24,8 @@ class LikedTracksController extends Notifier<Set<String>> {
     ref.watch(
       authControllerProvider.select((a) => a.accountKey),
     ); // перезагрузка при login/logout
-    _load();
+    // Nothing to report here: an expired session is shown by the top bar.
+    unawaited(_load().catchError((Object _) {}));
     return const {};
   }
 

@@ -16,6 +16,7 @@ class WebviewApiExecutor {
     required Future<JsRunner> Function() createRunner,
     required Future<String?> Function() tokenGetter,
     required Future<String> Function() clientIdGetter,
+    Future<String> Function(String token)? clientIdFor,
     required Talker log,
     Duration pollInterval = const Duration(milliseconds: 150),
     int maxPolls = 60,
@@ -26,6 +27,7 @@ class WebviewApiExecutor {
   }) : _createRunner = createRunner,
        _tokenGetter = tokenGetter,
        _clientIdGetter = clientIdGetter,
+       _clientIdFor = clientIdFor,
        _log = log,
        _pollInterval = pollInterval,
        _maxPolls = maxPolls,
@@ -37,6 +39,7 @@ class WebviewApiExecutor {
   final Future<JsRunner> Function() _createRunner;
   final Future<String?> Function() _tokenGetter;
   final Future<String> Function() _clientIdGetter;
+  final Future<String> Function(String)? _clientIdFor;
   final Talker _log;
   final Duration _pollInterval;
   final int _maxPolls;
@@ -228,7 +231,10 @@ window.__wfRefresh = null;
     if (token == null || token.isEmpty) {
       throw StateError('executor: no oauth token');
     }
-    final cid = OauthToken.parse(token).clientId ?? await _clientIdGetter();
+    final cid =
+        await _clientIdFor?.call(token) ??
+        OauthToken.parse(token).clientId ??
+        await _clientIdGetter();
     await _eval(_script(method, path, token, cid));
     return _awaitStatus(_readExpr, '$method $path');
   }
