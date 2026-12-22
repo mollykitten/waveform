@@ -66,6 +66,7 @@ dependencies:
   audio_service_mpris: ^0.2.1
   audio_service_platform_interface: ^0.1.3
   dbus: ^0.7.12
+  phosphoricons_flutter: 1.1.1
 
 dev_dependencies:
   flutter_test:
