@@ -37,6 +37,19 @@ class OauthToken {
 
   final bool isJwt;
 
+  /// What a log may say about [raw]: its kind and time left, never a part of
+  /// the value.
+  static String describe(String? raw, DateTime now) {
+    final token = OauthToken.parse(raw);
+    if (!token.isJwt) {
+      return (raw ?? '').startsWith('2-') ? 'legacy token' : 'unknown token';
+    }
+    final expiresAt = token.expiresAt;
+    return expiresAt == null
+        ? 'JWT without exp'
+        : 'JWT, expires in ${expiresAt.difference(now).inSeconds}s';
+  }
+
   /// Only used to plan a refresh; the server alone says a token is dead.
   final DateTime? expiresAt;
 

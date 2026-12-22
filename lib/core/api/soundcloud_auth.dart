@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../log/talker.dart';
 import '../storage/token_store.dart';
+import 'oauth_token.dart';
 
 /// Состояние авторизации SoundCloud.
 ///
@@ -122,8 +123,9 @@ class AuthController extends Notifier<SoundcloudAuth> {
     });
   }
 
-  // В логи — только тип и длину: ни префикс, ни хвост токена не светим.
-  String _describe(String t) => 'token (len ${t.length})';
+  // В логи — только тип, срок и длину: ни префикс, ни хвост токена не светим.
+  String _describe(String t) =>
+      '${OauthToken.describe(t, DateTime.now())} (len ${t.length})';
 
   /// client_id добывается автоматически из веб-бандла (как в yt-dlp/FetchClientID).
   void setClientId(String id) => state = state.copyWith(clientId: id);

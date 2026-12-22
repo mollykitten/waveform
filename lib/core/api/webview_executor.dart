@@ -106,7 +106,10 @@ class WebviewApiExecutor {
     Future<TokenCheck> Function(String) check,
   ) async {
     final found = await _runner!.oauthTokens().timeout(_cookieTimeout);
-    _log.info('[executor] ${found.length} token candidate(s)');
+    _log.info(
+      '[executor] ${found.length} oauth_token cookie(s), '
+      'new value: ${found.any((t) => t != current)}',
+    );
     TokenExchange? outcome;
     for (final token in found) {
       if (token == current) continue;

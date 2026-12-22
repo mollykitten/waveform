@@ -71,6 +71,10 @@ class SessionRefresher {
 
   /// Shortest pause between two attempts that did not come from the start.
   static const cooldown = Duration(seconds: 30);
+
+  /// A Dart timer stands still while the computer sleeps, so a long wait is
+  /// split and the wall clock is looked at again after each piece.
+  static const tick = Duration(seconds: 30);
   static const _maxBackoff = Duration(minutes: 10);
   static const _staleAfterRotation = Duration(minutes: 5);
 
@@ -85,6 +89,7 @@ class SessionRefresher {
 
   Future<Recovery>? _running;
   Timer? _timer;
+  DateTime? _dueAt;
   Duration _backoff = cooldown;
   DateTime? _blockedUntil;
   Recovery? _blockedWith;
@@ -97,15 +102,21 @@ class SessionRefresher {
     final current = _currentToken();
     if (current == null) return Recovery.unavailable;
     if (current != usedToken) return Recovery.rotated;
-    return _join(confirmFirst: true);
+    return _join(confirmFirst: true, reason: '401');
   }
 
   /// Plans the next renewal; a token without `exp` needs none.
   void arm({bool afterRotation = false}) {
     _timer?.cancel();
     if (_disposed || _isExpired()) return;
-    final expiresAt = OauthToken.parse(_currentToken()).expiresAt;
-    if (expiresAt == null) return;
+    final token = _currentToken();
+    final expiresAt = OauthToken.parse(token).expiresAt;
+    if (expiresAt == null) {
+      _log.info(
+        '[session] ${OauthToken.describe(token, _now())}: no renewal planned',
+      );
+      return;
+    }
     var wait = expiresAt.difference(_now()) - lead;
     if (!afterRotation) {
       if (wait.isNegative) wait = Duration.zero;
@@ -116,12 +127,32 @@ class SessionRefresher {
     } else if (wait < cooldown) {
       wait = cooldown;
     }
-    _log.info('[session] renewal in ${wait.inSeconds}s');
-    _timer = Timer(wait, () => unawaited(_renewAhead()));
+    _log.info(
+      '[session] ${OauthToken.describe(token, _now())}: '
+      'renewal in ${wait.inSeconds}s',
+    );
+    final expired = !expiresAt.isAfter(_now());
+    _schedule(wait, expired ? 'expired token' : 'before exp');
   }
 
-  Future<void> _renewAhead() async {
-    final result = await _join(confirmFirst: false);
+  void _schedule(Duration wait, String reason) {
+    _dueAt = _now().add(wait);
+    _wait(reason);
+  }
+
+  void _wait(String reason) {
+    _timer?.cancel();
+    final left = _dueAt!.difference(_now());
+    final piece = left > tick ? tick : left;
+    _timer = Timer(piece.isNegative ? Duration.zero : piece, () {
+      final late = _now().difference(_dueAt!);
+      if (late.isNegative) return _wait(reason);
+      unawaited(_renewAhead(late > tick ? '$reason, after sleep' : reason));
+    });
+  }
+
+  Future<void> _renewAhead(String reason) async {
+    final result = await _join(confirmFirst: false, reason: reason);
     if (_disposed) return;
     // A rotation has planned the next one already.
     if (result == Recovery.rotated || result == Recovery.expired) return;
@@ -131,17 +162,20 @@ class SessionRefresher {
     final untilDead = expiresAt.difference(_now()) + const Duration(seconds: 5);
     final wait = untilDead > _backoff ? untilDead : _backoff;
     _backoff = _backoff * 2 > _maxBackoff ? _maxBackoff : _backoff * 2;
-    _timer?.cancel();
-    _timer = Timer(wait, () => unawaited(_renewAhead()));
+    _schedule(wait, 'retry');
   }
 
-  Future<Recovery> _join({required bool confirmFirst}) {
+  Future<Recovery> _join({required bool confirmFirst, required String reason}) {
     final running = _running;
     if (running != null) return running;
     final blockedUntil = _blockedUntil;
     if (blockedUntil != null && _now().isBefore(blockedUntil)) {
       return Future.value(_blockedWith);
     }
+    _log.info(
+      '[session] renewal check (reason: $reason, '
+      '${OauthToken.describe(_currentToken(), _now())})',
+    );
     final run = _run(confirmFirst).then(_remember);
     _running = run;
     return run.whenComplete(() => _running = null);
@@ -153,7 +187,7 @@ class SessionRefresher {
     _blockedUntil = repeatable ? _now().add(cooldown) : null;
     _blockedWith = repeatable ? result : null;
     if (result == Recovery.rotated) _backoff = cooldown;
-    _log.info('[session] ${result.name}');
+    _log.info('[session] renewal finished: ${result.name}');
     return result;
   }
 
@@ -171,8 +205,13 @@ class SessionRefresher {
       if (_disposed) return Recovery.unavailable;
       if (exchanged is ExchangedToken) {
         if (!commit(exchanged.token, exchanged.userId)) {
+          _log.warning('[session] rotation refused: account state changed');
           return Recovery.unavailable;
         }
+        _log.info(
+          '[session] rotated to '
+          '${OauthToken.describe(exchanged.token, _now())}',
+        );
         arm(afterRotation: true);
         return Recovery.rotated;
       }

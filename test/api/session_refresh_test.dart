@@ -61,6 +61,7 @@ void main() {
   SessionRefresher refresher(
     Future<TokenExchange> Function(String) exchange, {
     DateTime Function()? now,
+    Talker? log,
   }) => SessionRefresher(
     currentToken: () => state().userToken,
     isExpired: () => state().sessionExpired,
@@ -80,7 +81,7 @@ void main() {
       );
     },
     markExpired: auth().markExpired,
-    log: Talker(),
+    log: log ?? Talker(),
     now: now ?? DateTime.now,
   );
 
@@ -247,6 +248,51 @@ void main() {
         expect(exchanges, 1);
         clock.elapse(const Duration(minutes: 2));
         expect(exchanges, 2);
+        r.dispose();
+      });
+    });
+
+    test('a computer that slept renews soon after waking', () {
+      fakeAsync((clock) {
+        final start = DateTime.utc(2030);
+        var slept = Duration.zero;
+        DateTime now() => start.add(clock.elapsed + slept);
+        unawaited(
+          auth().signIn(
+            fakeJwt(exp: start.add(const Duration(hours: 1))),
+            userId: '7',
+          ),
+        );
+        final r = refresher((_) async => const ExchangeUnavailable(), now: now)
+          ..arm();
+
+        clock.elapse(const Duration(minutes: 1));
+        expect(exchanges, 0);
+        // The timer saw none of this time.
+        slept = const Duration(hours: 2);
+        clock.elapse(SessionRefresher.tick);
+        expect(exchanges, 1);
+        r.dispose();
+      });
+    });
+
+    test('logs say what happened and never the token', () {
+      fakeAsync((clock) {
+        final start = DateTime.utc(2030);
+        final old = fakeJwt(exp: start, tag: 'secret-old');
+        final log = Talker();
+        unawaited(auth().signIn(old, userId: '7'));
+        final r = refresher(
+          (_) async => const ExchangeRejected(),
+          now: () => start.add(clock.elapsed),
+          log: log,
+        )..arm();
+        clock.elapse(Duration.zero);
+
+        final text = log.history.map((e) => e.message).join('\n');
+        expect(text, contains('reason: expired token, JWT, expires in 0s'));
+        expect(text, contains('renewal finished: expired'));
+        expect(text, isNot(contains(old.split('.')[1])));
         r.dispose();
       });
     });
