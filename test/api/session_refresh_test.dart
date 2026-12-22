@@ -770,6 +770,15 @@ void main() {
       );
     });
 
+    test('an expired session never returns an empty history', () async {
+      await auth().signIn('old', userId: '7');
+      auth().markExpired('old');
+      await expectLater(
+        api(dio('old'), null).historyPageWithTime(),
+        throwsA(isA<SessionExpiredException>()),
+      );
+    });
+
     test('a second 401 is not retried again', () async {
       await auth().signIn('old', userId: '7');
       final r = refresher((_) async => renewed('7'));

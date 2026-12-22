@@ -60,7 +60,8 @@ class ListeningStats {
 /// если нет авторизации.
 final statsProvider = FutureProvider<ListeningStats>(
   (ref) => loadListeningStats(
-    ref.read(soundcloudApiProvider),
+    // Watched: another account, or a new sign-in, means other numbers.
+    ref.watch(soundcloudApiProvider),
     ref.read(talkerProvider),
   ),
 );
