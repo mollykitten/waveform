@@ -356,10 +356,14 @@ void WebView::GetAllCookies(
       return;
     }
 
-    cookieManager->GetCookies(
+    // waveform patch: a synchronous failure never runs the handler, and the
+    // Dart call would wait forever.
+    std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>> reply =
+        std::move(result);
+    HRESULT started = cookieManager->GetCookies(
         nullptr,
         Callback<ICoreWebView2GetCookiesCompletedHandler>(
-            [result = std::move(result)](
+            [result = reply](
                 HRESULT hr, ICoreWebView2CookieList *cookieList) -> HRESULT {
               if (FAILED(hr) || !cookieList) {
                 result->Error("0", "Failed to get cookies");
@@ -444,6 +448,9 @@ void WebView::GetAllCookies(
               return S_OK;
             })
             .Get());
+    if (FAILED(started)) {
+      reply->Error("0", "Failed to request cookies");
+    }
 
   } else {
     result->Error("0", "webview not created");

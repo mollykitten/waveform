@@ -103,6 +103,11 @@ std::string ConvertLPCWSTRToString(LPCWSTR lpcwszStr) {
 
   WideCharToMultiByte(CP_UTF8, 0, lpcwszStr, -1, &str[0], strLength, nullptr,
                       nullptr);
+  // waveform patch: with -1 the length counts the terminating NUL, which
+  // reached Dart inside every cookie name, value and domain.
+  if (strLength > 0) {
+    str.resize(strLength - 1);
+  }
   return str;
 }
 

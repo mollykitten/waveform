@@ -20,8 +20,8 @@ import 'vector_store.dart';
 
 /// The actual SoundCloud profile identity, never an OAuth-token fingerprint.
 final listeningIdentityProvider = FutureProvider<String>((ref) async {
-  final auth = ref.watch(authControllerProvider);
-  if (!auth.isAuthenticated) return 'anonymous';
+  final account = ref.watch(authControllerProvider.select((a) => a.accountKey));
+  if (account == null) return 'anonymous';
   final rail = await ref.watch(soundcloudApiProvider).rail();
   if (rail.me == null) throw WaveFailure.source;
   return rail.me!.id;
@@ -86,7 +86,7 @@ class RecommendationsController extends Notifier<RecommendationState> {
 
   @override
   RecommendationState build() {
-    ref.listen(authControllerProvider.select((s) => s.userToken), (_, _) {
+    ref.listen(authControllerProvider.select((s) => s.accountKey), (_, _) {
       cancel();
       state = const RecommendationState();
     });
@@ -141,11 +141,11 @@ class RecommendationsController extends Notifier<RecommendationState> {
     final token = _cancel = CancelToken();
     final previous = append ? state.items : const <Recommendation>[];
     state = RecommendationState(items: state.items, busy: true);
-    final account = ref.read(authControllerProvider).userToken;
+    final account = ref.read(authControllerProvider).accountKey;
     void check() {
       if (!ref.mounted ||
           token.isCancelled ||
-          account != ref.read(authControllerProvider).userToken) {
+          account != ref.read(authControllerProvider).accountKey) {
         throw WaveFailure.cancelled;
       }
     }

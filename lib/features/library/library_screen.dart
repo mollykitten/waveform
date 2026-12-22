@@ -9,6 +9,7 @@ import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/liked_tracks.dart';
 import '../../core/api/me_likes.dart';
+import '../../core/api/oauth_token.dart';
 import '../../core/api/soundcloud_api.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../core/log/talker.dart';
@@ -363,7 +364,9 @@ class _PaginatedLikesTabState extends ConsumerState<_PaginatedLikesTab>
         child: EmptyState(
           icon: Icons.error_outline,
           title: 'couldn’t load likes',
-          subtitle: state.error.toString(),
+          subtitle: state.error is SessionExpiredException
+              ? 'your session expired — sign in again'
+              : 'check your connection and try again',
           actionLabel: 'retry',
           onAction: () => ref.read(meLikesPagedProvider.notifier).reset(),
         ),

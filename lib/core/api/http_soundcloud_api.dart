@@ -14,8 +14,11 @@ import 'dto/playlist_dto.dart';
 import 'dto/track_dto.dart';
 import 'dto/user_dto.dart';
 import 'mappers.dart';
+import 'oauth_token.dart';
+import 'session_refresher.dart';
 import 'soundcloud_api.dart';
 import 'soundcloud_auth.dart';
+import 'token_verifier.dart';
 import 'webview_executor.dart';
 
 /// Живой клиент api-v2 (порт логики yt-dlp). Анонимно — по client_id;
@@ -29,20 +32,67 @@ class HttpSoundcloudApi implements SoundcloudApi {
     this._ids, {
     this.auth,
     this.executor,
+    SoundcloudAuth Function()? authReader,
+    Future<Recovery> Function(String usedToken)? recover,
+    void Function(String token, String userId)? onUserId,
     required Talker talker,
-  }) : _log = talker;
+  }) : _authReader = authReader,
+       _recover = recover,
+       _onUserId = onUserId,
+       _log = talker;
 
   final Dio _dio;
   final ClientIdResolver _ids;
   final SoundcloudAuth? auth;
   final WebviewApiExecutor? executor;
   final Talker _log;
+  final SoundcloudAuth Function()? _authReader;
+  final Future<Recovery> Function(String usedToken)? _recover;
+  final void Function(String token, String userId)? _onUserId;
+
+  /// The token rotates under a living instance, so it is read per request.
+  SoundcloudAuth? get _session => _authReader?.call() ?? auth;
+  String? get _token => _authed ? _session!.userToken : null;
+  bool get _expired => _session?.sessionExpired == true;
 
   static const _base = 'https://api-v2.soundcloud.com';
 
-  Options? get _authOptions => auth?.isAuthenticated == true
-      ? Options(headers: {'Authorization': 'OAuth ${auth!.userToken}'})
-      : null;
+  Options? _authOptions(String? token) => token == null
+      ? null
+      : Options(headers: {'Authorization': 'OAuth $token'});
+
+  /// Anonymous and legacy requests use the scraped id, a JWT its own unless
+  /// api-v2 has refused that one.
+  Future<String> _clientId(String? token) => _ids.forToken(token);
+
+  /// Whether [status] may be about the token or the client_id it was sent
+  /// with: api-v2 can refuse a JWT's own client_id with a 400 as well.
+  static bool _refusal(int? status, String? sentAs) =>
+      status == 401 || (status == 400 && sentAs != null);
+
+  /// Runs a personal request; after a refusal that renewed the token, or settled
+  /// which client_id it takes, the request is repeated exactly once.
+  Future<T> _withRecovery<T>(Future<T> Function(String? token) call) async {
+    if (_expired) throw const SessionExpiredException();
+    final token = _token;
+    final sentAs = _ids.payloadFor(token);
+    try {
+      return await call(token);
+    } on DioException catch (e) {
+      final recover = _recover;
+      if (!_refusal(e.response?.statusCode, sentAs) ||
+          recover == null ||
+          token == null) {
+        rethrow;
+      }
+      await recover(token);
+      final next = _token;
+      if (_expired || (next == token && _ids.payloadFor(next) == sentAs)) {
+        rethrow;
+      }
+      return call(next);
+    }
+  }
 
   /// GET с client_id; при 401 — рефреш client_id и одна повторная попытка.
   ///
@@ -54,21 +104,24 @@ class HttpSoundcloudApi implements SoundcloudApi {
     Map<String, dynamic>? query,
     bool authed = false,
   ]) async {
-    Future<Response<dynamic>> call() async {
-      final cid = await _ids.get();
+    Future<Response<dynamic>> send(String? token) async {
+      final cid = await _clientId(token);
       return _dio.get(
         '$_base$path',
         queryParameters: {'client_id': cid, ...?query},
-        options: authed ? _authOptions : null,
+        options: _authOptions(token),
       );
     }
+
+    if (authed) return (await _withRecovery(send)).data;
+    Future<Response<dynamic>> call() => send(null);
 
     try {
       return (await call()).data;
     } on DioException catch (e) {
       // 401 на личной ручке — это токен пользователя, а не протухший
       // client_id: ротация id тут не поможет, отдаём ошибку как есть.
-      if (e.response?.statusCode == 401 && !authed) {
+      if (e.response?.statusCode == 401) {
         await _ids.refresh();
         return (await call()).data;
       }
@@ -79,43 +132,59 @@ class HttpSoundcloudApi implements SoundcloudApi {
   /// PUT/DELETE на личную ручку (лайк/репост). Если есть webview-executor —
   /// гоним через него (обходит DataDome-403); иначе/при сбое — Dio-фолбэк.
   Future<LikeOutcome> writeOutcome(String method, String path) async {
+    if (_expired) return LikeOutcome.expired;
+    final token = _token;
+    final sentAs = _ids.payloadFor(token);
+    var status = await _writeStatus(method, path);
+    final recover = _recover;
+    if (_refusal(status, sentAs) && recover != null && token != null) {
+      final recovery = await recover(token);
+      if (_expired) return LikeOutcome.expired;
+      if (_token != token || _ids.payloadFor(_token) != sentAs) {
+        status = await _writeStatus(method, path);
+      } else if (recovery == Recovery.unavailable) {
+        return LikeOutcome.failed;
+      }
+    }
+    return switch (status) {
+      200 || 201 => LikeOutcome.ok,
+      401 || 403 || 429 => LikeOutcome.blocked,
+      _ => LikeOutcome.failed,
+    };
+  }
+
+  /// HTTP status of one write; 0 when there was no answer.
+  Future<int> _writeStatus(String method, String path) async {
     final ex = executor;
     if (ex != null) {
       try {
-        final status = await ex.send(method: method, path: path);
-        if (status == 200 || status == 201) return LikeOutcome.ok;
-        if (status == 401 || status == 403 || status == 429) {
-          return LikeOutcome.blocked;
-        }
-        return LikeOutcome.failed;
+        return await ex.send(method: method, path: path);
       } catch (e, st) {
         _log.warning('executor write failed → dio fallback', e, st);
       }
     }
     try {
-      final cid = await _ids.get();
+      final token = _token;
+      final cid = await _clientId(token);
       await _dio.request(
         '$_base$path',
         queryParameters: {'client_id': cid},
-        options: Options(method: method, headers: _authOptions?.headers),
+        options: Options(method: method, headers: _authOptions(token)?.headers),
       );
-      return LikeOutcome.ok;
+      return 200;
     } on DioException catch (e, st) {
       _log.warning('$method $path failed', e, st);
-      final code = e.response?.statusCode ?? 0;
-      return (code == 401 || code == 403 || code == 429)
-          ? LikeOutcome.blocked
-          : LikeOutcome.failed;
+      return e.response?.statusCode ?? 0;
     } catch (e, st) {
       _log.warning('$method $path failed', e, st);
-      return LikeOutcome.failed;
+      return 0;
     }
   }
 
   PageDto<T> _page<T>(dynamic data, T Function(Map<String, dynamic>) item) =>
       PageDto.parse(asMap(data), item);
 
-  bool get _authed => auth?.isAuthenticated == true;
+  bool get _authed => _session?.isAuthenticated == true;
 
   /// Если залогинены — пробуем персональную ручку; при ошибке/анониме —
   /// анонимный фоллбек (чтобы UI не падал на закрытых эндпоинтах).
@@ -242,11 +311,17 @@ class HttpSoundcloudApi implements SoundcloudApi {
   Future<String?> _fetchMeId() async {
     try {
       final id = asMap(await _get('/me', null, true))['id'];
+      if (id != null) _noteUserId('$id');
       return id == null ? null : '$id';
     } catch (e, st) {
       _log.warning('failed to resolve /me id', e, st);
       return null;
     }
+  }
+
+  void _noteUserId(String userId) {
+    final token = _token;
+    if (token != null) _onUserId?.call(token, userId);
   }
 
   // /users/{id}/track_likes отдаёт обёртки `{created_at, track:{…}}`.
@@ -284,19 +359,26 @@ class HttpSoundcloudApi implements SoundcloudApi {
     int limit = 50,
     int offset = 0,
   }) async {
-    return _tryAuthed(() async {
-      final data = await _get('/me/play-history/tracks', {
-        'limit': limit,
-        'offset': offset,
-      }, true);
-      return _page(
-        data,
-        (j) => (
-          track: TrackDto.fromJson(asMap(j['track'] ?? j)),
-          playedAt: asEpochMs(j['played_at']),
-        ),
-      ).mapList((p) => (track: p.track.toDomain(), playedAt: p.playedAt));
-    }, () async => const <TimedPlay>[]);
+    return _tryAuthed(
+      () async {
+        final data = await _get('/me/play-history/tracks', {
+          'limit': limit,
+          'offset': offset,
+        }, true);
+        return _page(
+          data,
+          (j) => (
+            track: TrackDto.fromJson(asMap(j['track'] ?? j)),
+            playedAt: asEpochMs(j['played_at']),
+          ),
+        ).mapList((p) => (track: p.track.toDomain(), playedAt: p.playedAt));
+      },
+      () async {
+        // Empty would read as "nothing was ever played".
+        if (_expired) throw const SessionExpiredException();
+        return const <TimedPlay>[];
+      },
+    );
   }
 
   @override
@@ -304,28 +386,24 @@ class HttpSoundcloudApi implements SoundcloudApi {
     String? nextHref,
     int limit = 50,
   }) async {
-    return _tryAuthed<({List<Track> tracks, String? nextHref})>(() async {
-      late final dynamic data;
-      if (nextHref != null) {
-        // Cursor-страница: SC возвращает полный URL уже с offset=<курсор>;
-        // достаточно подмешать наш свежий client_id и токен.
-        data = await _getUrl(nextHref, true);
-      } else {
-        final id = await _meId();
-        if (id == null) {
-          return (tracks: <Track>[], nextHref: null);
-        }
-        data = await _get('/users/$id/track_likes', {'limit': limit}, true);
+    // A failure is thrown, not turned into an empty page: an empty page would
+    // look like "no likes" and wipe the list.
+    if (!_authed) return (tracks: <Track>[], nextHref: null);
+    late final dynamic data;
+    if (nextHref != null) {
+      // Cursor-страница: SC возвращает полный URL уже с offset=<курсор>;
+      // достаточно подмешать наш свежий client_id и токен.
+      data = await _getUrl(nextHref, true);
+    } else {
+      final id = await _meId();
+      if (id == null) {
+        if (_expired) throw const SessionExpiredException();
+        throw StateError('could not resolve the account id');
       }
-      final page = _page(
-        data,
-        (j) => TrackDto.fromJson(asMap(j['track'] ?? j)),
-      );
-      return (
-        tracks: page.mapList((d) => d.toDomain()),
-        nextHref: page.nextHref,
-      );
-    }, () async => (tracks: <Track>[], nextHref: null));
+      data = await _get('/users/$id/track_likes', {'limit': limit}, true);
+    }
+    final page = _page(data, (j) => TrackDto.fromJson(asMap(j['track'] ?? j)));
+    return (tracks: page.mapList((d) => d.toDomain()), nextHref: page.nextHref);
   }
 
   /// GET абсолютного URL (для next_href пагинации). Подмешиваем свежий
@@ -337,17 +415,20 @@ class HttpSoundcloudApi implements SoundcloudApi {
     if (uri.scheme != 'https' || uri.host != 'api-v2.soundcloud.com') {
       throw StateError('refusing next_href on foreign host: ${uri.host}');
     }
-    Future<Response<dynamic>> call() async {
-      final cid = await _ids.get();
+    Future<Response<dynamic>> send(String? token) async {
+      final cid = await _clientId(token);
       final query = {...uri.queryParameters, 'client_id': cid};
       final full = uri.replace(queryParameters: query).toString();
-      return _dio.get(full, options: authed ? _authOptions : null);
+      return _dio.get(full, options: _authOptions(token));
     }
+
+    if (authed) return (await _withRecovery(send)).data;
+    Future<Response<dynamic>> call() => send(null);
 
     try {
       return (await call()).data;
     } on DioException catch (e) {
-      if (e.response?.statusCode == 401 && !authed) {
+      if (e.response?.statusCode == 401) {
         await _ids.refresh();
         return (await call()).data;
       }
@@ -357,7 +438,9 @@ class HttpSoundcloudApi implements SoundcloudApi {
 
   Future<Artist?> _meProfile() async {
     try {
-      return UserDto.fromJson(asMap(await _get('/me', null, true))).toDomain();
+      final me = UserDto.fromJson(asMap(await _get('/me', null, true)));
+      _noteUserId('${me.id}');
+      return me.toDomain();
     } catch (_) {
       return null;
     }
@@ -803,25 +886,14 @@ class HttpSoundcloudApi implements SoundcloudApi {
 
   /// `/me` с переданным токеном: 200 + наличие `id` ⇒ токен пользовательский.
   @override
-  Future<bool> verifyToken(String token) async {
-    try {
-      final cid = await _ids.get();
-      final res = await _dio.get(
-        '$_base/me',
-        queryParameters: {'client_id': cid},
-        options: Options(headers: {'Authorization': 'OAuth $token'}),
-      );
-      return asMap(res.data)['id'] != null;
-    } catch (_) {
-      return false;
-    }
-  }
+  Future<bool> verifyToken(String token) async =>
+      await HttpTokenVerifier(_dio, _ids).check(token) is TokenValid;
 
   @override
   Future<LikeOutcome> setLiked(String trackId, bool liked) async {
     if (!_authed) return LikeOutcome.failed;
     final id = await _meId();
-    if (id == null) return LikeOutcome.failed;
+    if (id == null) return _expired ? LikeOutcome.expired : LikeOutcome.failed;
     return writeOutcome(
       liked ? 'PUT' : 'DELETE',
       '/users/$id/track_likes/$trackId',
@@ -851,7 +923,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
   Future<LikeOutcome> setReposted(String trackId, bool reposted) async {
     if (!_authed) return LikeOutcome.failed;
     final id = await _meId();
-    if (id == null) return LikeOutcome.failed;
+    if (id == null) return _expired ? LikeOutcome.expired : LikeOutcome.failed;
     return writeOutcome(
       reposted ? 'PUT' : 'DELETE',
       '/users/$id/track_reposts/$trackId',
@@ -885,7 +957,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
   Future<LikeOutcome> setFollowing(String userId, bool following) async {
     if (!_authed) return LikeOutcome.failed;
     final id = await _meId();
-    if (id == null) return LikeOutcome.failed;
+    if (id == null) return _expired ? LikeOutcome.expired : LikeOutcome.failed;
     return writeOutcome(
       following ? 'PUT' : 'DELETE',
       '/users/$id/followings/$userId',

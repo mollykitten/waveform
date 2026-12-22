@@ -30,7 +30,7 @@ class FollowedUsersController extends Notifier<Set<String>> {
 
   @override
   Set<String> build() {
-    ref.watch(authControllerProvider);
+    ref.watch(authControllerProvider.select((a) => a.accountKey));
     _epoch++;
     _snapshot = {};
     _overrides.clear();

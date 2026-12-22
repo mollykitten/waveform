@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../log/talker.dart';
 import 'me_likes.dart';
 import '../../shared/models/track.dart';
 import 'providers.dart';
@@ -19,8 +22,16 @@ class LikedTracksController extends Notifier<Set<String>> {
 
   @override
   Set<String> build() {
-    ref.watch(authControllerProvider); // перезагрузка при login/logout
-    _load();
+    ref.watch(
+      authControllerProvider.select((a) => a.accountKey),
+    ); // перезагрузка при login/logout
+    // The top bar shows an expired session; here it is enough to log.
+    final log = ref.read(talkerProvider);
+    unawaited(
+      _load().catchError((Object e) {
+        log.warning('likes load failed: ${e.runtimeType}');
+      }),
+    );
     return const {};
   }
 
