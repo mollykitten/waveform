@@ -17,6 +17,7 @@ import 'package:waveform_app/core/audio/audio_engine.dart';
 import 'package:waveform_app/core/log/talker.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/features/track/track_screen.dart';
+import 'package:waveform_app/shared/models/collection.dart';
 import 'package:waveform_app/shared/models/comment.dart';
 import 'package:waveform_app/shared/models/track.dart';
 import 'package:waveform_app/shared/widgets/selectable_block.dart';
@@ -63,8 +64,12 @@ void main() {
           overrides: [
             soundcloudApiProvider.overrideWithValue(const MockSoundcloudApi()),
             trackDetailProvider(_track.id).overrideWith(
-              (ref) async =>
-                  (track: _track, comments: <Comment>[], related: <Track>[]),
+              (ref) async => (
+                track: _track,
+                comments: <Comment>[],
+                related: <Track>[],
+                inPlaylists: <Collection>[],
+              ),
             ),
             audioEngineProvider.overrideWithValue(engine),
             likedTracksProvider.overrideWith(StubLikedTracks.new),

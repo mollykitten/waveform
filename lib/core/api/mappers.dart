@@ -90,6 +90,7 @@ extension UserDtoMapper on UserDto {
     followingsCount: followingsCount,
     verified: verified,
     avatarUrl: hiResArtwork(avatarUrl),
+    description: description ?? '',
   );
 }
 

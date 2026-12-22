@@ -25,6 +25,8 @@ class MockSoundcloudApi implements SoundcloudApi {
       (title: 'made for you', items: Mock.madeForYou),
       (title: 'new crew, suggested for you', items: Mock.newCrew),
     ],
+    // The mock account is signed out on the rail, so the chart is filled.
+    trending: Mock.tracks,
   ));
 
   @override
@@ -32,8 +34,8 @@ class MockSoundcloudApi implements SoundcloudApi {
     recentlyPlayed: Mock.recentlyPlayed,
     likes: Mock.likes,
     playlists: Mock.playlists,
+    likedPlaylists: Mock.madeForYou,
     albums: Mock.albums,
-    stations: Mock.stations,
     following: Mock.newCrew,
     history: Mock.listeningHistory,
   ));
@@ -51,6 +53,7 @@ class MockSoundcloudApi implements SoundcloudApi {
       track: t,
       comments: Mock.commentsFor(t),
       related: Mock.related(id),
+      inPlaylists: Mock.playlists,
     ));
   }
 
@@ -68,6 +71,9 @@ class MockSoundcloudApi implements SoundcloudApi {
       tracks: Mock.tracks,
       albums: Mock.albums,
       playlists: Mock.playlists,
+      popular: Mock.tracks.take(5).toList(),
+      similar: Mock.artistsToFollow,
+      links: const [(title: 'website', url: 'https://example.com')],
     ));
   }
 
@@ -88,6 +94,7 @@ class MockSoundcloudApi implements SoundcloudApi {
           .toList(),
       artists: Mock.artistsToFollow.where((a) => match(a.name)).toList(),
       playlists: Mock.playlists.where((p) => match(p.title)).toList(),
+      albums: Mock.albums.where((p) => match(p.title)).toList(),
     ));
   }
 

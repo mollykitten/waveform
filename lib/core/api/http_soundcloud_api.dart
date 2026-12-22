@@ -271,30 +271,9 @@ class HttpSoundcloudApi implements SoundcloudApi {
     return shelves;
   }
 
-  Future<List<Collection>> _searchPlaylists(
-    String genre, {
-    bool albums = false,
-  }) async {
-    final data = await _get(albums ? '/search/albums' : '/search/playlists', {
-      'q': genre,
-      'limit': 12,
-    });
+  Future<List<Collection>> _searchPlaylists(String genre) async {
+    final data = await _get('/search/playlists', {'q': genre, 'limit': 12});
     return _page(data, PlaylistDto.fromJson).mapList((d) => d.toDomain());
-  }
-
-  Future<List<Collection>> _genreStations(String genre) async {
-    final data = await _get('/search/users', {'q': genre, 'limit': 10});
-    return _page(data, UserDto.fromJson).mapList(
-      (u) => Collection(
-        id: '${u.id}',
-        title: u.username,
-        subtitle: 'artist station',
-        kind: CollectionKind.station,
-        target: CollectionTarget.artist,
-        handle: u.permalink,
-        coverUrl: hiResArtwork(u.avatarUrl),
-      ),
-    );
   }
 
   // Личные коллекции в api-v2 — по /users/{id}/…, а НЕ /me/… (последние 404).
@@ -330,8 +309,19 @@ class HttpSoundcloudApi implements SoundcloudApi {
     if (id == null) return const [];
     return _page(
       await _get('/users/$id/track_likes', {'limit': limit}, true),
-      (j) => TrackDto.fromJson(asMap(j['track'] ?? j)),
-    ).mapList((d) => d.toDomain());
+      _likedTrack,
+    ).collection;
+  }
+
+  /// A likes item is `{created_at, track}`. Without the wrapper `created_at`
+  /// is the upload date, so it is not read.
+  Track _likedTrack(Map<String, dynamic> item) {
+    final wrapped = item['track'];
+    final track = TrackDto.fromJson(asMap(wrapped ?? item)).toDomain();
+    if (wrapped == null) return track;
+    return track.copyWith(
+      likedAt: DateTime.tryParse(asStr(item['created_at'])),
+    );
   }
 
   Future<List<Collection>> _mePlaylists() async {
@@ -341,6 +331,46 @@ class HttpSoundcloudApi implements SoundcloudApi {
       await _get('/users/$id/playlists_without_albums', {'limit': 40}, true),
       (j) => PlaylistDto.fromJson(asMap(j['playlist'] ?? j)),
     ).mapList((d) => d.toDomain());
+  }
+
+  /// Saved playlists and albums of others, ten pages at most. A page that
+  /// fails after the first keeps what was already loaded.
+  Future<List<PlaylistDto>> _likedSets() async {
+    final id = await _meId();
+    if (id == null) return const [];
+    var data = await _get('/users/$id/playlist_likes', {'limit': 100}, true);
+    final sets = <PlaylistDto>[];
+    for (var page = 1; ; page++) {
+      final body = asMap(data);
+      for (final item in asMapList(body['collection'])) {
+        final playlist = item['playlist'];
+        if (playlist is Map) sets.add(PlaylistDto.fromJson(asMap(playlist)));
+      }
+      final next = body['next_href'];
+      if (page == 10 || next is! String || next.isEmpty) break;
+      try {
+        data = await _getUrl(next, true);
+      } catch (e, st) {
+        _log.warning('playlist likes: page ${page + 1} failed', e, st);
+        break;
+      }
+    }
+    return sets;
+  }
+
+  Future<List<Collection>> _meAlbums() async {
+    final id = await _meId();
+    if (id == null) return const [];
+    return _userPlaylists(int.parse(id), albums: true);
+  }
+
+  /// [first] then [then], each id once.
+  List<Collection> _joined(List<Collection> first, List<Collection> then) {
+    final seen = <String>{};
+    return [
+      for (final item in [...first, ...then])
+        if (seen.add(item.id)) item,
+    ];
   }
 
   Future<List<Track>> _playHistory([int limit = 12]) async => _page(
@@ -402,8 +432,8 @@ class HttpSoundcloudApi implements SoundcloudApi {
       }
       data = await _get('/users/$id/track_likes', {'limit': limit}, true);
     }
-    final page = _page(data, (j) => TrackDto.fromJson(asMap(j['track'] ?? j)));
-    return (tracks: page.mapList((d) => d.toDomain()), nextHref: page.nextHref);
+    final page = _page(data, _likedTrack);
+    return (tracks: page.collection, nextHref: page.nextHref);
   }
 
   /// GET абсолютного URL (для next_href пагинации). Подмешиваем свежий
@@ -496,6 +526,9 @@ class HttpSoundcloudApi implements SoundcloudApi {
       () => streamTracks(limit: 12),
       () => Future.value(<Track>[]),
     );
+    final trending = _authed
+        ? Future.value(<Track>[])
+        : _publicOrEmpty('trending chart', _trending);
     List<Shelf> shelves;
     try {
       shelves = await _mixedShelves();
@@ -509,7 +542,22 @@ class HttpSoundcloudApi implements SoundcloudApi {
           (title: g, items: await _searchPlaylists(g)),
       ];
     }
-    return (stream: await stream, shelves: shelves);
+    return (stream: await stream, shelves: shelves, trending: await trending);
+  }
+
+  /// Answers `{score, track}` items. Only this kind and genre are known to
+  /// work; others answer 404.
+  Future<List<Track>> _trending() async {
+    final data = await _get('/charts', {
+      'kind': 'trending',
+      'genre': 'soundcloud:genres:all-music',
+      'limit': 20,
+    });
+    return [
+      for (final item in asMapList(asMap(data)['collection']))
+        if (item['track'] case final Map<dynamic, dynamic> track)
+          TrackDto.fromJson(asMap(track)).toDomain(),
+    ];
   }
 
   @override
@@ -528,15 +576,8 @@ class HttpSoundcloudApi implements SoundcloudApi {
       () => _mePlaylists(),
       () async => const <Collection>[],
     );
-    // Публичные секции не должны ронять лайки и плейлисты при сбое.
-    final albums = _publicOrEmpty(
-      'albums',
-      () => _searchPlaylists(_genres[0], albums: true),
-    );
-    final stations = _publicOrEmpty(
-      'stations',
-      () => _genreStations(_genres[1]),
-    );
+    final ownAlbums = _tryAuthed(_meAlbums, () async => const <Collection>[]);
+    final saved = _tryAuthed(_likedSets, () async => const <PlaylistDto>[]);
     final following = _tryAuthed(
       () => _meFollowings(),
       () async => const <Collection>[],
@@ -545,26 +586,38 @@ class HttpSoundcloudApi implements SoundcloudApi {
       () => _playHistory(),
       () async => const <Track>[],
     );
+    final own = await playlists;
+    final sets = await saved;
+    final ownIds = {for (final p in own) p.id};
+    final likedPlaylists = _joined(const [], [
+      for (final set in sets)
+        if (!set.isAlbum) set.toDomain(),
+    ]).where((p) => !ownIds.contains(p.id)).toList();
+    final albums = _joined(await ownAlbums, [
+      for (final set in sets)
+        if (set.isAlbum) set.toDomain(),
+    ]);
     return (
       recentlyPlayed: await recent,
       likes: await likes,
-      playlists: await playlists,
-      albums: await albums,
-      stations: await stations,
+      playlists: own,
+      likedPlaylists: likedPlaylists,
+      albums: albums,
       following: await following,
       history: await history,
     );
   }
 
-  Future<List<Collection>> _publicOrEmpty(
+  /// An optional section: a failure empties it instead of failing the screen.
+  Future<List<T>> _publicOrEmpty<T>(
     String what,
-    Future<List<Collection>> Function() load,
+    Future<List<T>> Function() load,
   ) async {
     try {
       return await load();
     } catch (e, st) {
-      _log.warning('library: $what failed → empty', e, st);
-      return const <Collection>[];
+      _log.warning('$what failed → empty', e, st);
+      return <T>[];
     }
   }
 
@@ -617,6 +670,8 @@ class HttpSoundcloudApi implements SoundcloudApi {
     // Только сам трек обязателен — комменты/related не должны ронять страницу.
     final commentsF = _trackComments(id);
     final relatedF = relatedTracks(id);
+    final albumsF = _containing(id, 'albums');
+    final playlistsF = _containing(id, 'playlists_without_albums');
 
     final dto = TrackDto.fromJson(asMap(await _get('/tracks/$id')));
     final wave = await _waveform(dto.waveformUrl);
@@ -624,8 +679,19 @@ class HttpSoundcloudApi implements SoundcloudApi {
         ? dto.toDomain()
         : dto.toDomain().copyWith(waveform: wave);
 
-    return (track: track, comments: await commentsF, related: await relatedF);
+    return (
+      track: track,
+      comments: await commentsF,
+      related: await relatedF,
+      inPlaylists: [...await albumsF, ...await playlistsF],
+    );
   }
+
+  Future<List<Collection>> _containing(String trackId, String kind) =>
+      _publicOrEmpty('$kind with $trackId', () async {
+        final data = await _get('/tracks/$trackId/$kind', {'limit': 10});
+        return _page(data, PlaylistDto.fromJson).mapList((d) => d.toDomain());
+      });
 
   Future<List<Comment>> _trackComments(String id) async {
     try {
@@ -710,19 +776,61 @@ class HttpSoundcloudApi implements SoundcloudApi {
   @override
   Future<ArtistProfile> artistProfile(String handle) async {
     final user = await _resolveUser(handle);
+    // Optional sections never throw, so they can run while the tracks, the
+    // only required part, are awaited first.
+    final albums = _userPlaylists(user.id, albums: true);
+    final playlists = _userPlaylists(user.id);
+    final popular = _publicOrEmpty('top tracks', () => _topTracks(user.id));
+    final similar = _publicOrEmpty(
+      'related artists',
+      () => _relatedArtists(user.id),
+    );
+    final links = _publicOrEmpty('web profiles', () => _webProfiles(user.id));
     final tracks = _page(
       await _get('/users/${user.id}/tracks', {'limit': 20}),
       TrackDto.fromJson,
     ).mapList((d) => d.toDomain());
-    // Альбомы/плейлисты — реальные коллекции этого артиста по /users/{id}/…
-    final albums = await _userPlaylists(user.id, albums: true);
-    final playlists = await _userPlaylists(user.id);
     return (
       artist: user.toDomain(),
       tracks: tracks,
-      albums: albums,
-      playlists: playlists,
+      albums: await albums,
+      playlists: await playlists,
+      popular: await popular,
+      similar: await similar,
+      links: await links,
     );
+  }
+
+  Future<List<Track>> _topTracks(int userId) async {
+    final data = await _get('/users/$userId/toptracks', {'limit': 10});
+    // The server ignores `limit` here.
+    return _page(
+      data,
+      TrackDto.fromJson,
+    ).collection.take(10).map((d) => d.toDomain()).toList();
+  }
+
+  Future<List<Artist>> _relatedArtists(int userId) async {
+    final data = await _get('/users/$userId/relatedartists', {'limit': 10});
+    return _page(data, UserDto.fromJson).mapList((u) => u.toDomain());
+  }
+
+  /// Answers a bare array. Only web links are kept: they are opened outside
+  /// the app, and the artist types them in.
+  Future<List<ArtistLink>> _webProfiles(int userId) async {
+    final data = await _get('/users/soundcloud:users:$userId/web-profiles');
+    final links = <ArtistLink>[];
+    for (final item in asMapList(data)) {
+      final url = asStr(item['url']);
+      final scheme = Uri.tryParse(url)?.scheme;
+      if (scheme != 'http' && scheme != 'https') continue;
+      final title = asStr(item['title']);
+      links.add((
+        title: title.isEmpty ? asStr(item['network']) : title,
+        url: url,
+      ));
+    }
+    return links;
   }
 
   @override
@@ -733,11 +841,16 @@ class HttpSoundcloudApi implements SoundcloudApi {
         tracks: const <Track>[],
         artists: const <Artist>[],
         playlists: const <Collection>[],
+        albums: const <Collection>[],
       );
     }
     final tracksF = _get('/search/tracks', {'q': q, 'limit': 20});
     final usersF = _get('/search/users', {'q': q, 'limit': 15});
     final playlistsF = _get('/search/playlists', {'q': q, 'limit': 15});
+    final albumsF = _publicOrEmpty('album search', () async {
+      final data = await _get('/search/albums', {'q': q, 'limit': 15});
+      return _page(data, PlaylistDto.fromJson).mapList((d) => d.toDomain());
+    });
     return (
       tracks: _page(
         await tracksF,
@@ -751,6 +864,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
         await playlistsF,
         PlaylistDto.fromJson,
       ).mapList((d) => d.toDomain()),
+      albums: await albumsF,
     );
   }
 
