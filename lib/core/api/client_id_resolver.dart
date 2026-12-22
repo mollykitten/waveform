@@ -46,10 +46,8 @@ class ClientIdResolver {
     });
   }
 
-  Future<String> refresh() async {
-    _cached = null;
-    return get();
-  }
+  /// A failed scrape keeps the previous id, which may still be good.
+  Future<String> refresh() => _dedupedFetch();
 
   Future<String> _fetch() async {
     final home = await _dio.get<String>(

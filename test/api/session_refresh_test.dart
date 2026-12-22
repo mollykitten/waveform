@@ -695,6 +695,18 @@ void main() {
       expect(ids.payloadFor(token), 'ClientOfTheToken');
     });
 
+    test('a failed scrape still accepts a token the old id takes', () async {
+      final token = fakeJwt(clientId: 'ClientOfTheToken');
+      final verifier = HttpTokenVerifier(bundleOnly(token), _NoScrape());
+      expect(await verifier.check(token), isA<TokenValid>());
+    });
+
+    test('a failed scrape never proves a token dead', () async {
+      final token = fakeJwt(clientId: 'ClientOfTheToken');
+      final verifier = HttpTokenVerifier(bundleOnly('other'), _NoScrape());
+      expect(await verifier.check(token), isA<TokenUnreachable>());
+    });
+
     test('a request refused for its client_id is sent again', () async {
       final token = fakeJwt(clientId: 'ClientOfTheToken');
       await auth().signIn(token, userId: '7');
@@ -855,6 +867,12 @@ class _Ids extends ClientIdResolver {
 
   @override
   Future<String> refresh() async => 'cid';
+}
+
+/// Holds an id from earlier but cannot scrape a new one.
+class _NoScrape extends _Ids {
+  @override
+  Future<String> refresh() async => throw StateError('no page');
 }
 
 class _MemoryStore extends TokenStore {

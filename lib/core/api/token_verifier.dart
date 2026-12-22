@@ -53,12 +53,15 @@ class HttpTokenVerifier implements TokenVerifier {
     var result = await _ask(token, own);
     if (result is TokenRejected) {
       // The scraped client_id may simply be stale, which also answers 401.
+      var fresh = true;
       try {
         await _ids.refresh();
       } catch (_) {
-        return const TokenUnreachable();
+        fresh = false;
       }
       result = await _ask(token, null);
+      // An old id can still prove a token good, but not dead.
+      if (!fresh && result is TokenRejected) result = const TokenUnreachable();
       if (own != null && result is TokenValid) _ids.refuse(own);
     }
     if (OauthToken.parse(token).isJwt) {
