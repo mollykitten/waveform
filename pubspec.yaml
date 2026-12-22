@@ -117,6 +117,14 @@ flutter:
   assets:
     - assets/widevine/
     - assets/tray/
+    - assets/fonts/OFL.txt
+
+  # Geologica (OFL, assets/fonts/OFL.txt): one variable file, weights go
+  # through the `wght` axis.
+  fonts:
+    - family: Geologica
+      fonts:
+        - asset: "assets/fonts/Geologica[CRSV,SHRP,slnt,wght].ttf"
 
   # To add assets to your application, add an assets section, like this:
   # assets:

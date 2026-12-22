@@ -10,6 +10,7 @@ import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/app.dart';
+import 'app/theme/font_license.dart';
 import 'core/audio/media_controls.dart';
 import 'core/audio/waveform_audio_handler.dart';
 import 'core/log/talker.dart';
@@ -22,6 +23,8 @@ Future<void> main(List<String> args) async {
   // WebView titlebars run this entrypoint in a secondary Flutter engine
   // without the primary window/audio plugins. Do not bootstrap the app there.
   if (runWebViewTitleBarWidget(args)) return;
+
+  registerFontLicenses();
 
   // just_audio has no native Windows/Linux implementation (the channel call
   // throws MissingPluginException and every track ends up "unavailable"), so
