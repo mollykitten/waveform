@@ -112,6 +112,7 @@ final sessionRefresherProvider = Provider<SessionRefresher?>((ref) {
   final auth = ref.read(authControllerProvider.notifier);
   final verifier = ref.watch(tokenVerifierProvider);
   final executor = ref.watch(webviewApiExecutorProvider);
+  final pending = ref.watch(pendingExchangesProvider);
   bool same() => auth.current.accountKey == account;
 
   final refresher = SessionRefresher(
@@ -120,10 +121,12 @@ final sessionRefresherProvider = Provider<SessionRefresher?>((ref) {
     check: verifier.check,
     exchange: (current) async => executor == null
         ? const ExchangeRejected()
-        : await executor.exchangeToken(
-            current: current,
-            expectedUserId: auth.current.userId,
-            check: verifier.check,
+        : await pending.track(
+            executor.exchangeToken(
+              current: current,
+              expectedUserId: auth.current.userId,
+              check: verifier.check,
+            ),
           ),
     beginRotation: () {
       final generation = auth.generation;

@@ -168,8 +168,9 @@ class SessionRefresher {
   Future<Recovery> _join({required bool confirmFirst, required String reason}) {
     final running = _running;
     if (running != null) return running;
+    // The cooldown is for bursts of 401; the timer paces itself.
     final blockedUntil = _blockedUntil;
-    if (blockedUntil != null && _now().isBefore(blockedUntil)) {
+    if (confirmFirst && blockedUntil != null && _now().isBefore(blockedUntil)) {
       return Future.value(_blockedWith);
     }
     _log.info(

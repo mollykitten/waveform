@@ -74,6 +74,31 @@ final webviewSessionClearerProvider = Provider<Future<void> Function()>(
       () => WebviewWindow.clearAll(),
 );
 
+/// Token exchanges running in the webview. Sign-out waits for them: a late
+/// `Set-Cookie` would otherwise bring the cleared web session back.
+class PendingExchanges {
+  final _running = <Future<void>>{};
+
+  Future<T> track<T>(Future<T> exchange) {
+    final done = exchange.then<void>((_) {}, onError: (_) {});
+    _running.add(done);
+    unawaited(done.whenComplete(() => _running.remove(done)));
+    return exchange;
+  }
+
+  /// Gives up after a while: sign-out must not hang on a stuck webview.
+  Future<void> settled() async {
+    if (_running.isEmpty) return;
+    await Future.wait([
+      ..._running,
+    ]).timeout(const Duration(seconds: 20), onTimeout: () => const []);
+  }
+}
+
+final pendingExchangesProvider = Provider<PendingExchanges>(
+  (ref) => PendingExchanges(),
+);
+
 class AuthController extends Notifier<SoundcloudAuth> {
   TokenStore get _store => ref.read(tokenStoreProvider);
 
@@ -212,6 +237,7 @@ class AuthController extends Notifier<SoundcloudAuth> {
     ref.read(talkerProvider).info('auth: signOut');
     state = state.signedOut();
     final clear = ref.read(webviewSessionClearerProvider);
+    final exchanges = ref.read(pendingExchangesProvider);
     final generation = _generation;
     return _enqueue(() async {
       try {
@@ -221,6 +247,7 @@ class AuthController extends Notifier<SoundcloudAuth> {
         // маркер выхода, чтобы следующий старт не залогинил обратно).
         ref.read(talkerProvider).warning('auth: token delete failed', e, st);
       }
+      await exchanges.settled();
       // Пользователь уже вошёл заново — сброс снёс бы свежую сессию.
       if (generation != _generation) {
         ref

@@ -175,6 +175,31 @@ void main() {
       expect(await store().read(), isNull);
     });
 
+    test('sign-out clears the webview only after the exchange', () async {
+      var cleared = false;
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          tokenStoreProvider.overrideWithValue(
+            TokenStore(directory: () async => dir),
+          ),
+          webviewSessionClearerProvider.overrideWithValue(() async {
+            cleared = true;
+          }),
+        ],
+      );
+      await auth().signIn('old', userId: '7');
+      final gate = Completer<void>();
+      unawaited(container.read(pendingExchangesProvider).track(gate.future));
+
+      final out = auth().signOut();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(cleared, isFalse);
+      gate.complete();
+      await out;
+      expect(cleared, isTrue);
+    });
+
     test('a signIn during the exchange wins', () async {
       await auth().signIn('old', userId: '7');
       final gate = Completer<TokenExchange>();
@@ -385,6 +410,41 @@ void main() {
       expect(runner.injected, hasLength(1));
     });
 
+    test('a 403 reloads the page and asks once more', () async {
+      users['new'] = '7';
+      final runner = FakeJsRunner([401, 403, 401, 200]);
+      var posts = 0;
+      runner.onRefresh = () {
+        if (++posts == 2) runner.tokens = ['new'];
+      };
+
+      expect(await run(runner), isA<ExchangedToken>());
+      expect(runner.launchCount, 2);
+    });
+
+    test('a webview that fails is replaced on the next call', () async {
+      users['new'] = '7';
+      final broken = _BrokenRunner();
+      final fine = FakeJsRunner([401])..tokens = ['new'];
+      final runners = [broken, fine];
+      final ex = WebviewApiExecutor(
+        createRunner: () async => runners.removeAt(0),
+        tokenGetter: () async => 'old',
+        clientIdGetter: () async => 'cid',
+        log: Talker(),
+        pollInterval: Duration.zero,
+        warmAttempts: 1,
+        warmSettle: Duration.zero,
+        warmRetryDelay: Duration.zero,
+      );
+      Future<TokenExchange> exchange() =>
+          ex.exchangeToken(current: 'old', expectedUserId: '7', check: check);
+
+      expect(await exchange(), isA<ExchangeUnavailable>());
+      expect(await exchange(), isA<ExchangedToken>());
+      expect(broken.closeCount, 1);
+    });
+
     test('401 from refresh-token is a refusal', () async {
       final runner = FakeJsRunner([401, 401]);
       expect(await run(runner), isA<ExchangeRejected>());
@@ -392,7 +452,7 @@ void main() {
 
     test('no answer from refresh-token is only unavailable', () async {
       for (final status in [0, 403, 429, 502]) {
-        final runner = FakeJsRunner([401, status]);
+        final runner = FakeJsRunner([401, status, 401, status]);
         expect(
           await run(runner),
           isA<ExchangeUnavailable>(),
@@ -584,4 +644,11 @@ class _MemoryStore extends TokenStore {
 
   @override
   Future<void> delete() async {}
+}
+
+class _BrokenRunner extends FakeJsRunner {
+  _BrokenRunner() : super([]);
+
+  @override
+  Future<String?> eval(String javaScript) async => throw StateError('closed');
 }
