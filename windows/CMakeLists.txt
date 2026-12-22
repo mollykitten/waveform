@@ -57,11 +57,10 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
-# audio_service_win builds C++/WinRT as C++17, which pulls in
-# <experimental/coroutine>; msvc 14.5x turns its deprecation into an error.
+# audio_service_win is C++/WinRT: as C++17 it pulls in
+# <experimental/coroutine>, which msvc 14.5x rejects. C++20 has <coroutine>.
 if(TARGET audio_service_win_plugin)
-  target_compile_definitions(audio_service_win_plugin PRIVATE
-    _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+  target_compile_features(audio_service_win_plugin PRIVATE cxx_std_20)
 endif()
 
 
