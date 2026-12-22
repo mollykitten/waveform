@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
+import 'package:waveform_app/core/api/soundcloud_api.dart';
 import 'package:waveform_app/core/api/stats.dart';
 import 'package:waveform_app/shared/models/track.dart';
 
@@ -17,18 +18,30 @@ Track _t(int i, {String artist = 'a', String genre = 'g'}) => Track(
 );
 
 class _Api extends MockSoundcloudApi {
-  _Api(this.pages, {this.failAtPage});
+  _Api(this.pages, {this.failAtPage, this.playedAt});
+  final DateTime? Function(Track)? playedAt;
   final List<List<Track>> pages;
   final int? failAtPage;
   final offsets = <int>[];
 
   @override
-  Future<List<Track>> historyPage({int limit = 50, int offset = 0}) async {
+  Future<List<TimedPlay>> historyPageWithTime({
+    int limit = 50,
+    int offset = 0,
+  }) async {
     final i = offset ~/ limit;
     offsets.add(offset);
     if (i == failAtPage) throw StateError('boom');
-    return i < pages.length ? pages[i] : [];
+    return [
+      if (i < pages.length)
+        for (final track in pages[i])
+          (track: track, playedAt: playedAt?.call(track)),
+    ];
   }
+
+  @override
+  Future<List<Track>> historyPage({int limit = 50, int offset = 0}) =>
+      throw StateError('stats must load history once, with timestamps');
 }
 
 List<Track> _full(int start) => [for (var i = 0; i < 50; i++) _t(start + i)];
@@ -91,5 +104,17 @@ void main() {
     final s = await loadListeningStats(_Api([_full(0), _full(50)]), log);
     expect(s.totalPlays, 100);
     expect(s.capped, isFalse);
+  });
+
+  test('one load feeds both the totals and the heatmap', () async {
+    final api = _Api([
+      [_t(1), _t(2), _t(3)],
+    ], playedAt: (t) => t.id == '2' ? null : DateTime(2026, 12, 14, 10));
+    final s = await loadListeningStats(api, log);
+
+    expect(s.totalPlays, 3);
+    expect(s.heatmap.total, 2);
+    expect(s.heatmap.countAt(DateTime.monday, 10), 2);
+    expect(api.offsets, [0]);
   });
 }

@@ -146,6 +146,55 @@ class MockSoundcloudApi implements SoundcloudApi {
   Future<List<Track>> historyPage({int limit = 50, int offset = 0}) async =>
       Mock.listeningHistory.skip(offset).take(limit).toList();
 
+  /// Для карты «когда слушаю» мок повторяет те же треки по правдоподобному
+  /// расписанию. Даты фиксированы, чтобы скриншоты и тесты не зависели от «сейчас».
+  @override
+  Future<List<TimedPlay>> historyPageWithTime({
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final tracks = Mock.listeningHistory;
+    final times = _mockPlayTimes();
+    return [
+      for (var i = offset; i < times.length && i < offset + limit; i++)
+        (track: tracks[i % tracks.length], playedAt: times[i]),
+    ];
+  }
+
+  /// Неделя с понедельника 2026-12-14: утро и вечер в будни, ночь в выходные.
+  static List<DateTime> _mockPlayTimes() {
+    const sessions = <(int, int, int)>[
+      (0, 9, 3),
+      (0, 19, 4),
+      (0, 21, 6),
+      (1, 8, 2),
+      (1, 21, 9),
+      (1, 22, 7),
+      (2, 13, 2),
+      (2, 20, 5),
+      (3, 9, 4),
+      (3, 21, 8),
+      (3, 23, 3),
+      (4, 18, 4),
+      (4, 22, 10),
+      (4, 23, 12),
+      (5, 0, 8),
+      (5, 1, 5),
+      (5, 14, 3),
+      (5, 16, 4),
+      (5, 23, 7),
+      (6, 1, 3),
+      (6, 12, 2),
+      (6, 17, 6),
+      (6, 20, 3),
+    ];
+    return [
+      for (final (day, hour, plays) in sessions)
+        for (var minute = 0; minute < plays; minute++)
+          DateTime(2026, 12, 14 + day, hour, minute * 4),
+    ];
+  }
+
   @override
   Future<({List<Track> tracks, String? nextHref})> likesPage({
     String? nextHref,

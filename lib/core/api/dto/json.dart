@@ -11,6 +11,14 @@ String asStr(Object? v, [String fallback = '']) =>
 
 bool asBool(Object? v, [bool fallback = false]) => v is bool ? v : fallback;
 
+/// Epoch-миллисекунды → локальное время; `null`, если значения нет, оно не
+/// число, не положительное или вне диапазона [DateTime].
+DateTime? asEpochMs(Object? v) {
+  final ms = asInt(v);
+  if (ms <= 0 || ms > 8640000000000000) return null;
+  return DateTime.fromMillisecondsSinceEpoch(ms);
+}
+
 Map<String, dynamic> asMap(Object? v) =>
     v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 

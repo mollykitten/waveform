@@ -10,6 +10,7 @@ import '../../shared/widgets/async_view.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/section_header.dart';
+import 'listening_heatmap_view.dart';
 import 'wave_source_summary.dart';
 
 class StatsScreen extends ConsumerWidget {
@@ -93,6 +94,10 @@ class _Body extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 28),
+        const SectionHeader(title: 'when you listen'),
+        const SizedBox(height: AppTheme.headerGap),
+        ListeningHeatmapView(heatmap: stats.heatmap, sampled: stats.totalPlays),
         const SizedBox(height: 28),
         const SectionHeader(title: 'top artists'),
         const SizedBox(height: AppTheme.headerGap),
