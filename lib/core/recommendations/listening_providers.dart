@@ -33,9 +33,10 @@ final _observedAuthenticatedProvider =
 
 /// Do not mistake auth's initial anonymous state for a restored account.
 final listeningPartitionProvider = FutureProvider<String?>((ref) async {
-  final auth = ref.watch(authControllerProvider);
+  final authed =
+      ref.watch(authControllerProvider.select((a) => a.accountKey)) != null;
   final restored = ref.watch(_observedAuthenticatedProvider);
-  if (!auth.isAuthenticated) {
+  if (!authed) {
     if (restored) return 'anonymous';
     final stored = await ref.watch(
       listeningStoredAccountPresentProvider.future,
@@ -73,7 +74,7 @@ final listeningFeedbackProvider = Provider<void>((ref) {
   Timer? identityRetry;
   var retrySeconds = 1;
   ref.listen(authControllerProvider, (previous, next) {
-    if (previous?.userToken != next.userToken) {
+    if (previous?.accountKey != next.accountKey) {
       identityRetry?.cancel();
       retrySeconds = 1;
       tracker.setIdentity(null);
@@ -110,7 +111,7 @@ final listeningFeedbackProvider = Provider<void>((ref) {
     // Retry the upstream lookup: rebuilding the partition alone reuses its error.
     identityRetry = Timer(Duration(seconds: retrySeconds), () {
       if (!ref.mounted ||
-          ref.read(authControllerProvider).userToken != auth.userToken) {
+          ref.read(authControllerProvider).accountKey != auth.accountKey) {
         return;
       }
       ref.invalidate(listeningIdentityProvider);

@@ -29,11 +29,11 @@ class CoLikersJob {
   Future<void> _run() async {
     _running = true;
     final epoch = _epoch;
-    final account = _ref.read(authControllerProvider).userToken;
+    final account = _ref.read(authControllerProvider).accountKey;
     bool cancelled() =>
         !_ref.mounted ||
         epoch != _epoch ||
-        account != _ref.read(authControllerProvider).userToken;
+        account != _ref.read(authControllerProvider).accountKey;
     try {
       final identity = await _ref.read(listeningIdentityProvider.future);
       if (cancelled() || identity == 'anonymous') return;
@@ -54,11 +54,11 @@ class CoLikersJob {
 
 final coLikersJobProvider = Provider<CoLikersJob>((ref) {
   final job = CoLikersJob(ref);
-  ref.listen(authControllerProvider.select((s) => s.userToken), (_, token) {
+  ref.listen(authControllerProvider.select((s) => s.accountKey), (_, account) {
     job.cancel();
     // Let providers that depend on the account rebuild first: the identity
     // read by the run must be the new account's, not the previous one's.
-    if (token != null) scheduleMicrotask(job.start);
+    if (account != null) scheduleMicrotask(job.start);
   });
   ref.onDispose(job.cancel);
   return job;

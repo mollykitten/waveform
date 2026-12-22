@@ -22,6 +22,7 @@ class TokenStore {
   final Future<void> Function(String path) chmod;
 
   static const _fileName = 'sc_oauth_token';
+  static const _userIdName = 'sc_user_id';
 
   /// Маркер «пользователь вышел», если файл токена удалить не удалось: пока он
   /// есть, [read] не отдаёт токен и повторяет удаление.
@@ -64,14 +65,34 @@ class TokenStore {
     return v.isEmpty ? null : v;
   }
 
-  Future<void> write(String token) => _serialize(() => _write(token));
+  /// [userId] is who the token belongs to; null forgets the previous one.
+  Future<void> write(String token, {String? userId}) =>
+      _serialize(() => _write(token, userId));
 
-  Future<void> _write(String token) async {
+  Future<void> _write(String token, String? userId) async {
     final f = await _file();
     final marker = File('${f.path}$_markerSuffix');
     await _deleteIfExists(marker);
+    final id = await _userIdFile();
+    // Never leave one account's id next to another account's token.
+    await _deleteIfExists(id);
     await writeFileAtomic(f, token, chmod: chmod);
+    if (userId != null) await writeFileAtomic(id, userId, chmod: chmod);
   }
+
+  Future<File> _userIdFile() async =>
+      File('${(await _file()).parent.path}/$_userIdName');
+
+  Future<String?> readUserId() => _serialize(() async {
+    final f = await _userIdFile();
+    if (!await f.exists()) return null;
+    final v = (await f.readAsString()).trim();
+    return v.isEmpty ? null : v;
+  });
+
+  Future<void> writeUserId(String userId) => _serialize(
+    () async => writeFileAtomic(await _userIdFile(), userId, chmod: chmod),
+  );
 
   /// Удаляет токен и остаток temp-файла (с одним повтором). Если не вышло —
   /// ставит маркер выхода и бросает ошибку, чтобы вызвавший её залогировал.
@@ -94,6 +115,7 @@ class TokenStore {
       try {
         await _deleteIfExists(f);
         await _deleteIfExists(File('${f.path}.tmp'));
+        await _deleteIfExists(await _userIdFile());
         return;
       } on FileSystemException {
         if (attempt >= 1) rethrow;

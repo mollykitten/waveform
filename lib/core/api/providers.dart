@@ -10,8 +10,10 @@ import 'client_id_resolver.dart';
 import 'http_soundcloud_api.dart';
 import 'js_runner.dart';
 import 'mock_soundcloud_api.dart';
+import 'session_refresher.dart';
 import 'soundcloud_api.dart';
 import 'soundcloud_auth.dart';
+import 'token_verifier.dart';
 import 'webview_executor.dart';
 
 final _dioProvider = Provider<Dio>((ref) {
@@ -47,16 +49,24 @@ final clientIdResolverProvider = Provider<ClientIdResolver>(
   (ref) => ClientIdResolver(ref.read(_dioProvider)),
 );
 
+final tokenVerifierProvider = Provider<TokenVerifier>((ref) {
+  const mock = bool.fromEnvironment('MOCK');
+  if (mock) return const MockTokenVerifier();
+  return HttpTokenVerifier(
+    ref.watch(_dioProvider),
+    ref.watch(clientIdResolverProvider),
+  );
+});
+
 /// Webview-executor для write-запросов (обход DataDome-403). Существует только
 /// когда пользователь залогинен и платформа десктопная; при MOCK — null.
-/// Пересоздаётся при смене auth-состояния → свежая webview-сессия на аккаунт.
+/// Пересоздаётся при смене аккаунта (не при ротации токена) → свежая
+/// webview-сессия на аккаунт.
 final webviewApiExecutorProvider = Provider<WebviewApiExecutor?>((ref) {
   const mock = bool.fromEnvironment('MOCK');
-  final authed = ref.watch(
-    authControllerProvider.select((a) => a.isAuthenticated),
-  );
+  final account = ref.watch(authControllerProvider.select((a) => a.accountKey));
   final supported = Platform.isMacOS || Platform.isLinux || Platform.isWindows;
-  if (mock || !authed || !supported) return null;
+  if (mock || account == null || !supported) return null;
 
   final ids = ref.watch(clientIdResolverProvider);
   final ex = WebviewApiExecutor(
@@ -92,17 +102,69 @@ final webviewApiExecutorProvider = Provider<WebviewApiExecutor?>((ref) {
   return ex;
 });
 
+/// Renews a short-lived token. One per account session; it survives rotations
+/// and plans the next renewal itself.
+final sessionRefresherProvider = Provider<SessionRefresher?>((ref) {
+  const mock = bool.fromEnvironment('MOCK');
+  final account = ref.watch(authControllerProvider.select((a) => a.accountKey));
+  if (mock || account == null) return null;
+
+  final auth = ref.read(authControllerProvider.notifier);
+  final verifier = ref.watch(tokenVerifierProvider);
+  final executor = ref.watch(webviewApiExecutorProvider);
+  bool same() => auth.current.accountKey == account;
+
+  final refresher = SessionRefresher(
+    currentToken: () => same() ? auth.current.userToken : null,
+    isExpired: () => same() && auth.current.sessionExpired,
+    check: verifier.check,
+    exchange: (current) async => executor == null
+        ? const ExchangeRejected()
+        : await executor.exchangeToken(
+            current: current,
+            expectedUserId: auth.current.userId,
+            check: verifier.check,
+          ),
+    beginRotation: () {
+      final generation = auth.generation;
+      final from = auth.current.userToken ?? '';
+      return (token, userId) => auth.rotateToken(
+        from: from,
+        to: token,
+        userId: userId,
+        generation: generation,
+      );
+    },
+    markExpired: auth.markExpired,
+    log: ref.watch(talkerProvider),
+  );
+  ref.onDispose(refresher.dispose);
+  refresher.arm();
+  return refresher;
+});
+
 /// Единая точка доступа к API. По умолчанию — живой api-v2 (client_id + OAuth):
 /// приложение показывает реальные данные SoundCloud, без моков.
 /// Сборка с `--dart-define=MOCK=true` поднимает моки (offline-разработка);
 /// тесты переопределяют провайдер напрямую через [MockSoundcloudApi].
+///
+/// Пересоздаётся при смене аккаунта; ротацию токена переживает.
 final soundcloudApiProvider = Provider<SoundcloudApi>((ref) {
   const mock = bool.fromEnvironment('MOCK');
   if (mock) return const MockSoundcloudApi();
+  final account = ref.watch(authControllerProvider.select((a) => a.accountKey));
+  final auth = ref.read(authControllerProvider.notifier);
+  final initial = auth.current;
+  final refresher = ref.watch(sessionRefresherProvider);
   return HttpSoundcloudApi(
     ref.watch(_dioProvider),
     ref.watch(clientIdResolverProvider),
-    auth: ref.watch(authControllerProvider),
+    auth: initial,
+    // An instance that outlives its account never picks up the next token.
+    authReader: () =>
+        auth.current.accountKey == account ? auth.current : initial,
+    recover: refresher?.recover,
+    onUserId: auth.noteUserId,
     executor: ref.watch(webviewApiExecutorProvider),
     talker: ref.watch(talkerProvider),
   );

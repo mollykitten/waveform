@@ -4,6 +4,9 @@ import 'dart:convert';
 import 'package:talker_flutter/talker_flutter.dart';
 
 import 'js_runner.dart';
+import 'oauth_token.dart';
+import 'session_refresher.dart';
+import 'token_verifier.dart';
 
 /// Выполняет write-запросы api-v2 изнутри настоящего браузера (webview), чтобы
 /// пройти DataDome (TLS/JA3 как у браузера + живая datadome-cookie). Подробности
@@ -66,6 +69,75 @@ class WebviewApiExecutor {
     return status;
   }
 
+  /// Renews the token inside the web session: `refresh-token` is called from
+  /// soundcloud.com, which holds the refresh cookie; only the resulting
+  /// `oauth_token` is read back.
+  Future<TokenExchange> exchangeToken({
+    required String current,
+    required String? expectedUserId,
+    required Future<TokenCheck> Function(String token) check,
+  }) => _serialize(() async {
+    if (_disposed) return const ExchangeUnavailable();
+    Future<TokenExchange?> pick() => _pick(current, expectedUserId, check);
+    try {
+      await _ensureWarm();
+      // The page may have renewed the cookie by itself already.
+      final ready = await pick();
+      if (ready is ExchangedToken) return ready;
+      final status = await _execRefresh();
+      _log.info('[executor] refresh-token → $status');
+      if (status >= 200 && status < 300) {
+        return await pick() ?? const ExchangeRejected();
+      }
+      final transient =
+          status == 0 || status == 403 || status == 429 || status >= 500;
+      return transient ? const ExchangeUnavailable() : const ExchangeRejected();
+    } catch (e) {
+      _log.warning('[executor] token exchange failed: ${e.runtimeType}');
+      return const ExchangeUnavailable();
+    }
+  });
+
+  /// The first cookie token that is a verified one of this account; null when
+  /// there is nothing new.
+  Future<TokenExchange?> _pick(
+    String current,
+    String? expectedUserId,
+    Future<TokenCheck> Function(String) check,
+  ) async {
+    final found = await _runner!.oauthTokens().timeout(_cookieTimeout);
+    _log.info('[executor] ${found.length} token candidate(s)');
+    TokenExchange? outcome;
+    for (final token in found) {
+      if (token == current) continue;
+      final result = await check(token);
+      if (result is TokenValid &&
+          (expectedUserId == null || result.userId == expectedUserId)) {
+        return ExchangedToken(token, result.userId);
+      }
+      if (result is TokenUnreachable) outcome = const ExchangeUnavailable();
+    }
+    return outcome;
+  }
+
+  Future<int> _execRefresh() async {
+    await _runner!.eval(_refreshScript);
+    return _awaitStatus('window.__wfRefresh', 'refresh-token');
+  }
+
+  static const _cookieTimeout = Duration(seconds: 5);
+
+  static const _refreshScript = '''
+window.__wfRefresh = null;
+(async () => {
+  try {
+    const r = await fetch("https://soundcloud.com/n/api/refresh-token", { method: "POST", credentials: "include" });
+    window.__wfRefresh = JSON.stringify({ status: r.status });
+  } catch (e) { window.__wfRefresh = JSON.stringify({ status: 0 }); }
+})();
+0;
+''';
+
   Future<void> _ensureRunner() async {
     // Видимостью окна управляет фабрика runner'а (флаг hidden при создании);
     // здесь только лениво создаём его один раз.
@@ -110,11 +182,15 @@ class WebviewApiExecutor {
     if (token == null || token.isEmpty) {
       throw StateError('executor: no oauth token');
     }
-    final cid = await _clientIdGetter();
+    final cid = OauthToken.parse(token).clientId ?? await _clientIdGetter();
     await _runner!.eval(_script(method, path, token, cid));
+    return _awaitStatus(_readExpr, '$method $path');
+  }
+
+  Future<int> _awaitStatus(String expression, String what) async {
     for (var i = 0; i < _maxPolls; i++) {
       await Future<void>.delayed(_pollInterval);
-      final r = await _runner!.eval(_readExpr);
+      final r = await _runner!.eval(expression);
       if (r != null && r != 'null' && r.isNotEmpty) {
         // Часть движков (WebView2) отдаёт строковый JS-результат как
         // JSON-строку (`"\"{...}\""`) → jsonDecode даёт String; декодируем ещё
@@ -125,7 +201,7 @@ class WebviewApiExecutor {
         return (m['status'] as num).toInt();
       }
     }
-    throw TimeoutException('webview fetch timed out: $method $path');
+    throw TimeoutException('webview fetch timed out: $what');
   }
 
   /// Строим JS-инъекцию fetch. Все интерполируемые значения проходят через

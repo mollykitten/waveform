@@ -19,7 +19,9 @@ class LikedTracksController extends Notifier<Set<String>> {
 
   @override
   Set<String> build() {
-    ref.watch(authControllerProvider); // перезагрузка при login/logout
+    ref.watch(
+      authControllerProvider.select((a) => a.accountKey),
+    ); // перезагрузка при login/logout
     _load();
     return const {};
   }

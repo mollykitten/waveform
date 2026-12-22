@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/colors.dart';
+import '../../core/api/oauth_token.dart';
 import '../../core/api/providers.dart';
 import '../../core/api/soundcloud_auth.dart';
+import '../../core/api/token_verifier.dart';
 import '../../core/api/webview_login.dart';
+import '../../core/log/talker.dart';
 import '../../shared/url_share.dart';
 import '../../shared/widgets/pressable.dart';
 
@@ -40,9 +43,34 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
     super.dispose();
   }
 
-  void _done(String token) {
-    ref.read(authControllerProvider.notifier).signIn(token.trim());
+  void _done(String token, String userId) {
+    ref.read(authControllerProvider.notifier).signIn(token, userId: userId);
     Navigator.of(context).pop();
+  }
+
+  /// A pasted value is checked with `/me` before anything is stored.
+  Future<void> _save() async {
+    if (_busy) return;
+    final token = OauthToken.normalizePasted(_token.text);
+    if (!OauthToken.looksPasteable(token)) {
+      setState(() => _hint = 'not a token — it starts with 2- or eyJ');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _hint = null;
+    });
+    final result = await ref.read(tokenVerifierProvider).check(token);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case TokenValid(:final userId):
+        _done(token, userId);
+      case TokenRejected():
+        setState(() => _hint = "SoundCloud didn't accept this token");
+      case TokenUnreachable():
+        setState(() => _hint = "couldn't reach SoundCloud — try again");
+    }
   }
 
   Future<void> _webviewLogin() async {
@@ -55,10 +83,21 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
         setState(() => _hint = 'webview unavailable — paste token below');
         return;
       }
-      final api = ref.read(soundcloudApiProvider);
-      final token = await WebviewLogin.signIn(validate: api.verifyToken);
-      if (token != null && token.isNotEmpty) {
-        _done(token);
+      // A dead web session would only bounce back with the same old cookie.
+      if (ref.read(authControllerProvider).sessionExpired) {
+        await ref.read(webviewSessionClearerProvider)();
+        if (!mounted) return;
+      }
+      final log = ref.read(talkerProvider);
+      final found = await WebviewLogin.signIn(
+        check: ref.read(tokenVerifierProvider).check,
+        onCounts: (cookies, candidates) => log.info(
+          'login: $cookies cookie(s), $candidates token candidate(s)',
+        ),
+      );
+      if (!mounted) return;
+      if (found != null) {
+        _done(found.token, found.userId);
         return;
       }
       setState(() => _hint = "couldn't read token — paste it below");
@@ -129,6 +168,16 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
             ),
             const SizedBox(height: 14),
             _TokenField(controller: _token),
+            if (OauthToken.parse(
+              OauthToken.normalizePasted(_token.text),
+            ).isJwt) ...[
+              const SizedBox(height: 8),
+              Text(
+                'this token expires and a pasted one can’t be renewed — '
+                'sign in with the window above to stay signed in',
+                style: AppTheme.mono(size: 10, color: AppColors.textMid),
+              ),
+            ],
             const SizedBox(height: 10),
             // На Windows webview-логин лагает/не открывается — ручная вставка
             // токена это основной путь. Помогаем достать его.
@@ -196,9 +245,7 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
                 _PrimaryButton(
                   label: 'save',
                   compact: true,
-                  onTap: _token.text.trim().isEmpty
-                      ? null
-                      : () => _done(_token.text),
+                  onTap: _busy || _token.text.trim().isEmpty ? null : _save,
                 ),
               ],
             ),
@@ -229,7 +276,7 @@ class _TokenField extends StatelessWidget {
         decoration: InputDecoration(
           isDense: true,
           border: InputBorder.none,
-          hintText: '2-XXXXXX…',
+          hintText: '2-… or eyJ…',
           hintStyle: AppTheme.mono(size: 12, color: AppColors.textLow),
         ),
       ),

@@ -52,7 +52,8 @@ typedef PlaylistDetail = ({Collection playlist, List<Track> tracks});
 /// Исход записи лайка. [blocked] — SoundCloud отклонил запрос (часто
 /// анти-абуз/капча, особенно под VPN: 401/403/429) → можно предложить
 /// верификацию в браузере. [failed] — прочая ошибка/нет авторизации.
-enum LikeOutcome { ok, failed, blocked }
+/// [expired] — сессия истекла и не обновилась: нужен повторный вход.
+enum LikeOutcome { ok, failed, blocked, expired }
 
 /// Контракт источника данных SoundCloud. UI зависит только от него,
 /// не от способа получения (моки сейчас / api-v2 или официальный API потом).

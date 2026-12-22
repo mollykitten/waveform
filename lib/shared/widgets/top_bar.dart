@@ -147,34 +147,13 @@ class _Account extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authed = ref.watch(authControllerProvider).isAuthenticated;
+    final auth = ref.watch(authControllerProvider);
 
-    if (!authed) {
-      return Pressable(
-        onTap: () => showLoginDialog(context),
-        child: Container(
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.acid,
-            borderRadius: AppTheme.borderRadius,
-          ),
-          child: Text(
-            'log in',
-            style: AppTheme.mono(
-              size: 12,
-              color: AppColors.bg,
-              weight: FontWeight.w600,
-            ),
-          ),
-        ),
-      );
-    }
+    if (!auth.isAuthenticated) return const _SignInButton('log in');
 
     // Реальная аватарка из профиля (/me через rail); до загрузки — процедурная.
     final me = ref.watch(railProvider).asData?.value.me;
-    return PopupMenuButton<String>(
+    final menu = PopupMenuButton<String>(
       tooltip: 'account',
       color: AppColors.surface2,
       shape: const RoundedRectangleBorder(borderRadius: AppTheme.borderRadius),
@@ -195,6 +174,48 @@ class _Account extends ConsumerWidget {
         imageUrl: me?.avatarUrl,
         size: 30,
         circular: true,
+      ),
+    );
+    if (!auth.sessionExpired) return menu;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Tooltip(
+          message: 'session expired',
+          child: _SignInButton('sign in again'),
+        ),
+        const SizedBox(width: 8),
+        menu,
+      ],
+    );
+  }
+}
+
+class _SignInButton extends StatelessWidget {
+  const _SignInButton(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: () => showLoginDialog(context),
+      child: Container(
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.acid,
+          borderRadius: AppTheme.borderRadius,
+        ),
+        child: Text(
+          label,
+          style: AppTheme.mono(
+            size: 12,
+            color: AppColors.bg,
+            weight: FontWeight.w600,
+          ),
+        ),
       ),
     );
   }

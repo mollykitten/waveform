@@ -1,0 +1,541 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:talker_flutter/talker_flutter.dart';
+import 'package:waveform_app/core/api/client_id_resolver.dart';
+import 'package:waveform_app/core/api/http_soundcloud_api.dart';
+import 'package:waveform_app/core/api/oauth_token.dart';
+import 'package:waveform_app/core/api/session_refresher.dart';
+import 'package:waveform_app/core/api/soundcloud_api.dart';
+import 'package:waveform_app/core/api/soundcloud_auth.dart';
+import 'package:waveform_app/core/api/token_verifier.dart';
+import 'package:waveform_app/core/api/webview_executor.dart';
+import 'package:waveform_app/core/storage/token_store.dart';
+
+import '../support/fake_js_runner.dart';
+import '../support/fake_jwt.dart';
+
+void main() {
+  late Directory dir;
+  late ProviderContainer container;
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('wf_session_');
+    container = ProviderContainer(
+      overrides: [
+        tokenStoreProvider.overrideWithValue(
+          TokenStore(directory: () async => dir),
+        ),
+        webviewSessionClearerProvider.overrideWithValue(() async {}),
+      ],
+    );
+  });
+  tearDown(() async {
+    container.dispose();
+    dir.deleteSync(recursive: true);
+  });
+
+  AuthController auth() => container.read(authControllerProvider.notifier);
+  SoundcloudAuth state() => container.read(authControllerProvider);
+  TokenStore store() => TokenStore(directory: () async => dir);
+
+  /// Server side: which tokens `/me` accepts, and as whom.
+  final users = <String, String>{};
+  var online = true;
+  setUp(() {
+    users.clear();
+    online = true;
+  });
+  Future<TokenCheck> check(String token) async {
+    if (!online) return const TokenUnreachable();
+    final id = users[token];
+    return id == null ? const TokenRejected() : TokenValid(id);
+  }
+
+  var exchanges = 0;
+  setUp(() => exchanges = 0);
+
+  SessionRefresher refresher(
+    Future<TokenExchange> Function(String) exchange, {
+    DateTime Function()? now,
+  }) => SessionRefresher(
+    currentToken: () => state().userToken,
+    isExpired: () => state().sessionExpired,
+    check: check,
+    exchange: (current) {
+      exchanges++;
+      return exchange(current);
+    },
+    beginRotation: () {
+      final generation = auth().generation;
+      final from = state().userToken!;
+      return (token, userId) => auth().rotateToken(
+        from: from,
+        to: token,
+        userId: userId,
+        generation: generation,
+      );
+    },
+    markExpired: auth().markExpired,
+    log: Talker(),
+    now: now ?? DateTime.now,
+  );
+
+  TokenExchange renewed(String userId) {
+    users['new'] = userId;
+    return ExchangedToken('new', userId);
+  }
+
+  group('recover', () {
+    test('rotates once for parallel 401s and keeps the account', () async {
+      await auth().signIn('old', userId: '7');
+      final key = state().accountKey;
+      final gate = Completer<TokenExchange>();
+      final r = refresher((_) => gate.future);
+
+      final first = r.recover('old');
+      final second = r.recover('old');
+      gate.complete(renewed('7'));
+
+      expect(await first, Recovery.rotated);
+      expect(await second, Recovery.rotated);
+      expect(exchanges, 1);
+      expect(state().userToken, 'new');
+      expect(state().accountKey, key);
+      await pumpEventQueue();
+      expect(await store().read(), 'new');
+      expect(await store().readUserId(), '7');
+    });
+
+    test('a late 401 for the previous token needs no exchange', () async {
+      await auth().signIn('new', userId: '7');
+      final r = refresher((_) async => renewed('7'));
+      expect(await r.recover('old'), Recovery.rotated);
+      expect(exchanges, 0);
+    });
+
+    test('a token /me still accepts is left alone', () async {
+      await auth().signIn('old', userId: '7');
+      users['old'] = '7';
+      final r = refresher((_) async => renewed('7'));
+      expect(await r.recover('old'), Recovery.stillValid);
+      expect(exchanges, 0);
+    });
+
+    test('a refused exchange marks the session expired, once', () async {
+      await auth().signIn('old', userId: '7');
+      final r = refresher((_) async => const ExchangeRejected());
+
+      expect(await r.recover('old'), Recovery.expired);
+      expect(await r.recover('old'), Recovery.expired);
+
+      expect(exchanges, 1);
+      expect(state().sessionExpired, isTrue);
+      expect(state().isAuthenticated, isTrue);
+    });
+
+    test('a network failure changes nothing and is not hammered', () async {
+      await auth().signIn('old', userId: '7');
+      final r = refresher((_) async => const ExchangeUnavailable());
+
+      expect(await r.recover('old'), Recovery.unavailable);
+      expect(await r.recover('old'), Recovery.unavailable);
+
+      expect(exchanges, 1);
+      expect(state().sessionExpired, isFalse);
+      expect(state().userToken, 'old');
+    });
+
+    test('offline: nothing is exchanged or expired', () async {
+      await auth().signIn('old', userId: '7');
+      online = false;
+      final r = refresher((_) async => const ExchangeRejected());
+      expect(await r.recover('old'), Recovery.unavailable);
+      expect(state().sessionExpired, isFalse);
+    });
+
+    test('a signOut during the exchange wins', () async {
+      await auth().signIn('old', userId: '7');
+      final gate = Completer<TokenExchange>();
+      final r = refresher((_) => gate.future);
+
+      final pending = r.recover('old');
+      await pumpEventQueue();
+      final out = auth().signOut();
+      gate.complete(renewed('7'));
+      await pending;
+      await out;
+      await pumpEventQueue();
+
+      expect(state().isAuthenticated, isFalse);
+      expect(await store().read(), isNull);
+    });
+
+    test('a signIn during the exchange wins', () async {
+      await auth().signIn('old', userId: '7');
+      final gate = Completer<TokenExchange>();
+      final r = refresher((_) => gate.future);
+
+      final pending = r.recover('old');
+      await pumpEventQueue();
+      await auth().signIn('other', userId: '8');
+      gate.complete(renewed('7'));
+
+      expect(await pending, Recovery.unavailable);
+      expect(state().userToken, 'other');
+      expect(await store().read(), 'other');
+    });
+
+    test('a token of another account is never applied', () async {
+      await auth().signIn('old', userId: '7');
+      final applied = auth().rotateToken(
+        from: 'old',
+        to: 'theirs',
+        userId: '8',
+        generation: auth().generation,
+      );
+      expect(applied, isFalse);
+      expect(state().userToken, 'old');
+    });
+
+    test('an unknown account id makes the rotation a new sign-in', () async {
+      await auth().signIn('old');
+      final key = state().accountKey;
+      final r = refresher((_) async => renewed('7'));
+      expect(await r.recover('old'), Recovery.rotated);
+      expect(state().userId, '7');
+      expect(state().accountKey, isNot(key));
+    });
+  });
+
+  group('ahead of exp', () {
+    // TokenStore chains writes on a static future; one created inside
+    // fakeAsync would never complete for later tests.
+    setUp(() {
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          tokenStoreProvider.overrideWithValue(_MemoryStore()),
+          webviewSessionClearerProvider.overrideWithValue(() async {}),
+        ],
+      );
+    });
+
+    test('renews before expiry and plans the next one', () {
+      fakeAsync((clock) {
+        final start = DateTime.utc(2030);
+        DateTime now() => start.add(clock.elapsed);
+        final first = fakeJwt(exp: start.add(const Duration(minutes: 10)));
+        final second = fakeJwt(
+          exp: start.add(const Duration(minutes: 20)),
+          tag: 'b',
+        );
+        unawaited(auth().signIn(first, userId: '7'));
+        users[second] = '7';
+        final r = refresher((_) async => ExchangedToken(second, '7'), now: now)
+          ..arm();
+
+        clock.elapse(const Duration(minutes: 7));
+        expect(exchanges, 0);
+        clock.elapse(const Duration(minutes: 2));
+        expect(exchanges, 1);
+        expect(state().userToken, second);
+        clock.elapse(const Duration(minutes: 8));
+        expect(exchanges, 1);
+        clock.elapse(const Duration(minutes: 2));
+        expect(exchanges, 2);
+        r.dispose();
+      });
+    });
+
+    test('an already expired token renews at once', () {
+      fakeAsync((clock) {
+        final start = DateTime.utc(2030);
+        final dead = fakeJwt(exp: start.subtract(const Duration(hours: 1)));
+        unawaited(auth().signIn(dead, userId: '7'));
+        final r = refresher(
+          (_) async => const ExchangeRejected(),
+          now: () => start.add(clock.elapsed),
+        )..arm();
+
+        clock.elapse(Duration.zero);
+        expect(state().sessionExpired, isTrue);
+        clock.elapse(const Duration(hours: 1));
+        expect(exchanges, 1);
+        r.dispose();
+      });
+    });
+
+    test('an unrenewable token stays until the server refuses it', () {
+      fakeAsync((clock) {
+        final start = DateTime.utc(2030);
+        final token = fakeJwt(exp: start.add(const Duration(minutes: 10)));
+        unawaited(auth().signIn(token, userId: '7'));
+        users[token] = '7';
+        final r = refresher(
+          (_) async => const ExchangeRejected(),
+          now: () => start.add(clock.elapsed),
+        )..arm();
+
+        clock.elapse(const Duration(minutes: 9));
+        expect(state().sessionExpired, isFalse);
+        users.clear();
+        clock.elapse(const Duration(minutes: 2));
+        expect(state().sessionExpired, isTrue);
+        r.dispose();
+      });
+    });
+
+    test('a legacy token is never touched', () {
+      fakeAsync((clock) {
+        unawaited(auth().signIn('2-legacy', userId: '7'));
+        final r = refresher((_) async => const ExchangeRejected())..arm();
+        clock.elapse(const Duration(days: 30));
+        expect(exchanges, 0);
+        r.dispose();
+      });
+    });
+  });
+
+  group('executor exchange', () {
+    WebviewApiExecutor executor(FakeJsRunner runner) => WebviewApiExecutor(
+      createRunner: () async => runner,
+      tokenGetter: () async => 'old',
+      clientIdGetter: () async => 'cid',
+      log: Talker(),
+      pollInterval: Duration.zero,
+      maxPolls: 4,
+      warmAttempts: 3,
+      warmSettle: Duration.zero,
+      warmRetryDelay: Duration.zero,
+    );
+
+    Future<TokenExchange> run(FakeJsRunner runner, {String? userId = '7'}) =>
+        executor(
+          runner,
+        ).exchangeToken(current: 'old', expectedUserId: userId, check: check);
+
+    test('posts refresh-token and reads the new cookie', () async {
+      users['new'] = '7';
+      // warm-up probe answers 401: the dead token must not stop the warm-up.
+      final runner = FakeJsRunner([401, 200])..tokens = ['old'];
+      runner.onRefresh = () => runner.tokens = ['old', 'new'];
+
+      final result = await run(runner);
+
+      expect(result, isA<ExchangedToken>());
+      expect((result as ExchangedToken).token, 'new');
+      expect(runner.injected.last, contains('/n/api/refresh-token'));
+      expect(runner.injected.last, contains('"POST"'));
+    });
+
+    test('takes a cookie the page already renewed without a POST', () async {
+      users['new'] = '7';
+      final runner = FakeJsRunner([401])..tokens = ['new'];
+      expect(await run(runner), isA<ExchangedToken>());
+      expect(runner.injected, hasLength(1));
+    });
+
+    test('401 from refresh-token is a refusal', () async {
+      final runner = FakeJsRunner([401, 401]);
+      expect(await run(runner), isA<ExchangeRejected>());
+    });
+
+    test('no answer from refresh-token is only unavailable', () async {
+      for (final status in [0, 403, 429, 502]) {
+        final runner = FakeJsRunner([401, status]);
+        expect(
+          await run(runner),
+          isA<ExchangeUnavailable>(),
+          reason: '$status',
+        );
+      }
+    });
+
+    test('another account in the webview is refused', () async {
+      users['theirs'] = '8';
+      final runner = FakeJsRunner([401, 200])..tokens = ['theirs'];
+      expect(await run(runner), isA<ExchangeRejected>());
+    });
+  });
+
+  group('api', () {
+    late List<(String, String?)> seen;
+    late _Ids ids;
+    setUp(() {
+      seen = [];
+      ids = _Ids();
+    });
+
+    /// Accepts only [good]; anything else is a 401.
+    Dio dio(String good) => Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final header = options.headers['Authorization'] as String?;
+            seen.add((
+              options.queryParameters['client_id'] as String? ??
+                  options.uri.queryParameters['client_id']!,
+              header,
+            ));
+            final ok = header == 'OAuth $good';
+            final response = Response<dynamic>(
+              requestOptions: options,
+              statusCode: ok ? 200 : 401,
+              data: <String, dynamic>{'collection': <dynamic>[]},
+            );
+            ok
+                ? handler.resolve(response)
+                : handler.reject(
+                    DioException(requestOptions: options, response: response),
+                  );
+          },
+        ),
+      );
+
+    HttpSoundcloudApi api(
+      Dio client,
+      Future<Recovery> Function(String)? recover, {
+      WebviewApiExecutor? executor,
+    }) => HttpSoundcloudApi(
+      client,
+      ids,
+      auth: state(),
+      authReader: state,
+      recover: recover,
+      executor: executor,
+      talker: Talker(),
+    );
+
+    test('a 401 is retried once with the rotated token and its id', () async {
+      final fresh = fakeJwt(clientId: 'ClientOfTheToken', tag: 'b');
+      await auth().signIn('old', userId: '7');
+      users[fresh] = '7';
+      final r = refresher((_) async => ExchangedToken(fresh, '7'));
+
+      await api(dio(fresh), r.recover).streamTracks();
+
+      expect(seen, [
+        ('cid', 'OAuth old'),
+        ('ClientOfTheToken', 'OAuth $fresh'),
+      ]);
+    });
+
+    test('a second 401 is not retried again', () async {
+      await auth().signIn('old', userId: '7');
+      final r = refresher((_) async => renewed('7'));
+      await expectLater(
+        api(dio('nobody'), r.recover).streamTracks(),
+        throwsA(isA<DioException>()),
+      );
+      expect(seen, hasLength(2));
+      expect(exchanges, 1);
+    });
+
+    test('an expired session sends no personal request', () async {
+      await auth().signIn('old', userId: '7');
+      auth().markExpired('old');
+      final client = api(dio('old'), null);
+
+      await expectLater(
+        client.streamTracks(),
+        throwsA(isA<SessionExpiredException>()),
+      );
+      expect(await client.writeOutcome('PUT', '/x'), LikeOutcome.expired);
+      expect(seen, isEmpty);
+    });
+
+    test('a write that cannot be renewed reports expired', () async {
+      await auth().signIn('old', userId: '7');
+      final r = refresher((_) async => const ExchangeRejected());
+      final outcome = await api(
+        dio('nobody'),
+        r.recover,
+      ).writeOutcome('PUT', '/users/7/track_likes/1');
+      expect(outcome, LikeOutcome.expired);
+    });
+
+    test('a write is not called a captcha when offline', () async {
+      await auth().signIn('old', userId: '7');
+      online = false;
+      final r = refresher((_) async => const ExchangeRejected());
+      final outcome = await api(
+        dio('nobody'),
+        r.recover,
+      ).writeOutcome('PUT', '/users/7/track_likes/1');
+      expect(outcome, LikeOutcome.failed);
+    });
+
+    test('a legacy 401 on a valid token stays blocked', () async {
+      await auth().signIn('2-legacy', userId: '7');
+      users['2-legacy'] = '7';
+      final r = refresher((_) async => const ExchangeRejected());
+      final outcome = await api(
+        dio('nobody'),
+        r.recover,
+      ).writeOutcome('PUT', '/users/7/track_likes/1');
+      expect(outcome, LikeOutcome.blocked);
+      expect(state().sessionExpired, isFalse);
+      expect(seen, [('cid', 'OAuth 2-legacy')]);
+    });
+
+    test('the webview write is repeated once after a rotation', () async {
+      await auth().signIn('old', userId: '7');
+      final runner = FakeJsRunner([200, 401, 201]);
+      final ex = WebviewApiExecutor(
+        createRunner: () async => runner,
+        tokenGetter: () async => state().userToken,
+        clientIdGetter: () async => 'cid',
+        log: Talker(),
+        pollInterval: Duration.zero,
+        warmSettle: Duration.zero,
+        warmRetryDelay: Duration.zero,
+      );
+      final r = refresher((_) async => renewed('7'));
+
+      final outcome = await api(
+        dio('new'),
+        r.recover,
+        executor: ex,
+      ).writeOutcome('PUT', '/users/7/track_likes/1');
+
+      expect(outcome, LikeOutcome.ok);
+      expect(runner.injected.last, contains('OAuth new'));
+      expect(runner.injected, hasLength(3));
+    });
+  });
+
+  test('the token shape check is what the dialog relies on', () {
+    expect(OauthToken.looksPasteable(fakeJwt()), isTrue);
+  });
+}
+
+class _Ids extends ClientIdResolver {
+  _Ids() : super(Dio());
+
+  @override
+  Future<String> get() async => 'cid';
+
+  @override
+  Future<String> refresh() async => 'cid';
+}
+
+class _MemoryStore extends TokenStore {
+  @override
+  Future<String?> read() async => null;
+
+  @override
+  Future<String?> readUserId() async => null;
+
+  @override
+  Future<void> write(String token, {String? userId}) async {}
+
+  @override
+  Future<void> writeUserId(String userId) async {}
+
+  @override
+  Future<void> delete() async {}
+}

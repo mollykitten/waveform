@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api/soundcloud_api.dart';
 import '../core/api/webview_login.dart';
+import '../features/auth/login_dialog.dart';
 import 'widgets/toast.dart';
 
 /// Реакция UI на исход API-write (лайк/репост). Тихо при [LikeOutcome.ok]; при
@@ -13,6 +14,20 @@ void showWriteOutcome(
   String verb = 'like',
 }) {
   if (outcome == LikeOutcome.ok) return;
+  if (outcome == LikeOutcome.expired) {
+    showToast(
+      context,
+      'session expired — sign in again',
+      duration: const Duration(seconds: 6),
+      action: (
+        label: 'sign in',
+        onTap: () {
+          if (context.mounted) showLoginDialog(context);
+        },
+      ),
+    );
+    return;
+  }
   final blocked = outcome == LikeOutcome.blocked;
   showToast(
     context,

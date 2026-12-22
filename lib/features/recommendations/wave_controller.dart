@@ -62,7 +62,10 @@ class WaveController extends Notifier<WaveState> {
 
   @override
   WaveState build() {
-    ref.listen(authControllerProvider, (_, _) => cancel());
+    ref.listen(
+      authControllerProvider.select((a) => a.accountKey),
+      (_, _) => cancel(),
+    );
     ref.listen(playerControllerProvider, (previous, next) {
       if (_mutatingQueue) return;
       if (_startingQueueVersion != null &&
@@ -279,15 +282,15 @@ class WaveController extends Notifier<WaveState> {
 
   /// The verified identity of the account active right now, or null when it
   /// is anonymous or the account changed while it was being resolved. The
-  /// auth token is captured before the first await.
+  /// account is captured before the first await.
   Future<String?> _stableIdentity() async {
-    final token = ref.read(authControllerProvider).userToken;
+    final account = ref.read(authControllerProvider).accountKey;
     final provider = ref.read(listeningIdentityProvider);
     final identity =
         provider.asData?.value ??
         await ref.read(listeningIdentityProvider.future);
     if (_disposed ||
-        ref.read(authControllerProvider).userToken != token ||
+        ref.read(authControllerProvider).accountKey != account ||
         identity == 'anonymous') {
       return null;
     }

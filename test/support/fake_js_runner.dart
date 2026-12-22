@@ -22,6 +22,15 @@ class FakeJsRunner implements JsRunner {
   int launchCount = 0;
   int closeCount = 0;
 
+  /// Cookie values the session holds right now.
+  List<String> tokens = [];
+
+  /// Called on each refresh-token fetch, to move [tokens] on.
+  void Function()? onRefresh;
+
+  @override
+  Future<List<String>> oauthTokens() async => tokens;
+
   int _next() => _i < statuses.length ? statuses[_i++] : 0;
 
   @override
@@ -35,6 +44,7 @@ class FakeJsRunner implements JsRunner {
     if (javaScript.contains('fetch(')) {
       injected.add(javaScript);
       _pending = _next();
+      if (javaScript.contains('refresh-token')) onRefresh?.call();
       return null;
     }
     // poll-чтение глобалки результата
