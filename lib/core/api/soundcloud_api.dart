@@ -25,6 +25,8 @@ typedef TrackDetail = ({
   Track track,
   List<Comment> comments,
   List<Track> related,
+  // Public albums, then playlists, that contain the track.
+  List<Collection> inPlaylists,
 });
 
 /// A link from the artist's page; [url] is always `http` or `https`.
@@ -52,6 +54,7 @@ typedef SearchResults = ({
   List<Track> tracks,
   List<Artist> artists,
   List<Collection> playlists,
+  List<Collection> albums,
 });
 
 /// Плейлист/альбом + его треки.

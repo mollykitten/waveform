@@ -51,6 +51,7 @@ class MockSoundcloudApi implements SoundcloudApi {
       track: t,
       comments: Mock.commentsFor(t),
       related: Mock.related(id),
+      inPlaylists: Mock.playlists,
     ));
   }
 
@@ -91,6 +92,7 @@ class MockSoundcloudApi implements SoundcloudApi {
           .toList(),
       artists: Mock.artistsToFollow.where((a) => match(a.name)).toList(),
       playlists: Mock.playlists.where((p) => match(p.title)).toList(),
+      albums: Mock.albums.where((p) => match(p.title)).toList(),
     ));
   }
 

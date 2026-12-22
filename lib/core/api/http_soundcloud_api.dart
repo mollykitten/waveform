@@ -309,8 +309,19 @@ class HttpSoundcloudApi implements SoundcloudApi {
     if (id == null) return const [];
     return _page(
       await _get('/users/$id/track_likes', {'limit': limit}, true),
-      (j) => TrackDto.fromJson(asMap(j['track'] ?? j)),
-    ).mapList((d) => d.toDomain());
+      _likedTrack,
+    ).collection;
+  }
+
+  /// A likes item is `{created_at, track}`. Without the wrapper `created_at`
+  /// is the upload date, so it is not read.
+  Track _likedTrack(Map<String, dynamic> item) {
+    final wrapped = item['track'];
+    final track = TrackDto.fromJson(asMap(wrapped ?? item)).toDomain();
+    if (wrapped == null) return track;
+    return track.copyWith(
+      likedAt: DateTime.tryParse(asStr(item['created_at'])),
+    );
   }
 
   Future<List<Collection>> _mePlaylists() async {
@@ -421,8 +432,8 @@ class HttpSoundcloudApi implements SoundcloudApi {
       }
       data = await _get('/users/$id/track_likes', {'limit': limit}, true);
     }
-    final page = _page(data, (j) => TrackDto.fromJson(asMap(j['track'] ?? j)));
-    return (tracks: page.mapList((d) => d.toDomain()), nextHref: page.nextHref);
+    final page = _page(data, _likedTrack);
+    return (tracks: page.collection, nextHref: page.nextHref);
   }
 
   /// GET абсолютного URL (для next_href пагинации). Подмешиваем свежий
@@ -641,6 +652,8 @@ class HttpSoundcloudApi implements SoundcloudApi {
     // Только сам трек обязателен — комменты/related не должны ронять страницу.
     final commentsF = _trackComments(id);
     final relatedF = relatedTracks(id);
+    final albumsF = _containing(id, 'albums');
+    final playlistsF = _containing(id, 'playlists_without_albums');
 
     final dto = TrackDto.fromJson(asMap(await _get('/tracks/$id')));
     final wave = await _waveform(dto.waveformUrl);
@@ -648,8 +661,19 @@ class HttpSoundcloudApi implements SoundcloudApi {
         ? dto.toDomain()
         : dto.toDomain().copyWith(waveform: wave);
 
-    return (track: track, comments: await commentsF, related: await relatedF);
+    return (
+      track: track,
+      comments: await commentsF,
+      related: await relatedF,
+      inPlaylists: [...await albumsF, ...await playlistsF],
+    );
   }
+
+  Future<List<Collection>> _containing(String trackId, String kind) =>
+      _publicOrEmpty('$kind with $trackId', () async {
+        final data = await _get('/tracks/$trackId/$kind', {'limit': 10});
+        return _page(data, PlaylistDto.fromJson).mapList((d) => d.toDomain());
+      });
 
   Future<List<Comment>> _trackComments(String id) async {
     try {
@@ -799,11 +823,16 @@ class HttpSoundcloudApi implements SoundcloudApi {
         tracks: const <Track>[],
         artists: const <Artist>[],
         playlists: const <Collection>[],
+        albums: const <Collection>[],
       );
     }
     final tracksF = _get('/search/tracks', {'q': q, 'limit': 20});
     final usersF = _get('/search/users', {'q': q, 'limit': 15});
     final playlistsF = _get('/search/playlists', {'q': q, 'limit': 15});
+    final albumsF = _publicOrEmpty('album search', () async {
+      final data = await _get('/search/albums', {'q': q, 'limit': 15});
+      return _page(data, PlaylistDto.fromJson).mapList((d) => d.toDomain());
+    });
     return (
       tracks: _page(
         await tracksF,
@@ -817,6 +846,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
         await playlistsF,
         PlaylistDto.fromJson,
       ).mapList((d) => d.toDomain()),
+      albums: await albumsF,
     );
   }
 

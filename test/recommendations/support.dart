@@ -58,6 +58,7 @@ class TestSoundcloud implements SoundcloudApi {
       tracks: tracks,
       artists: const <Never>[],
       playlists: const <Never>[],
+      albums: const <Never>[],
     );
   }
 
