@@ -156,7 +156,8 @@ need their own budget and access arrangements.
 
 ## platform parity and later features
 
-- media keys and now-playing on windows (SMTC) and linux (MPRIS).
+- verify media keys and now-playing on real windows (SMTC) and linux (MPRIS)
+  machines; both are implemented but only unit tested.
 - verify the Windows sign-in fixes on Windows; validate Google popup behavior.
 - `waveform://` links on windows and linux; Windows code signing.
 - light theme following the system; a full VoiceOver pass.

@@ -8,6 +8,6 @@
 - **windows sign-in lags.** the webview2 sign-in page is heavy. the reliable way on windows is pasting your `oauth_token`, the login dialog walks you through it
 - **no official oauth 2.1 + pkce.** soundcloud's app registration has been closed for years, the webview token flow stands in for it
 - **no light theme yet.**
-- **media keys and now-playing are macos only.** windows (smtc) and linux (mpris) backends aren't wired yet
+- **media keys and now-playing on windows (smtc) and linux (mpris) are not yet verified on a real windows or linux machine.** they are only unit tested
 
 what's planned: [roadmap](roadmap.md)

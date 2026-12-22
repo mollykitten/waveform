@@ -7,6 +7,10 @@ All notable changes to Waveform are documented here. Format follows
 ## [Unreleased]
 
 ### added
+- media keys and now-playing on windows through system media transport
+  controls (#113). not yet verified on a real windows/linux machine.
+- media keys and now-playing on linux over mpris (#114). not yet verified on a
+  real windows/linux machine.
 - **"when you listen" heatmap on the stats screen.** plays by day of week and
   hour in your local time zone, built from the same recent play-history sample
   as the other stats (#115).
