@@ -556,15 +556,16 @@ class HttpSoundcloudApi implements SoundcloudApi {
     );
   }
 
-  Future<List<Collection>> _publicOrEmpty(
+  /// An optional section: a failure empties it instead of failing the screen.
+  Future<List<T>> _publicOrEmpty<T>(
     String what,
-    Future<List<Collection>> Function() load,
+    Future<List<T>> Function() load,
   ) async {
     try {
       return await load();
     } catch (e, st) {
-      _log.warning('library: $what failed → empty', e, st);
-      return const <Collection>[];
+      _log.warning('$what failed → empty', e, st);
+      return <T>[];
     }
   }
 
@@ -710,19 +711,61 @@ class HttpSoundcloudApi implements SoundcloudApi {
   @override
   Future<ArtistProfile> artistProfile(String handle) async {
     final user = await _resolveUser(handle);
+    // Optional sections never throw, so they can run while the tracks, the
+    // only required part, are awaited first.
+    final albums = _userPlaylists(user.id, albums: true);
+    final playlists = _userPlaylists(user.id);
+    final popular = _publicOrEmpty('top tracks', () => _topTracks(user.id));
+    final similar = _publicOrEmpty(
+      'related artists',
+      () => _relatedArtists(user.id),
+    );
+    final links = _publicOrEmpty('web profiles', () => _webProfiles(user.id));
     final tracks = _page(
       await _get('/users/${user.id}/tracks', {'limit': 20}),
       TrackDto.fromJson,
     ).mapList((d) => d.toDomain());
-    // Альбомы/плейлисты — реальные коллекции этого артиста по /users/{id}/…
-    final albums = await _userPlaylists(user.id, albums: true);
-    final playlists = await _userPlaylists(user.id);
     return (
       artist: user.toDomain(),
       tracks: tracks,
-      albums: albums,
-      playlists: playlists,
+      albums: await albums,
+      playlists: await playlists,
+      popular: await popular,
+      similar: await similar,
+      links: await links,
     );
+  }
+
+  Future<List<Track>> _topTracks(int userId) async {
+    final data = await _get('/users/$userId/toptracks', {'limit': 10});
+    // The server ignores `limit` here.
+    return _page(
+      data,
+      TrackDto.fromJson,
+    ).collection.take(10).map((d) => d.toDomain()).toList();
+  }
+
+  Future<List<Artist>> _relatedArtists(int userId) async {
+    final data = await _get('/users/$userId/relatedartists', {'limit': 10});
+    return _page(data, UserDto.fromJson).mapList((u) => u.toDomain());
+  }
+
+  /// Answers a bare array. Only web links are kept: they are opened outside
+  /// the app, and the artist types them in.
+  Future<List<ArtistLink>> _webProfiles(int userId) async {
+    final data = await _get('/users/soundcloud:users:$userId/web-profiles');
+    final links = <ArtistLink>[];
+    for (final item in asMapList(data)) {
+      final url = asStr(item['url']);
+      final scheme = Uri.tryParse(url)?.scheme;
+      if (scheme != 'http' && scheme != 'https') continue;
+      final title = asStr(item['title']);
+      links.add((
+        title: title.isEmpty ? asStr(item['network']) : title,
+        url: url,
+      ));
+    }
+    return links;
   }
 
   @override

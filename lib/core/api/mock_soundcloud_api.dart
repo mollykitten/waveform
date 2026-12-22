@@ -68,6 +68,9 @@ class MockSoundcloudApi implements SoundcloudApi {
       tracks: Mock.tracks,
       albums: Mock.albums,
       playlists: Mock.playlists,
+      popular: Mock.tracks.take(5).toList(),
+      similar: Mock.artistsToFollow,
+      links: const [(title: 'website', url: 'https://example.com')],
     ));
   }
 

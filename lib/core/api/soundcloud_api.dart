@@ -27,11 +27,19 @@ typedef TrackDetail = ({
   List<Track> related,
 });
 
+/// A link from the artist's page; [url] is always `http` or `https`.
+typedef ArtistLink = ({String title, String url});
+
+/// [popular] (ten at most), [similar] and [links] are optional sections: empty
+/// when SoundCloud does not answer for them.
 typedef ArtistProfile = ({
   Artist artist,
   List<Track> tracks,
   List<Collection> albums,
   List<Collection> playlists,
+  List<Track> popular,
+  List<Artist> similar,
+  List<ArtistLink> links,
 });
 
 typedef RailData = ({
