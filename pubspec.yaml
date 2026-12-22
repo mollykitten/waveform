@@ -66,6 +66,7 @@ dependencies:
   audio_service_mpris: ^0.2.1
   audio_service_platform_interface: ^0.1.3
   dbus: ^0.7.12
+  phosphoricons_flutter: 1.1.1
 
 dev_dependencies:
   flutter_test:
@@ -117,6 +118,14 @@ flutter:
   assets:
     - assets/widevine/
     - assets/tray/
+    - assets/fonts/OFL.txt
+
+  # Geologica (OFL, assets/fonts/OFL.txt): one variable file, weights go
+  # through the `wght` axis.
+  fonts:
+    - family: Geologica
+      fonts:
+        - asset: "assets/fonts/Geologica[CRSV,SHRP,slnt,wght].ttf"
 
   # To add assets to your application, add an assets section, like this:
   # assets:

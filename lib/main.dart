@@ -10,9 +10,12 @@ import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/app.dart';
+import 'app/theme/font_license.dart';
+import 'app/theme/theme_mode_provider.dart';
 import 'core/audio/media_controls.dart';
 import 'core/audio/waveform_audio_handler.dart';
 import 'core/log/talker.dart';
+import 'core/storage/prefs_store.dart';
 import 'core/update/update_controller.dart';
 import 'features/onboarding/onboarding_gate.dart';
 
@@ -22,6 +25,8 @@ Future<void> main(List<String> args) async {
   // WebView titlebars run this entrypoint in a secondary Flutter engine
   // without the primary window/audio plugins. Do not bootstrap the app there.
   if (runWebViewTitleBarWidget(args)) return;
+
+  registerFontLicenses();
 
   // just_audio has no native Windows/Linux implementation (the channel call
   // throws MissingPluginException and every track ends up "unavailable"), so
@@ -59,6 +64,9 @@ Future<void> main(List<String> args) async {
   final handler = await initMediaControls(talker);
   setAudioHandlerSingleton(handler);
 
+  // Тему читаем до первого кадра, чтобы не мигала чужая.
+  final themeMode = await readThemeMode(const PrefsStore());
+
   // 2) Создаём ProviderContainer с overrides — отсюда же его поднимет
   //    UncontrolledProviderScope.
   final container = ProviderContainer(
@@ -73,7 +81,10 @@ Future<void> main(List<String> args) async {
         ),
       ),
     ],
-    overrides: [talkerProvider.overrideWithValue(talker)],
+    overrides: [
+      talkerProvider.overrideWithValue(talker),
+      initialThemeModeProvider.overrideWithValue(themeMode),
+    ],
   );
   handler.container = container;
 
