@@ -275,6 +275,15 @@ class HttpSoundcloudApi implements SoundcloudApi {
 
   @override
   Future<List<Track>> historyPage({int limit = 50, int offset = 0}) async {
+    final plays = await historyPageWithTime(limit: limit, offset: offset);
+    return [for (final play in plays) play.track];
+  }
+
+  @override
+  Future<List<TimedPlay>> historyPageWithTime({
+    int limit = 50,
+    int offset = 0,
+  }) async {
     return _tryAuthed(() async {
       final data = await _get('/me/play-history/tracks', {
         'limit': limit,
@@ -282,9 +291,12 @@ class HttpSoundcloudApi implements SoundcloudApi {
       }, true);
       return _page(
         data,
-        (j) => TrackDto.fromJson(asMap(j['track'] ?? j)),
-      ).mapList((d) => d.toDomain());
-    }, () async => const <Track>[]);
+        (j) => (
+          track: TrackDto.fromJson(asMap(j['track'] ?? j)),
+          playedAt: asEpochMs(j['played_at']),
+        ),
+      ).mapList((p) => (track: p.track.toDomain(), playedAt: p.playedAt));
+    }, () async => const <TimedPlay>[]);
   }
 
   @override

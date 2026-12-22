@@ -6,6 +6,11 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### added
+- **"when you listen" heatmap on the stats screen.** plays by day of week and
+  hour in your local time zone, built from the same recent play-history sample
+  as the other stats (#115).
+
 ### changed
 - drm playback is now built only into the official macos release; the source
   tree no longer contains the decryption core.
