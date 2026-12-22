@@ -6,6 +6,12 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### added
+- media keys and now-playing on windows through system media transport
+  controls (#113). not yet verified on a real windows/linux machine.
+- media keys and now-playing on linux over mpris (#114). not yet verified on a
+  real windows/linux machine.
+
 ### changed
 - drm playback is now built only into the official macos release; the source
   tree no longer contains the decryption core.

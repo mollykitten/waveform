@@ -48,7 +48,7 @@ tracks you can't play are dropped before they reach the queue, and the wave keep
 
 - **keyboard first.** space plays, ⌘K finds anything, arrows seek, ⇧ + arrows skip. enter on a track page plays it
 - **gapless + crossfade 0-6 s.** the next track preloads on a second engine and swaps in on the last sample
-- **media keys.** control center and media keys on macos. windows and linux aren't wired yet, see [limitations](docs/limitations.md)
+- **media keys.** control center on macos, smtc on windows, mpris on linux. windows and linux are new and not checked on real hardware, see [limitations](docs/limitations.md)
 - **my wave.** a nonstop queue of real soundcloud tracks picked on your device, see [above](#how-my-wave-works)
 - **audio output.** pick a core audio device or airplay from the player, macos only. see [audio output](docs/audio-output.md)
 - **your account.** you sign in on soundcloud's own page in a webview, the app never sees your password

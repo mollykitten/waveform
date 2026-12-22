@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:audio_service/audio_service.dart';
 import 'package:desktop_webview_window/desktop_webview_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +10,7 @@ import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/app.dart';
+import 'core/audio/media_controls.dart';
 import 'core/audio/waveform_audio_handler.dart';
 import 'core/log/talker.dart';
 import 'core/update/update_controller.dart';
@@ -52,18 +52,11 @@ Future<void> main(List<String> args) async {
     settings: TalkerSettings(maxHistoryItems: 1000),
   );
 
-  // 1) Поднимаем audio_service. Handler создаётся ДО ProviderContainer'а —
+  // 1) Медиа-контролы ОС. Handler создаётся ДО ProviderContainer'а —
   //    у него ещё нет ссылки на container; назначим её ниже. Методы handler'а
   //    (play/pause/...) дёргаются только когда пользователь жмёт media-keys —
   //    к тому моменту container уже привязан.
-  final handler = await AudioService.init(
-    builder: () => WaveformAudioHandler(),
-    config: const AudioServiceConfig(
-      androidNotificationChannelId: 'com.waveform.player',
-      androidNotificationChannelName: 'Waveform',
-      androidNotificationOngoing: true,
-    ),
-  );
+  final handler = await initMediaControls(talker);
   setAudioHandlerSingleton(handler);
 
   // 2) Создаём ProviderContainer с overrides — отсюда же его поднимет
