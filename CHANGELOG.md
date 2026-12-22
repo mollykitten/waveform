@@ -11,6 +11,13 @@ All notable changes to Waveform are documented here. Format follows
   account stays signed in; when renewal is impossible the app says the session
   expired and offers to sign in again. not yet verified against a live jwt
   account.
+- media keys and now-playing on windows through system media transport
+  controls (#113). not yet verified on a real windows/linux machine.
+- media keys and now-playing on linux over mpris (#114). not yet verified on a
+  real windows/linux machine.
+- **"when you listen" heatmap on the stats screen.** plays by day of week and
+  hour in your local time zone, built from the same recent play-history sample
+  as the other stats (#115).
 
 ### fixed
 - windows: cookies read from the sign-in window carried a trailing nul, so the

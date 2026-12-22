@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,6 +15,13 @@ import '../../features/player/player_controller.dart';
 /// 2. PlayerController через `sync()` пушит обновлённый `mediaItem` +
 ///    `playbackState` в handler — OS видит свежие данные.
 class WaveformAudioHandler extends BaseAudioHandler {
+  WaveformAudioHandler({bool? dedupeMediaItem})
+    : _dedupeMediaItem = dedupeMediaItem ?? !Platform.isMacOS;
+
+  /// The player syncs on every position tick. SMTC and MPRIS only need the
+  /// item when what they show changes; macOS keeps receiving every sync.
+  final bool _dedupeMediaItem;
+
   ProviderContainer? container;
 
   PlayerController? get _pc =>
@@ -51,22 +60,7 @@ class WaveformAudioHandler extends BaseAudioHandler {
   /// Пушим текущее состояние плеера в OS — вызывается из PlayerController
   /// после каждого изменения `state`.
   void sync(PlayerState s) {
-    final t = s.track;
-    if (t != null) {
-      mediaItem.add(
-        MediaItem(
-          id: t.id,
-          title: t.title,
-          artist: t.artist,
-          duration: t.duration,
-          artUri: t.coverUrl != null && t.coverUrl!.isNotEmpty
-              ? Uri.tryParse(t.coverUrl!)
-              : null,
-        ),
-      );
-    } else {
-      mediaItem.add(null);
-    }
+    _syncMediaItem(s);
     playbackState.add(
       PlaybackState(
         controls: [
@@ -83,6 +77,35 @@ class WaveformAudioHandler extends BaseAudioHandler {
         speed: 1.0,
       ),
     );
+  }
+
+  void _syncMediaItem(PlayerState s) {
+    final t = s.track;
+    if (t == null) {
+      mediaItem.add(null);
+      return;
+    }
+    final item = MediaItem(
+      id: t.id,
+      title: t.title,
+      artist: t.artist,
+      duration: t.duration,
+      artUri: t.coverUrl != null && t.coverUrl!.isNotEmpty
+          ? Uri.tryParse(t.coverUrl!)
+          : null,
+    );
+    if (_dedupeMediaItem && _shows(item)) return;
+    mediaItem.add(item);
+  }
+
+  bool _shows(MediaItem item) {
+    final shown = mediaItem.valueOrNull;
+    return shown != null &&
+        shown.id == item.id &&
+        shown.title == item.title &&
+        shown.artist == item.artist &&
+        shown.duration == item.duration &&
+        shown.artUri == item.artUri;
   }
 }
 

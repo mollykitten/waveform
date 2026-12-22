@@ -23,6 +23,8 @@ installed from the dmg on a clean mac, not from `flutter run`.
 - [ ] unavailable track shows the "unavailable — skipped" notice
 - [ ] queue panel: reorder, remove, add to queue; collapsed player works
 - [ ] media keys and control center now-playing (macos)
+- [ ] media keys and the volume flyout: title, artist, cover, seek (windows)
+- [ ] `playerctl play-pause / next / previous / metadata` (linux)
 
 ## keyboard
 - [ ] space, ←/→ seek, ⇧ + arrows skip and volume, ⌘K, ⌘L, ⌘, , ⌘⇧L

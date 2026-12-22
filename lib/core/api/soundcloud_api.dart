@@ -55,6 +55,10 @@ typedef PlaylistDetail = ({Collection playlist, List<Track> tracks});
 /// [expired] — сессия истекла и не обновилась: нужен повторный вход.
 enum LikeOutcome { ok, failed, blocked, expired }
 
+/// Запись play-history. [playedAt] — `null`, если api не отдал корректное
+/// время.
+typedef TimedPlay = ({Track track, DateTime? playedAt});
+
 /// Контракт источника данных SoundCloud. UI зависит только от него,
 /// не от способа получения (моки сейчас / api-v2 или официальный API потом).
 abstract interface class SoundcloudApi {
@@ -104,6 +108,9 @@ abstract interface class SoundcloudApi {
   /// Страница personal play-history (`/me/play-history/tracks?offset=…`).
   /// Используется агрегатором listening stats (постранично, до 400 записей).
   Future<List<Track>> historyPage({int limit = 50, int offset = 0});
+
+  /// Та же страница play-history, но со временем прослушивания.
+  Future<List<TimedPlay>> historyPageWithTime({int limit = 50, int offset = 0});
 
   /// Страница personal лайков. **Cursor-пагинация**: SC api-v2 не принимает
   /// числовой offset, только курсор формата `timestamp,type,id` из

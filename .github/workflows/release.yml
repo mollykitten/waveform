@@ -25,6 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # branch names carry slashes; tags don't, so release file names stay put
+      - name: Name artifacts after the ref
+        shell: bash
+        run: echo "ARTIFACT_REF=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_ENV"
+
       - name: Check tag matches pubspec and kAppVersion
         if: startsWith(github.ref, 'refs/tags/')
         run: tool/check_version.sh "$GITHUB_REF_NAME"
@@ -266,7 +271,7 @@ jobs:
 
       - name: Build, sign, notarize and staple DMG
         env:
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ env.ARTIFACT_REF }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: |
@@ -310,7 +315,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos-dmg
-          path: waveform-macos-${{ github.ref_name }}.dmg
+          path: waveform-macos-${{ env.ARTIFACT_REF }}.dmg
 
   # ── Windows: unsigned zip (EV cert is backlog) ──
   windows:
@@ -320,13 +325,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # branch names carry slashes; tags don't, so release file names stay put
+      - name: Name artifacts after the ref
+        shell: bash
+        run: echo "ARTIFACT_REF=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_ENV"
+
       - name: Check tag matches pubspec and kAppVersion
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: tool/check_version.sh "$GITHUB_REF_NAME"
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        # 2.24.0 falls back to tar.exe: the windows image dropped unzip
+        # (actions/runner-images#15504)
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: 3.41.0
           channel: stable
@@ -393,7 +405,7 @@ jobs:
       - name: Package Windows zip
         shell: pwsh
         env:
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ env.ARTIFACT_REF }}
         run: |
           $zip = "waveform-windows-$env:REF_NAME.zip"
           Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath $zip
@@ -407,7 +419,7 @@ jobs:
       - name: Build per-user installer (Inno Setup)
         shell: pwsh
         env:
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ env.ARTIFACT_REF }}
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
@@ -426,7 +438,7 @@ jobs:
         # what landed on disk; the compressed payload can't be grepped
         shell: bash
         env:
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ env.ARTIFACT_REF }}
         run: |
           SETUP="waveform-windows-$REF_NAME-setup.exe"
           SCRATCH="$RUNNER_TEMP/installer-check"
@@ -440,21 +452,28 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-zip
-          path: waveform-windows-${{ github.ref_name }}.zip
+          path: waveform-windows-${{ env.ARTIFACT_REF }}.zip
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-setup
-          path: waveform-windows-${{ github.ref_name }}-setup.exe
+          path: waveform-windows-${{ env.ARTIFACT_REF }}-setup.exe
 
   # ── Linux: unsigned tar.gz ──
   linux:
     name: Build Linux (unsigned)
-    runs-on: ubuntu-latest
+    # pinned: on 26.04 tray_manager fails on a deprecated appindicator call,
+    # and a newer glibc would narrow where the appimage runs
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # branch names carry slashes; tags don't, so release file names stay put
+      - name: Name artifacts after the ref
+        shell: bash
+        run: echo "ARTIFACT_REF=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_ENV"
 
       - name: Check tag matches pubspec and kAppVersion
         if: startsWith(github.ref, 'refs/tags/')
@@ -513,7 +532,7 @@ jobs:
 
       - name: Package Linux tar.gz
         env:
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ env.ARTIFACT_REF }}
         run: |
           TAR="waveform-linux-$REF_NAME.tar.gz"
           tar czf "$TAR" -C build/linux/x64/release/bundle .
@@ -525,22 +544,22 @@ jobs:
 
       - name: Package AppImage (+ zsync)
         env:
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ env.ARTIFACT_REF }}
         run: tool/make_appimage.sh build/linux/x64/release/bundle "$REF_NAME"
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux-tar
-          path: waveform-linux-${{ github.ref_name }}.tar.gz
+          path: waveform-linux-${{ env.ARTIFACT_REF }}.tar.gz
 
       - name: Upload Linux AppImage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux-appimage
           path: |
-            waveform-${{ github.ref_name }}-x86_64.AppImage
-            waveform-${{ github.ref_name }}-x86_64.AppImage.zsync
+            waveform-${{ env.ARTIFACT_REF }}-x86_64.AppImage
+            waveform-${{ env.ARTIFACT_REF }}-x86_64.AppImage.zsync
 
   # ── Appcasts: sign the final installers with the sparkle ed25519 key ──
   # Runs after the macOS DMG is notarized and stapled (the signed bytes must

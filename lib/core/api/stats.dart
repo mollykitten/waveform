@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:talker_flutter/talker_flutter.dart';
 
-import '../../shared/models/track.dart';
 import '../log/talker.dart';
+import 'listening_heatmap.dart';
 import 'providers.dart';
 import 'soundcloud_api.dart';
 
@@ -26,6 +26,7 @@ class ListeningStats {
     required this.topGenres,
     this.partial = false,
     this.capped = false,
+    this.heatmap = const ListeningHeatmap.empty(),
   });
 
   /// Размер выборки (число записей истории, попавших в агрегат).
@@ -35,6 +36,9 @@ class ListeningStats {
   final Duration totalTrackLength;
   final List<({String name, int count})> topArtists;
   final List<({String genre, int count})> topGenres;
+
+  /// Прослушивания по дням недели и часам; только записи со временем.
+  final ListeningHeatmap heatmap;
 
   /// Одна из следующих страниц не загрузилась: данные неполные.
   final bool partial;
@@ -52,7 +56,7 @@ class ListeningStats {
 }
 
 /// Постранично тянем play-history (до [ListeningStats.sampleLimit] записей),
-/// группируем и считаем. Безопасно для анона: `historyPage` сам возвращает []
+/// группируем и считаем. Безопасно для анона: `historyPageWithTime` сам возвращает []
 /// если нет авторизации.
 final statsProvider = FutureProvider<ListeningStats>(
   (ref) => loadListeningStats(
@@ -64,12 +68,12 @@ final statsProvider = FutureProvider<ListeningStats>(
 /// Сбой первой страницы пробрасывается (экран покажет ошибку с retry), сбой
 /// следующих — отдаёт уже собранное с `partial: true`.
 Future<ListeningStats> loadListeningStats(SoundcloudApi api, Talker log) async {
-  final all = <Track>[];
+  final all = <TimedPlay>[];
   var partial = false;
   var capped = false;
   for (var i = 0; i < statsMaxPages; i++) {
     try {
-      final page = await api.historyPage(
+      final page = await api.historyPageWithTime(
         limit: statsPageSize,
         offset: i * statsPageSize,
       );
@@ -88,10 +92,11 @@ Future<ListeningStats> loadListeningStats(SoundcloudApi api, Talker log) async {
 }
 
 ListeningStats _aggregate(
-  List<Track> tracks, {
+  List<TimedPlay> plays, {
   required bool partial,
   required bool capped,
 }) {
+  final tracks = [for (final play in plays) play.track];
   if (tracks.isEmpty) {
     return const ListeningStats(
       totalPlays: 0,
@@ -124,6 +129,7 @@ ListeningStats _aggregate(
     totalTrackLength: Duration(milliseconds: totalMs),
     partial: partial,
     capped: capped,
+    heatmap: ListeningHeatmap.fromTimes(plays.map((p) => p.playedAt)),
     topArtists: [
       for (final e in artistsSorted.take(10)) (name: e.key, count: e.value),
     ],
