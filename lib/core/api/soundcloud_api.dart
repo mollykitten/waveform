@@ -9,7 +9,12 @@ import '../../shared/models/track.dart';
 /// Полка главной: заголовок (реальный, от SoundCloud) + карточки.
 typedef Shelf = ({String title, List<Collection> items});
 
-typedef HomeData = ({List<Track> stream, List<Shelf> shelves});
+/// [trending] is SoundCloud's chart, filled only when signed out.
+typedef HomeData = ({
+  List<Track> stream,
+  List<Shelf> shelves,
+  List<Track> trending,
+});
 
 typedef LibraryData = ({
   List<Collection> recentlyPlayed,

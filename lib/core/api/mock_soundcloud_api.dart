@@ -25,6 +25,8 @@ class MockSoundcloudApi implements SoundcloudApi {
       (title: 'made for you', items: Mock.madeForYou),
       (title: 'new crew, suggested for you', items: Mock.newCrew),
     ],
+    // The mock account is signed out on the rail, so the chart is filled.
+    trending: Mock.tracks,
   ));
 
   @override

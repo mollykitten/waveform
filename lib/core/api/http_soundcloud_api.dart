@@ -526,6 +526,9 @@ class HttpSoundcloudApi implements SoundcloudApi {
       () => streamTracks(limit: 12),
       () => Future.value(<Track>[]),
     );
+    final trending = _authed
+        ? Future.value(<Track>[])
+        : _publicOrEmpty('trending chart', _trending);
     List<Shelf> shelves;
     try {
       shelves = await _mixedShelves();
@@ -539,7 +542,22 @@ class HttpSoundcloudApi implements SoundcloudApi {
           (title: g, items: await _searchPlaylists(g)),
       ];
     }
-    return (stream: await stream, shelves: shelves);
+    return (stream: await stream, shelves: shelves, trending: await trending);
+  }
+
+  /// Answers `{score, track}` items. Only this kind and genre are known to
+  /// work; others answer 404.
+  Future<List<Track>> _trending() async {
+    final data = await _get('/charts', {
+      'kind': 'trending',
+      'genre': 'soundcloud:genres:all-music',
+      'limit': 20,
+    });
+    return [
+      for (final item in asMapList(asMap(data)['collection']))
+        if (item['track'] case final Map<dynamic, dynamic> track)
+          TrackDto.fromJson(asMap(track)).toDomain(),
+    ];
   }
 
   @override
