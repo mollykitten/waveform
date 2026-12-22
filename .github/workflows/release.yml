@@ -326,7 +326,9 @@ jobs:
         run: tool/check_version.sh "$GITHUB_REF_NAME"
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        # 2.24.0 falls back to tar.exe: the windows image dropped unzip
+        # (actions/runner-images#15504)
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: 3.41.0
           channel: stable
@@ -451,7 +453,9 @@ jobs:
   # ── Linux: unsigned tar.gz ──
   linux:
     name: Build Linux (unsigned)
-    runs-on: ubuntu-latest
+    # pinned: on 26.04 tray_manager fails on a deprecated appindicator call,
+    # and a newer glibc would narrow where the appimage runs
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
