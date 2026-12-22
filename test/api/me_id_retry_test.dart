@@ -62,7 +62,7 @@ void main() {
   });
 
   test('a failed /me lookup is not cached for the life of the api', () async {
-    await api.likesPage();
+    await expectLater(api.likesPage(), throwsStateError);
     expect(adapter.likesPaths, isEmpty);
     adapter.meFails = false;
 
@@ -74,7 +74,10 @@ void main() {
 
   test('next_href on a foreign host never receives the bearer', () async {
     adapter.meFails = false;
-    await api.likesPage(nextHref: 'https://evil.example/steal?x=1');
+    await expectLater(
+      api.likesPage(nextHref: 'https://evil.example/steal?x=1'),
+      throwsStateError,
+    );
 
     expect(
       adapter.authHeaders.keys.where((u) => u.contains('evil.example')),

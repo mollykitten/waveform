@@ -301,6 +301,25 @@ void main() {
       });
     });
 
+    test('a failed exchange is retried before the token runs out', () {
+      fakeAsync((clock) {
+        final start = DateTime.utc(2030);
+        final token = fakeJwt(exp: start.add(const Duration(minutes: 10)));
+        unawaited(auth().signIn(token, userId: '7'));
+        users[token] = '7';
+        final r = refresher(
+          (_) async => const ExchangeUnavailable(),
+          now: () => start.add(clock.elapsed),
+        )..arm();
+
+        clock.elapse(const Duration(minutes: 8));
+        expect(exchanges, 1);
+        clock.elapse(SessionRefresher.cooldown);
+        expect(exchanges, 2);
+        r.dispose();
+      });
+    });
+
     test('logs say what happened and never the token', () {
       fakeAsync((clock) {
         final start = DateTime.utc(2030);
@@ -451,7 +470,7 @@ void main() {
     });
 
     test('no answer from refresh-token is only unavailable', () async {
-      for (final status in [0, 403, 429, 502]) {
+      for (final status in [0, 429, 502]) {
         final runner = FakeJsRunner([401, status, 401, status]);
         expect(
           await run(runner),
@@ -459,6 +478,110 @@ void main() {
           reason: '$status',
         );
       }
+    });
+
+    test('403 before and after a reload is reported as forbidden', () async {
+      final runner = FakeJsRunner([401, 403, 401, 403])..tokens = ['old'];
+      expect(await run(runner), isA<ExchangeForbidden>());
+      expect(runner.launchCount, 2);
+    });
+
+    test('a single 403 is only unavailable', () async {
+      final runner = FakeJsRunner([401, 0, 401, 403]);
+      expect(await run(runner), isA<ExchangeUnavailable>());
+    });
+
+    group('refresh-token answering 403', () {
+      Future<Recovery> recoverWith(List<int> statuses) async {
+        await auth().signIn('old', userId: '7');
+        final runner = FakeJsRunner(statuses)..tokens = ['old'];
+        var posts = 0;
+        runner.onRefresh = () {
+          if (++posts == 2 && statuses.last == 200) {
+            users['new'] = '7';
+            runner.tokens = ['new'];
+          }
+        };
+        final ex = executor(runner);
+        return refresher(
+          (current) => ex.exchangeToken(
+            current: current,
+            expectedUserId: '7',
+            check: check,
+          ),
+        ).recover('old');
+      }
+
+      test('expires a session whose token /me refuses', () async {
+        expect(await recoverWith([401, 403, 401, 403]), Recovery.expired);
+        expect(state().sessionExpired, isTrue);
+      });
+
+      test('keeps a token /me still accepts', () async {
+        // Due for renewal at once, but not dead yet.
+        final live = fakeJwt(
+          exp: DateTime.now().add(const Duration(minutes: 1)),
+        );
+        await auth().signIn(live, userId: '7');
+        users[live] = '7';
+        final runner = FakeJsRunner([401, 403, 401, 403])..tokens = [live];
+        final ex = executor(runner);
+        final done = Completer<TokenExchange>();
+        final r = refresher((current) async {
+          final result = await ex.exchangeToken(
+            current: current,
+            expectedUserId: '7',
+            check: check,
+          );
+          done.complete(result);
+          return result;
+        })..arm();
+        addTearDown(r.dispose);
+
+        expect(await done.future, isA<ExchangeForbidden>());
+        await pumpEventQueue();
+        expect(await r.recover(live), Recovery.stillValid);
+        expect(state().sessionExpired, isFalse);
+        expect(state().userToken, live);
+      });
+
+      test('rotates when the reload helps', () async {
+        expect(await recoverWith([401, 403, 401, 200]), Recovery.rotated);
+        expect(state().userToken, 'new');
+        expect(state().sessionExpired, isFalse);
+      });
+
+      test('expires nothing while /me gives no answer', () async {
+        await auth().signIn('old', userId: '7');
+        var asked = 0;
+        final r = refresher((_) async {
+          online = false;
+          asked++;
+          return const ExchangeForbidden();
+        });
+        expect(await r.recover('old'), Recovery.unavailable);
+        expect(asked, 1);
+        expect(state().sessionExpired, isFalse);
+      });
+    });
+
+    test('a renewed or new sign-in clears the expired state', () async {
+      await auth().signIn('old', userId: '7');
+      auth().markExpired('old');
+      expect(
+        auth().rotateToken(
+          from: 'old',
+          to: 'new',
+          userId: '7',
+          generation: auth().generation,
+        ),
+        isTrue,
+      );
+      expect(state().sessionExpired, isFalse);
+
+      auth().markExpired('new');
+      await auth().signIn('again', userId: '7');
+      expect(state().sessionExpired, isFalse);
     });
 
     test('another account in the webview is refused', () async {
@@ -531,7 +654,7 @@ void main() {
     });
 
     /// api-v2 that takes the token [good] only with the scraped client_id.
-    Dio bundleOnly(String good) => Dio()
+    Dio bundleOnly(String good, {int refusal = 401}) => Dio()
       ..interceptors.add(
         InterceptorsWrapper(
           onRequest: (options, handler) {
@@ -542,7 +665,7 @@ void main() {
                 options.headers['Authorization'] == 'OAuth $good';
             final response = Response<dynamic>(
               requestOptions: options,
-              statusCode: ok ? 200 : 401,
+              statusCode: ok ? 200 : refusal,
               data: <String, dynamic>{'id': 7, 'collection': <dynamic>[]},
             );
             ok
@@ -597,6 +720,33 @@ void main() {
         'cid',
       ]);
       expect(state().sessionExpired, isFalse);
+    });
+
+    test('a 400 for the payload client_id falls back as well', () async {
+      final token = fakeJwt(clientId: 'ClientOfTheToken');
+      await auth().signIn(token, userId: '7');
+      final client = bundleOnly(token, refusal: 400);
+      final verifier = HttpTokenVerifier(client, ids);
+      final r = SessionRefresher(
+        currentToken: () => state().userToken,
+        isExpired: () => state().sessionExpired,
+        check: verifier.check,
+        exchange: (_) async => const ExchangeRejected(),
+        beginRotation: () =>
+            (_, _) => false,
+        markExpired: auth().markExpired,
+        log: Talker(),
+      );
+
+      await api(client, r.recover).streamTracks();
+
+      expect(seen.last.$1, 'cid');
+      expect(state().sessionExpired, isFalse);
+    });
+
+    test('a failed likes request is thrown, not an empty page', () async {
+      await auth().signIn('old', userId: '7');
+      await expectLater(api(dio('nobody'), null).likesPage(), throwsStateError);
     });
 
     test('an expired session never returns an empty likes page', () async {

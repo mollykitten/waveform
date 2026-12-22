@@ -53,12 +53,10 @@ class HttpTokenVerifier implements TokenVerifier {
     var result = await _ask(token, own);
     if (result is TokenRejected) {
       // The scraped client_id may simply be stale, which also answers 401.
-      if (own == null) {
-        try {
-          await _ids.refresh();
-        } catch (_) {
-          return const TokenUnreachable();
-        }
+      try {
+        await _ids.refresh();
+      } catch (_) {
+        return const TokenUnreachable();
       }
       result = await _ask(token, null);
       if (own != null && result is TokenValid) _ids.refuse(own);

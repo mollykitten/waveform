@@ -22,6 +22,13 @@ class ExchangeRejected extends TokenExchange {
   const ExchangeRejected();
 }
 
+/// `refresh-token` answered 403 even after the page was reloaded. That is what
+/// a web session without a refresh cookie may get, and also what a bot filter
+/// gets, so it expires the session only when `/me` refuses the old token too.
+class ExchangeForbidden extends TokenExchange {
+  const ExchangeForbidden();
+}
+
 /// Could not find out (network, DataDome, webview): the session stays.
 class ExchangeUnavailable extends TokenExchange {
   const ExchangeUnavailable();
@@ -93,6 +100,9 @@ class SessionRefresher {
   Duration _backoff = cooldown;
   DateTime? _blockedUntil;
   Recovery? _blockedWith;
+
+  /// The last run could not reach a new token, though it may exist.
+  bool _exchangeFailed = false;
   bool _disposed = false;
 
   /// Called after a personal request sent with [usedToken] got a 401.
@@ -160,11 +170,10 @@ class SessionRefresher {
     if (expiresAt == null) return;
     // Look again once it has really run out, or later with a growing pause.
     final untilDead = expiresAt.difference(_now()) + const Duration(seconds: 5);
-    // A token the server still takes can wait until it has run out; a failed
-    // attempt is repeated sooner.
-    final wait = result == Recovery.stillValid && untilDead > _backoff
-        ? untilDead
-        : _backoff;
+    // A token the server still takes and the web session will not renew can
+    // wait until it has run out; a failed attempt is repeated sooner.
+    final canWait = result == Recovery.stillValid && !_exchangeFailed;
+    final wait = canWait && untilDead > _backoff ? untilDead : _backoff;
     _backoff = _backoff * 2 > _maxBackoff ? _maxBackoff : _backoff * 2;
     _schedule(wait, 'retry');
   }
@@ -197,6 +206,7 @@ class SessionRefresher {
   }
 
   Future<Recovery> _run(bool confirmFirst) async {
+    _exchangeFailed = false;
     try {
       final current = _currentToken();
       if (current == null) return Recovery.unavailable;
@@ -220,6 +230,7 @@ class SessionRefresher {
         arm(afterRotation: true);
         return Recovery.rotated;
       }
+      _exchangeFailed = exchanged is! ExchangeRejected;
       // Only the server may declare the old token dead.
       final old = await _check(current);
       if (_disposed || _currentToken() != current) return Recovery.unavailable;

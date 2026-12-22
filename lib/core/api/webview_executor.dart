@@ -96,16 +96,21 @@ class WebviewApiExecutor {
       if (ready is ExchangedToken) return ready;
       var status = await _execRefresh();
       _log.info('[executor] refresh-token → $status');
+      var forbidden = false;
       if (status == 0 || status == 403) {
         // A stale page or DataDome cookie: reload and ask once more.
         _warm = false;
         await _ensureWarm();
         final renewed = await pick();
         if (renewed is ExchangedToken) return renewed;
+        final first = status;
         status = await _execRefresh();
         _log.info('[executor] refresh-token after reload → $status');
+        // A candidate that could not be checked may still be the new token.
+        forbidden = first == 403 && status == 403 && renewed == null;
       }
       if (status >= 200 && status < 300) return await _pickRotated(pick);
+      if (forbidden) return const ExchangeForbidden();
       final transient =
           status == 0 || status == 403 || status == 429 || status >= 500;
       return transient ? const ExchangeUnavailable() : const ExchangeRejected();

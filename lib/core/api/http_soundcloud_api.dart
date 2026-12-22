@@ -65,7 +65,12 @@ class HttpSoundcloudApi implements SoundcloudApi {
   /// api-v2 has refused that one.
   Future<String> _clientId(String? token) => _ids.forToken(token);
 
-  /// Runs a personal request; after a 401 that renewed the token, or settled
+  /// Whether [status] may be about the token or the client_id it was sent
+  /// with: api-v2 can refuse a JWT's own client_id with a 400 as well.
+  static bool _refusal(int? status, String? sentAs) =>
+      status == 401 || (status == 400 && sentAs != null);
+
+  /// Runs a personal request; after a refusal that renewed the token, or settled
   /// which client_id it takes, the request is repeated exactly once.
   Future<T> _withRecovery<T>(Future<T> Function(String? token) call) async {
     if (_expired) throw const SessionExpiredException();
@@ -75,7 +80,9 @@ class HttpSoundcloudApi implements SoundcloudApi {
       return await call(token);
     } on DioException catch (e) {
       final recover = _recover;
-      if (e.response?.statusCode != 401 || recover == null || token == null) {
+      if (!_refusal(e.response?.statusCode, sentAs) ||
+          recover == null ||
+          token == null) {
         rethrow;
       }
       await recover(token);
@@ -130,7 +137,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
     final sentAs = _ids.payloadFor(token);
     var status = await _writeStatus(method, path);
     final recover = _recover;
-    if (status == 401 && recover != null && token != null) {
+    if (_refusal(status, sentAs) && recover != null && token != null) {
       final recovery = await recover(token);
       if (_expired) return LikeOutcome.expired;
       if (_token != token || _ids.payloadFor(_token) != sentAs) {
@@ -360,36 +367,24 @@ class HttpSoundcloudApi implements SoundcloudApi {
     String? nextHref,
     int limit = 50,
   }) async {
-    return _tryAuthed<({List<Track> tracks, String? nextHref})>(
-      () async {
-        late final dynamic data;
-        if (nextHref != null) {
-          // Cursor-страница: SC возвращает полный URL уже с offset=<курсор>;
-          // достаточно подмешать наш свежий client_id и токен.
-          data = await _getUrl(nextHref, true);
-        } else {
-          final id = await _meId();
-          if (id == null) {
-            if (_expired) throw const SessionExpiredException();
-            return (tracks: <Track>[], nextHref: null);
-          }
-          data = await _get('/users/$id/track_likes', {'limit': limit}, true);
-        }
-        final page = _page(
-          data,
-          (j) => TrackDto.fromJson(asMap(j['track'] ?? j)),
-        );
-        return (
-          tracks: page.mapList((d) => d.toDomain()),
-          nextHref: page.nextHref,
-        );
-      },
-      () async {
-        // An empty page would look like "no likes" and wipe the list.
+    // A failure is thrown, not turned into an empty page: an empty page would
+    // look like "no likes" and wipe the list.
+    if (!_authed) return (tracks: <Track>[], nextHref: null);
+    late final dynamic data;
+    if (nextHref != null) {
+      // Cursor-страница: SC возвращает полный URL уже с offset=<курсор>;
+      // достаточно подмешать наш свежий client_id и токен.
+      data = await _getUrl(nextHref, true);
+    } else {
+      final id = await _meId();
+      if (id == null) {
         if (_expired) throw const SessionExpiredException();
-        return (tracks: <Track>[], nextHref: null);
-      },
-    );
+        throw StateError('could not resolve the account id');
+      }
+      data = await _get('/users/$id/track_likes', {'limit': limit}, true);
+    }
+    final page = _page(data, (j) => TrackDto.fromJson(asMap(j['track'] ?? j)));
+    return (tracks: page.mapList((d) => d.toDomain()), nextHref: page.nextHref);
   }
 
   /// GET абсолютного URL (для next_href пагинации). Подмешиваем свежий
