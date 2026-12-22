@@ -40,14 +40,7 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  static const _tabs = [
-    'likes',
-    'playlists',
-    'albums',
-    'stations',
-    'following',
-    'history',
-  ];
+  static const _tabs = ['likes', 'playlists', 'albums', 'following', 'history'];
   late int _tab = _tabIndexOf(widget.initialTab);
   // Per-screen фильтр. Сброс при смене вкладки — пользователь редко
   // ожидает что фильтр «likes» перетечёт в «playlists».
@@ -55,7 +48,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final TextEditingController _queryCtl = TextEditingController();
 
   int _tabIndexOf(String? name) {
-    final i = _tabs.indexOf(name ?? '');
+    // Stations used to be a tab; saved links to it land on playlists.
+    final i = _tabs.indexOf(name == 'stations' ? 'playlists' : name ?? '');
     return i == -1 ? 0 : i;
   }
 
@@ -185,15 +179,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 'liked albums show up here',
               )
             : _grid('albums for you', items);
-      case 'stations':
-        final items = _filterCollections(d.stations);
-        return items.isEmpty && _query.isEmpty
-            ? noneFor(
-                'stations',
-                Icons.radio_outlined,
-                'follow artists / genres to seed personal stations',
-              )
-            : _grid('your stations', items);
       case 'following':
         final items = _filterCollections(d.following);
         return items.isEmpty && _query.isEmpty

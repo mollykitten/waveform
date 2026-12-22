@@ -15,8 +15,8 @@ typedef LibraryData = ({
   List<Collection> recentlyPlayed,
   List<Collection> likes,
   List<Collection> playlists,
+  List<Collection> likedPlaylists,
   List<Collection> albums,
-  List<Collection> stations,
   List<Collection> following,
   List<Track> history,
 });

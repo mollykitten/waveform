@@ -32,8 +32,8 @@ class MockSoundcloudApi implements SoundcloudApi {
     recentlyPlayed: Mock.recentlyPlayed,
     likes: Mock.likes,
     playlists: Mock.playlists,
+    likedPlaylists: Mock.madeForYou,
     albums: Mock.albums,
-    stations: Mock.stations,
     following: Mock.newCrew,
     history: Mock.listeningHistory,
   ));
