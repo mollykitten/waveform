@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../models/collection.dart';
 import 'cover_art.dart';
 import 'pressable.dart';
@@ -36,7 +36,7 @@ class CollectionRow extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.colors.surface,
           borderRadius: AppTheme.borderRadius,
           border: AppTheme.border(),
         ),
@@ -65,10 +65,10 @@ class CollectionRow extends StatelessWidget {
                           item.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textHi,
+                            color: context.colors.textHi,
                           ),
                         ),
                       ),
@@ -79,7 +79,10 @@ class CollectionRow extends StatelessWidget {
                     item.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                    style: AppTheme.mono(
+                      size: 11,
+                      color: context.colors.textMid,
+                    ),
                   ),
                 ],
               ),
@@ -88,11 +91,11 @@ class CollectionRow extends StatelessWidget {
               const SizedBox(width: 12),
               Text(
                 '${item.trackCount} tracks',
-                style: AppTheme.mono(size: 11, color: AppColors.textLow),
+                style: AppTheme.mono(size: 11, color: context.colors.textLow),
               ),
             ],
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, size: 18, color: AppColors.textLow),
+            Icon(Icons.chevron_right, size: 18, color: context.colors.textLow),
           ],
         ),
       ),

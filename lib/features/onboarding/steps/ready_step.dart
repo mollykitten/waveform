@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 import '../onboarding_kit.dart';
 
 /// 05 — "you're all set": logo bars, headline, and a mini player sliding up
@@ -68,15 +68,15 @@ class _ReadyStepState extends State<ReadyStep> with TickerProviderStateMixin {
                 Stage(
                   clock: clock,
                   delay: 520,
-                  child: const Padding(
-                    padding: EdgeInsets.only(top: 14),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 14),
                     child: Text(
                       'press play and let the wave take it from here.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 17,
                         height: 1.5,
-                        color: AppColors.textMid,
+                        color: context.colors.textMid,
                       ),
                     ),
                   ),
@@ -92,10 +92,10 @@ class _ReadyStepState extends State<ReadyStep> with TickerProviderStateMixin {
                       hPad: 32,
                       fontSize: 16,
                       onTap: widget.onFinish,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.play_arrow_rounded,
                         size: 18,
-                        color: AppColors.bg,
+                        color: context.colors.bg,
                       ),
                     ),
                   ),
@@ -131,9 +131,9 @@ class _MiniPlayer extends StatelessWidget {
     height: 76,
     padding: const EdgeInsets.symmetric(horizontal: 20),
     decoration: BoxDecoration(
-      color: AppColors.surface.withValues(alpha: .82),
+      color: context.colors.surface.withValues(alpha: .82),
       borderRadius: BorderRadius.circular(3),
-      border: Border.all(width: .5, color: AppColors.border),
+      border: Border.all(width: .5, color: context.colors.line),
     ),
     child: Row(
       spacing: 20,
@@ -144,15 +144,15 @@ class _MiniPlayer extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 14),
           alignment: Alignment.bottomCenter,
           decoration: BoxDecoration(
-            color: AppColors.surface2,
+            color: context.colors.surface2,
             borderRadius: BorderRadius.circular(3),
           ),
           child: EqBars(
             loop: motion.loop,
-            bars: const [
-              EqBar(3, 12, AppColors.acid),
-              EqBar(3, 20, AppColors.acid, 200),
-              EqBar(3, 9, AppColors.acid, 400),
+            bars: [
+              EqBar(3, 12, context.colors.accent),
+              EqBar(3, 20, context.colors.accent, 200),
+              EqBar(3, 9, context.colors.accent, 400),
             ],
           ),
         ),
@@ -169,7 +169,7 @@ class _MiniPlayer extends StatelessWidget {
               ),
               Text(
                 '◆ my wave',
-                style: AppTheme.mono(size: 11, color: AppColors.lime),
+                style: AppTheme.mono(size: 11, color: context.colors.lime),
               ),
             ],
           ),
@@ -182,6 +182,8 @@ class _MiniPlayer extends StatelessWidget {
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: WaveBarsPainter(
+                  accent: context.colors.accent,
+                  idle: context.colors.waveLow,
                   entrance: motion.entrance,
                   loop: motion.loop,
                   count: 300,
@@ -210,21 +212,21 @@ class _Controls extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     spacing: 14,
     children: [
-      const Icon(
+      Icon(
         Icons.skip_previous_rounded,
         size: 20,
-        color: AppColors.textMid,
+        color: context.colors.textMid,
       ),
       Container(
         width: 36,
         height: 36,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.acid,
+          color: context.colors.accent,
         ),
-        child: const Icon(Icons.pause_rounded, size: 18, color: AppColors.bg),
+        child: Icon(Icons.pause_rounded, size: 18, color: context.colors.bg),
       ),
-      const Icon(Icons.skip_next_rounded, size: 20, color: AppColors.textMid),
+      Icon(Icons.skip_next_rounded, size: 20, color: context.colors.textMid),
     ],
   );
 }

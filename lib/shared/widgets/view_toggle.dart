@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../view_mode.dart';
 import 'pressable.dart';
 
@@ -29,7 +29,7 @@ class ViewToggle extends ConsumerWidget {
             onTap: () => c.set(ViewMode.tiles),
             tooltip: 'tiles',
           ),
-          Container(width: 0.5, height: 22, color: AppColors.border),
+          Container(width: 0.5, height: 22, color: context.colors.line),
           _Btn(
             icon: Icons.format_list_bulleted_rounded,
             active: mode == ViewMode.list,
@@ -63,11 +63,11 @@ class _Btn extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-          color: active ? AppColors.surface2 : Colors.transparent,
+          color: active ? context.colors.surface2 : Colors.transparent,
           child: Icon(
             icon,
             size: 15,
-            color: active ? AppColors.textHi : AppColors.textLow,
+            color: active ? context.colors.textHi : context.colors.textLow,
           ),
         ),
       ),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../models/collection.dart';
 import 'cover_art.dart';
 import 'pressable.dart';
@@ -61,10 +61,10 @@ class _CollectionCardState extends State<CollectionCard> {
                 textAlign: circular ? TextAlign.center : TextAlign.start,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textHi,
+                  color: context.colors.textHi,
                 ),
               ),
               const SizedBox(height: 3),
@@ -99,7 +99,7 @@ class _Cover extends StatelessWidget {
               shape: item.isCircular ? BoxShape.circle : BoxShape.rectangle,
               borderRadius: item.isCircular ? null : AppTheme.borderRadius,
               border: Border.all(
-                color: hover ? AppColors.border : Colors.transparent,
+                color: hover ? context.colors.line : Colors.transparent,
                 width: AppTheme.borderWidth,
               ),
             ),
@@ -136,13 +136,13 @@ class _Cover extends StatelessWidget {
               child: Container(
                 width: 36,
                 height: 36,
-                decoration: const BoxDecoration(
-                  color: AppColors.acid,
+                decoration: BoxDecoration(
+                  color: context.colors.accent,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.play_arrow,
-                  color: AppColors.bg,
+                  color: context.colors.bg,
                   size: 22,
                 ),
               ),
@@ -169,14 +169,17 @@ class _Wordmark extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.transparent, AppColors.bg.withValues(alpha: 0.55)],
+            colors: [
+              Colors.transparent,
+              context.colors.bg.withValues(alpha: 0.55),
+            ],
           ),
         ),
         child: Text(
           text,
           style: AppTheme.mono(
             size: 15,
-            color: AppColors.textHi,
+            color: context.colors.textHi,
             weight: FontWeight.w700,
             letterSpacing: 1,
             height: 1.1,
@@ -196,7 +199,7 @@ class _Plate extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.bg.withValues(alpha: 0.78),
+        color: context.colors.bg.withValues(alpha: 0.78),
         borderRadius: AppTheme.borderRadius,
         border: AppTheme.border(),
       ),
@@ -204,7 +207,7 @@ class _Plate extends StatelessWidget {
         text,
         style: AppTheme.mono(
           size: 11,
-          color: AppColors.textHi,
+          color: context.colors.textHi,
           weight: FontWeight.w600,
           letterSpacing: 0.5,
         ),
@@ -240,7 +243,7 @@ class _Subtitle extends StatelessWidget {
       textAlign: center ? TextAlign.center : TextAlign.start,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: AppTheme.mono(size: 11, color: AppColors.textMid),
+      style: AppTheme.mono(size: 11, color: context.colors.textMid),
     );
   }
 }

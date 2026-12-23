@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../features/auth/login_dialog.dart';
@@ -45,7 +45,7 @@ class TopBar extends ConsumerWidget {
       height: AppTheme.topBarHeight,
       padding: EdgeInsets.fromLTRB(leftPad, topPad, 16, 0),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.72),
+        color: context.colors.surface.withValues(alpha: 0.72),
         border: const Border(bottom: AppTheme.borderSideStatic),
       ),
       child: Row(
@@ -60,7 +60,7 @@ class TopBar extends ConsumerWidget {
                   'waveform',
                   style: AppTheme.mono(
                     size: 15,
-                    color: AppColors.textHi,
+                    color: context.colors.textHi,
                     weight: FontWeight.w600,
                     letterSpacing: 0.5,
                   ),
@@ -89,7 +89,11 @@ class TopBar extends ConsumerWidget {
               onTap: () => context.push('/logs'),
               child: Tooltip(
                 message: 'logs',
-                child: Icon(Icons.terminal, size: 16, color: AppColors.textLow),
+                child: Icon(
+                  Icons.terminal,
+                  size: 16,
+                  color: context.colors.textLow,
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -104,7 +108,7 @@ class TopBar extends ConsumerWidget {
                   child: Icon(
                     Icons.queue_music,
                     size: 16,
-                    color: on ? AppColors.acid : AppColors.textLow,
+                    color: on ? context.colors.accent : context.colors.textLow,
                   ),
                 ),
               );
@@ -116,12 +120,12 @@ class TopBar extends ConsumerWidget {
             onTap: () {
               if (location != '/settings') context.push('/settings');
             },
-            child: const Tooltip(
+            child: Tooltip(
               message: 'settings',
               child: Icon(
                 Icons.settings_outlined,
                 size: 16,
-                color: AppColors.textLow,
+                color: context.colors.textLow,
               ),
             ),
           ),
@@ -155,7 +159,7 @@ class _Account extends ConsumerWidget {
     final me = ref.watch(railProvider).asData?.value.me;
     final menu = PopupMenuButton<String>(
       tooltip: 'account',
-      color: AppColors.surface2,
+      color: context.colors.surface2,
       shape: const RoundedRectangleBorder(borderRadius: AppTheme.borderRadius),
       onSelected: (v) {
         if (v == 'logout') ref.read(authControllerProvider.notifier).signOut();
@@ -165,7 +169,7 @@ class _Account extends ConsumerWidget {
           value: 'logout',
           child: Text(
             'log out',
-            style: AppTheme.mono(size: 12, color: AppColors.textHi),
+            style: AppTheme.mono(size: 12, color: context.colors.textHi),
           ),
         ),
       ],
@@ -205,14 +209,14 @@ class _SignInButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.acid,
+          color: context.colors.accent,
           borderRadius: AppTheme.borderRadius,
         ),
         child: Text(
           label,
           style: AppTheme.mono(
             size: 12,
-            color: AppColors.bg,
+            color: context.colors.bg,
             weight: FontWeight.w600,
           ),
         ),
@@ -243,7 +247,7 @@ class _NavLink extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: _active ? FontWeight.w600 : FontWeight.w400,
-              color: _active ? AppColors.textHi : AppColors.textMid,
+              color: _active ? context.colors.textHi : context.colors.textMid,
             ),
           ),
         ),
@@ -272,13 +276,13 @@ class _SearchField extends ConsumerWidget {
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: AppColors.bg,
+            color: context.colors.bg,
             borderRadius: AppTheme.borderRadius,
             border: AppTheme.border(),
           ),
           child: Row(
             children: [
-              const Icon(Icons.search, size: 15, color: AppColors.textLow),
+              Icon(Icons.search, size: 15, color: context.colors.textLow),
               const SizedBox(width: 8),
               Expanded(
                 child: ValueListenableBuilder<TextEditingValue>(
@@ -296,7 +300,9 @@ class _SearchField extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        color: hasQuery ? AppColors.textHi : AppColors.textLow,
+                        color: hasQuery
+                            ? context.colors.textHi
+                            : context.colors.textLow,
                       ),
                     );
                   },
@@ -314,7 +320,7 @@ class _SearchField extends ConsumerWidget {
                   '⌘K',
                   style: AppTheme.mono(
                     size: 9,
-                    color: AppColors.textLow,
+                    color: context.colors.textLow,
                     weight: FontWeight.w600,
                   ),
                 ),

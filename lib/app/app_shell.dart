@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../app/theme/wave_colors.dart';
 import '../core/api/feeds.dart';
 import '../core/api/providers.dart';
 import '../core/api/reposted_tracks.dart';
@@ -34,7 +35,6 @@ import '../shared/widgets/toast.dart';
 import '../shared/widgets/top_bar.dart';
 import 'shortcut_bindings.dart';
 import 'theme/app_theme.dart';
-import 'theme/colors.dart';
 
 /// Оболочка приложения. Поверх контента — фрост-TopBar и фрост-BottomPlayer.
 /// Здесь же глобальные клавиатурные шорткаты (Shortcuts + Actions),
@@ -199,7 +199,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final player = ref.read(playerControllerProvider.notifier);
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: context.colors.bg,
       // Внешний Focus глотает unhandled-ключи без System-beep'а на macOS.
       // НО — символьные клавиши пропускаем (event.character != null), иначе
       // macOS подавляет доставку в NSTextInputClient → TextField не печатает.
@@ -556,7 +556,9 @@ class _OmniboxOverlay extends ConsumerWidget {
             onTap: close,
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(color: AppColors.bg.withValues(alpha: 0.45)),
+              child: Container(
+                color: context.colors.bg.withValues(alpha: 0.45),
+              ),
             ),
           ),
         ),

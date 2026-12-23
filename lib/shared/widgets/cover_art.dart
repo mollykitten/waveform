@@ -1,8 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/cache/image_cache.dart';
 
 /// Обложка трека/подборки. Если есть [imageUrl] — грузим реальный арт
@@ -68,7 +68,7 @@ class CoverArt extends StatelessWidget {
       decoration: BoxDecoration(
         shape: circular ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circular ? null : AppTheme.borderRadius,
-        border: AppTheme.border(AppColors.borderDim),
+        border: AppTheme.border(context.colors.lineDim),
       ),
       child: content,
     );

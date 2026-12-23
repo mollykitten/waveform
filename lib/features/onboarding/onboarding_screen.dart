@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../auth/login_dialog.dart';
 import 'onboarding_gate.dart';
 import 'onboarding_kit.dart';
@@ -101,7 +101,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: context.colors.bg,
       body: Focus(
         autofocus: true,
         onKeyEvent: _onKey,
@@ -180,35 +180,38 @@ class _Wordmark extends StatelessWidget {
 class _MiniLogo extends StatelessWidget {
   const _MiniLogo();
 
-  static const _bars = [
-    (9.0, AppColors.acid),
-    (18.0, AppColors.acid),
-    (6.0, AppColors.acid),
-    (14.0, AppColors.waveDim),
-    (11.0, AppColors.waveDim),
-  ];
-
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox(
-      height: 18,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        spacing: 2,
-        children: [
-          for (final (height, color) in _bars)
-            Container(
-              width: 3,
-              height: height,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(1),
+  Widget build(BuildContext context) {
+    final accent = context.colors.accent;
+    final idle = context.colors.waveLow;
+    final bars = [
+      (9.0, accent),
+      (18.0, accent),
+      (6.0, accent),
+      (14.0, idle),
+      (11.0, idle),
+    ];
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 18,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: 2,
+          children: [
+            for (final (height, color) in bars)
+              Container(
+                width: 3,
+                height: height,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(1),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Footer extends StatelessWidget {
@@ -273,7 +276,9 @@ class _Dots extends StatelessWidget {
                   width: i == step ? 28 : 10,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: i == step ? AppColors.acid : AppColors.waveDim,
+                    color: i == step
+                        ? context.colors.accent
+                        : context.colors.waveLow,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),

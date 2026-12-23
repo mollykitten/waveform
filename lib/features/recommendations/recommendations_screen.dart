@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../core/recommendations/co_likers_job.dart';
 import '../../core/recommendations/providers.dart';
@@ -210,7 +210,10 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
                       ownsPlayback
                           ? 'playing next in your wave'
                           : 'picked for your wave',
-                      style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                      style: AppTheme.mono(
+                        size: 11,
+                        color: context.colors.textMid,
+                      ),
                     ),
                     actions: wave.active && !wave.discovering
                         ? FormAction(
@@ -222,7 +225,7 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
                   ),
                   const SizedBox(height: 12),
                   if (sameReason != null) ...[
-                    Text(sameReason, style: formTextStyle),
+                    Text(sameReason, style: formTextStyle(context)),
                     const SizedBox(height: 8),
                   ],
                   for (final track in queue)

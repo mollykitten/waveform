@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../core/audio/audio_output.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 
 /// Keyboard and screen-reader accessible output routing menu.
 class AudioOutputPicker extends ConsumerWidget {
@@ -26,7 +26,7 @@ class AudioOutputPicker extends ConsumerWidget {
       },
       child: PopupMenuButton<String>(
         tooltip: label,
-        color: AppColors.surface,
+        color: context.colors.surface,
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
         elevation: 0,
@@ -53,16 +53,17 @@ class AudioOutputPicker extends ConsumerWidget {
         },
         itemBuilder: (context) => [
           if (output.supported) ...[
-            const PopupMenuItem<String>(
+            PopupMenuItem<String>(
               enabled: false,
               height: 28,
-              padding: EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
                 'audio output',
-                style: TextStyle(fontSize: 10, color: AppColors.textMid),
+                style: TextStyle(fontSize: 10, color: context.colors.textMid),
               ),
             ),
             _outputItem(
+              context,
               value: 'default',
               name: 'system default',
               icon: Icons.speaker_group_outlined,
@@ -70,6 +71,7 @@ class AudioOutputPicker extends ConsumerWidget {
             ),
             for (final device in output.devices)
               _outputItem(
+                context,
                 value: 'device:${device.uid}',
                 name: device.name,
                 icon: switch (device.transport.toLowerCase()) {
@@ -82,15 +84,19 @@ class AudioOutputPicker extends ConsumerWidget {
               ),
             const PopupMenuDivider(height: 12),
             _outputItem(
+              context,
               value: 'airplay',
               name: 'AirPlay…',
               icon: Icons.airplay,
               selected: output.airPlayActive,
             ),
             if (output.preservePlayer)
-              const PopupMenuItem<String>(
+              PopupMenuItem<String>(
                 enabled: false,
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 child: SizedBox(
                   width: 240,
                   child: Text(
@@ -98,7 +104,7 @@ class AudioOutputPicker extends ConsumerWidget {
                     'Select a local output to restore them.',
                     style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.textMid,
+                      color: context.colors.textMid,
                       height: 1.5,
                     ),
                   ),
@@ -113,9 +119,9 @@ class AudioOutputPicker extends ConsumerWidget {
                 width: 240,
                 child: Text(
                   _message(message),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textMid,
+                    color: context.colors.textMid,
                     height: 1.5,
                   ),
                 ),
@@ -135,8 +141,8 @@ class AudioOutputPicker extends ConsumerWidget {
                     : Icons.speaker_group_outlined,
                 size: 18,
                 color: output.airPlayActive
-                    ? AppColors.acid
-                    : AppColors.textMid,
+                    ? context.colors.accent
+                    : context.colors.textMid,
               ),
             ),
           ),
@@ -146,7 +152,8 @@ class AudioOutputPicker extends ConsumerWidget {
   }
 }
 
-PopupMenuItem<String> _outputItem({
+PopupMenuItem<String> _outputItem(
+  BuildContext context, {
   required String value,
   required String name,
   required IconData icon,
@@ -162,7 +169,7 @@ PopupMenuItem<String> _outputItem({
         Icon(
           icon,
           size: 14,
-          color: selected ? AppColors.acid : AppColors.textMid,
+          color: selected ? context.colors.accent : context.colors.textMid,
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -176,15 +183,20 @@ PopupMenuItem<String> _outputItem({
                 style: TextStyle(
                   fontSize: 12,
                   height: 1.4,
-                  color: selected ? AppColors.acid : AppColors.textHi,
+                  color: selected
+                      ? context.colors.accent
+                      : context.colors.textHi,
                 ),
               ),
               if (selected)
-                const Padding(
-                  padding: EdgeInsets.only(top: 3),
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
                   child: Text(
                     'current output',
-                    style: TextStyle(fontSize: 10, color: AppColors.textMid),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: context.colors.textMid,
+                    ),
                   ),
                 ),
             ],
@@ -194,7 +206,7 @@ PopupMenuItem<String> _outputItem({
         SizedBox(
           width: 14,
           child: selected
-              ? const Icon(Icons.check, size: 14, color: AppColors.acid)
+              ? Icon(Icons.check, size: 14, color: context.colors.accent)
               : null,
         ),
       ],

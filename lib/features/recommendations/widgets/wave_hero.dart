@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../app/theme/colors.dart';
+import '../../../app/theme/wave_colors.dart';
 import '../../../shared/widgets/pressable.dart';
 import 'wave_energy.dart';
 
@@ -133,17 +133,17 @@ class _WaveHeroState extends State<WaveHero>
                               ? Icons.pause_rounded
                               : Icons.play_arrow_rounded,
                           size: 48,
-                          color: AppColors.textHi,
+                          color: context.colors.textHi,
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           'my wave',
                           style: TextStyle(
                             fontSize: 44,
                             height: 1.1,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -1.8,
-                            color: AppColors.textHi,
+                            color: context.colors.textHi,
                           ),
                         ),
                       ],
@@ -157,8 +157,8 @@ class _WaveHeroState extends State<WaveHero>
                 child: Text(
                   widget.description,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textMid,
+                  style: TextStyle(
+                    color: context.colors.textMid,
                     fontSize: 12,
                     height: 1.6,
                   ),

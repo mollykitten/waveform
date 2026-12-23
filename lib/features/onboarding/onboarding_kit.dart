@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../app/theme/colors.dart';
+import '../../app/theme/wave_colors.dart';
 import '../../shared/widgets/pressable.dart';
 
 /// Length of the one-shot entrance timeline every step plays on mount.
@@ -167,7 +167,9 @@ class LogoBars extends StatelessWidget {
                 width: barWidth,
                 height: unit * _ratios[i],
                 decoration: BoxDecoration(
-                  color: i < 3 || allLit ? AppColors.acid : AppColors.waveDim,
+                  color: i < 3 || allLit
+                      ? context.colors.accent
+                      : context.colors.waveLow,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -190,6 +192,8 @@ class WaveBarsPainter extends CustomPainter {
     required this.minHeight,
     required this.seed,
     required this.stagger,
+    required this.accent,
+    required this.idle,
     this.baseDelay = 0,
     this.sweep = false,
     this.litCount = 0,
@@ -217,6 +221,8 @@ class WaveBarsPainter extends CustomPainter {
   final int baseDelay;
   final bool sweep;
   final int litCount;
+  final Color accent;
+  final Color idle;
   late final List<double> heights;
 
   static const _gap = 2.0;
@@ -259,17 +265,13 @@ class WaveBarsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    _bars(
-      canvas,
-      size,
-      (i) => i < litCount ? AppColors.acid : AppColors.waveDim,
-    );
+    _bars(canvas, size, (i) => i < litCount ? accent : idle);
     if (!sweep) return;
     final width = size.width * playedAt(elapsedSeconds(loop));
     canvas
       ..save()
       ..clipRect(Rect.fromLTWH(0, 0, width, size.height));
-    _bars(canvas, size, (_) => AppColors.acid);
+    _bars(canvas, size, (_) => accent);
     canvas.restore();
   }
 
@@ -280,7 +282,9 @@ class WaveBarsPainter extends CustomPainter {
       old.count != count ||
       old.seed != seed ||
       old.sweep != sweep ||
-      old.litCount != litCount;
+      old.litCount != litCount ||
+      old.accent != accent ||
+      old.idle != idle;
 }
 
 /// Looping equaliser: bars scale between 1, .45 and .85 of their height.
@@ -394,7 +398,7 @@ class _OnbButtonState extends State<OnbButton> {
   @override
   Widget build(BuildContext context) {
     final primary = widget.primary;
-    final fg = primary ? AppColors.bg : AppColors.textHi;
+    final fg = primary ? context.colors.bg : context.colors.textHi;
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
@@ -411,13 +415,15 @@ class _OnbButtonState extends State<OnbButton> {
             height: widget.height,
             padding: EdgeInsets.symmetric(horizontal: widget.hPad),
             decoration: BoxDecoration(
-              color: primary ? AppColors.acid : Colors.transparent,
+              color: primary ? context.colors.accent : Colors.transparent,
               borderRadius: BorderRadius.circular(3),
               border: primary
                   ? null
                   : Border.all(
                       width: .5,
-                      color: _hover ? AppColors.textMid : AppColors.border,
+                      color: _hover
+                          ? context.colors.textMid
+                          : context.colors.line,
                     ),
             ),
             child: Row(

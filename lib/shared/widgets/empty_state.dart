@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import 'pressable.dart';
 
 /// Унифицированный «пустой» state: икона + заголовок + сабсаб + optional CTA.
@@ -34,7 +34,7 @@ class EmptyState extends StatelessWidget {
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: compact ? 24 : 30, color: AppColors.textLow),
+        Icon(icon, size: compact ? 24 : 30, color: context.colors.textLow),
         SizedBox(height: compact ? 10 : 16),
         Text(
           title,
@@ -42,7 +42,7 @@ class EmptyState extends StatelessWidget {
           style: TextStyle(
             fontSize: compact ? 14 : 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.textHi,
+            color: context.colors.textHi,
           ),
         ),
         if (subtitle != null) ...[
@@ -52,7 +52,7 @@ class EmptyState extends StatelessWidget {
             child: Text(
               subtitle!,
               textAlign: TextAlign.center,
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           ),
         ],
@@ -63,14 +63,14 @@ class EmptyState extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
               decoration: BoxDecoration(
-                color: AppColors.acid,
+                color: context.colors.accent,
                 borderRadius: AppTheme.borderRadius,
               ),
               child: Text(
                 actionLabel!,
                 style: AppTheme.mono(
                   size: 12,
-                  color: AppColors.bg,
+                  color: context.colors.bg,
                   weight: FontWeight.w600,
                 ),
               ),

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/soundcloud_api.dart';
 import '../../shared/format.dart';
@@ -37,12 +37,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final q = widget.query.trim();
     if (q.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.only(top: AppTheme.topBarHeight),
+      return Padding(
+        padding: const EdgeInsets.only(top: AppTheme.topBarHeight),
         child: Center(
           child: Text(
             'type in the search bar above to find tracks, people, playlists',
-            style: TextStyle(color: AppColors.textLow),
+            style: TextStyle(color: context.colors.textLow),
           ),
         ),
       );
@@ -62,7 +62,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             child: Text(
               'results for “$q”',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           ),
           _Tabs(
@@ -179,7 +179,9 @@ class _Tabs extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: i == current ? AppColors.acid : Colors.transparent,
+                      color: i == current
+                          ? context.colors.accent
+                          : Colors.transparent,
                       width: 2,
                     ),
                   ),
@@ -192,7 +194,9 @@ class _Tabs extends StatelessWidget {
                     fontWeight: i == current
                         ? FontWeight.w600
                         : FontWeight.w400,
-                    color: i == current ? AppColors.textHi : AppColors.textMid,
+                    color: i == current
+                        ? context.colors.textHi
+                        : context.colors.textMid,
                   ),
                 ),
               ),
@@ -211,12 +215,13 @@ class _ArtistRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Pressable(
-      onTap: () => context.push('/artist/${Uri.encodeComponent(artist.handle)}'),
+      onTap: () =>
+          context.push('/artist/${Uri.encodeComponent(artist.handle)}'),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.colors.surface,
           borderRadius: AppTheme.borderRadius,
           border: AppTheme.border(),
         ),
@@ -240,19 +245,19 @@ class _ArtistRow extends StatelessWidget {
                           artist.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textHi,
+                            color: context.colors.textHi,
                           ),
                         ),
                       ),
                       if (artist.verified) ...[
                         const SizedBox(width: 5),
-                        const Icon(
+                        Icon(
                           Icons.verified,
                           size: 13,
-                          color: AppColors.acid,
+                          color: context.colors.accent,
                         ),
                       ],
                     ],
@@ -260,12 +265,15 @@ class _ArtistRow extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     '${Fmt.count(artist.followers)} followers',
-                    style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                    style: AppTheme.mono(
+                      size: 11,
+                      color: context.colors.textMid,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: AppColors.textLow),
+            Icon(Icons.chevron_right, size: 18, color: context.colors.textLow),
           ],
         ),
       ),

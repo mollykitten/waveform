@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/stats.dart';
 import '../../shared/format.dart';
 import '../../shared/widgets/async_view.dart';
@@ -55,24 +55,24 @@ class _Body extends StatelessWidget {
       children: [
         const _Back(),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'listening stats',
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w700,
-            color: AppColors.textHi,
+            color: context.colors.textHi,
           ),
         ),
         const SizedBox(height: 6),
         Text(
           _sampleNote(stats),
-          style: AppTheme.mono(size: 11, color: AppColors.textLow),
+          style: AppTheme.mono(size: 11, color: context.colors.textLow),
         ),
         if (stats.partial) ...[
           const SizedBox(height: 6),
           Text(
             'some pages failed to load — numbers are incomplete',
-            style: AppTheme.mono(size: 11, color: AppColors.acid),
+            style: AppTheme.mono(size: 11, color: context.colors.accent),
           ),
         ],
         const SizedBox(height: 26),
@@ -123,13 +123,16 @@ class _Body extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: context.colors.surface,
                     borderRadius: AppTheme.borderRadius,
                     border: AppTheme.border(),
                   ),
                   child: Text(
                     '${g.genre} · ${g.count}',
-                    style: AppTheme.mono(size: 11, color: AppColors.textHi),
+                    style: AppTheme.mono(
+                      size: 11,
+                      color: context.colors.textHi,
+                    ),
                   ),
                 ),
             ],
@@ -167,10 +170,10 @@ class _Back extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.chevron_left, size: 18, color: AppColors.textMid),
+            Icon(Icons.chevron_left, size: 18, color: context.colors.textMid),
             Text(
               'back',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           ],
         ),
@@ -188,7 +191,7 @@ class _Tile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: AppTheme.borderRadius,
         border: AppTheme.border(),
       ),
@@ -199,7 +202,7 @@ class _Tile extends StatelessWidget {
             big,
             style: AppTheme.mono(
               size: 30,
-              color: AppColors.textHi,
+              color: context.colors.textHi,
               weight: FontWeight.w700,
             ),
           ),
@@ -208,7 +211,7 @@ class _Tile extends StatelessWidget {
             small.toUpperCase(),
             style: AppTheme.mono(
               size: 10,
-              color: AppColors.textLow,
+              color: context.colors.textLow,
               weight: FontWeight.w600,
               letterSpacing: 1.4,
             ),
@@ -237,7 +240,7 @@ class _ArtistRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: AppTheme.borderRadius,
         border: AppTheme.border(),
       ),
@@ -252,7 +255,7 @@ class _ArtistRow extends StatelessWidget {
                   '$rank.',
                   style: AppTheme.mono(
                     size: 11,
-                    color: AppColors.textLow,
+                    color: context.colors.textLow,
                     weight: FontWeight.w600,
                   ),
                 ),
@@ -262,16 +265,16 @@ class _ArtistRow extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textHi,
+                    color: context.colors.textHi,
                   ),
                 ),
               ),
               Text(
                 '${Fmt.count(count)} plays',
-                style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                style: AppTheme.mono(size: 11, color: context.colors.textMid),
               ),
             ],
           ),
@@ -281,8 +284,8 @@ class _ArtistRow extends StatelessWidget {
             child: LinearProgressIndicator(
               value: fraction,
               minHeight: 3,
-              backgroundColor: AppColors.border,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.acid),
+              backgroundColor: context.colors.line,
+              valueColor: AlwaysStoppedAnimation<Color>(context.colors.accent),
             ),
           ),
         ],

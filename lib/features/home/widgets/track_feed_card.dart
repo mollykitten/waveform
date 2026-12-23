@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 import '../../../shared/format.dart';
 import '../../../shared/models/track.dart';
 import '../../../shared/widgets/cover_art.dart';
@@ -34,7 +34,7 @@ class TrackFeedCard extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: AppTheme.borderRadius,
         border: AppTheme.border(),
       ),
@@ -102,13 +102,13 @@ class _Cover extends StatelessWidget {
               child: Container(
                 width: 36,
                 height: 36,
-                decoration: const BoxDecoration(
-                  color: AppColors.acid,
+                decoration: BoxDecoration(
+                  color: context.colors.accent,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   isPlaying ? Icons.pause : Icons.play_arrow,
-                  color: AppColors.bg,
+                  color: context.colors.bg,
                   size: 22,
                 ),
               ),
@@ -140,7 +140,7 @@ class _Header extends StatelessWidget {
                 ),
                 child: Text(
                   track.artist,
-                  style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                  style: AppTheme.mono(size: 11, color: context.colors.textMid),
                 ),
               ),
               const SizedBox(height: 2),
@@ -150,10 +150,10 @@ class _Header extends StatelessWidget {
                   track.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textHi,
+                    color: context.colors.textHi,
                   ),
                 ),
               ),
@@ -196,7 +196,7 @@ class _Stat extends StatelessWidget {
       padding: const EdgeInsets.only(right: 16),
       child: Row(
         children: [
-          Icon(icon, size: 13, color: AppColors.textLow),
+          Icon(icon, size: 13, color: context.colors.textLow),
           const SizedBox(width: 4),
           Text(value, style: AppTheme.mono(size: 11)),
         ],

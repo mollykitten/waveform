@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/liked_tracks.dart';
 import '../../core/api/reposted_tracks.dart';
@@ -124,11 +124,11 @@ class _TrackBody extends ConsumerWidget {
               SelectableBlock(
                 child: LinkifiedText(
                   track.description,
-                  linkColor: AppColors.textHi,
-                  style: const TextStyle(
+                  linkColor: context.colors.textHi,
+                  style: TextStyle(
                     fontSize: 14,
                     height: 1.6,
-                    color: AppColors.textMid,
+                    color: context.colors.textMid,
                   ),
                 ),
               ),
@@ -158,10 +158,10 @@ class _BackButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.chevron_left, size: 18, color: AppColors.textMid),
+            Icon(Icons.chevron_left, size: 18, color: context.colors.textMid),
             Text(
               'back',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           ],
         ),
@@ -212,12 +212,12 @@ class _Hero extends StatelessWidget {
                       width: 56,
                       height: 56,
                       decoration: BoxDecoration(
-                        color: AppColors.acid,
+                        color: context.colors.accent,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         isPlaying ? Icons.pause : Icons.play_arrow,
-                        color: AppColors.bg,
+                        color: context.colors.bg,
                         size: 32,
                       ),
                     ),
@@ -237,7 +237,7 @@ class _Hero extends StatelessWidget {
                                 track.artist,
                                 style: AppTheme.mono(
                                   size: 12,
-                                  color: AppColors.textMid,
+                                  color: context.colors.textMid,
                                 ),
                               ),
                             ),
@@ -253,11 +253,11 @@ class _Hero extends StatelessWidget {
                             track.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w700,
                               height: 1.1,
-                              color: AppColors.textHi,
+                              color: context.colors.textHi,
                             ),
                           ),
                         ),
@@ -354,11 +354,11 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
         ),
         _MoreAction(track: track),
         const Spacer(),
-        const Icon(Icons.play_arrow, size: 13, color: AppColors.textLow),
+        Icon(Icons.play_arrow, size: 13, color: context.colors.textLow),
         const SizedBox(width: 4),
         Text(
           '${Fmt.count(track.plays)} plays · ${track.postedAt}',
-          style: AppTheme.mono(size: 11, color: AppColors.textLow),
+          style: AppTheme.mono(size: 11, color: context.colors.textLow),
         ),
       ],
     );
@@ -388,11 +388,11 @@ class _MoreAction extends ConsumerWidget {
       enabled: enabled,
       tooltip: 'more',
       offset: const Offset(0, 28),
-      color: AppColors.surface,
+      color: context.colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: AppTheme.borderRadius,
-        side: const BorderSide(
-          color: AppColors.border,
+        side: BorderSide(
+          color: context.colors.line,
           width: AppTheme.borderWidth,
         ),
       ),
@@ -401,21 +401,21 @@ class _MoreAction extends ConsumerWidget {
           value: 'playnext',
           child: Text(
             'play next',
-            style: AppTheme.mono(size: 12, color: AppColors.textHi),
+            style: AppTheme.mono(size: 12, color: context.colors.textHi),
           ),
         ),
         PopupMenuItem(
           value: 'copy',
           child: Text(
             'copy link',
-            style: AppTheme.mono(size: 12, color: AppColors.textHi),
+            style: AppTheme.mono(size: 12, color: context.colors.textHi),
           ),
         ),
         PopupMenuItem(
           value: 'open',
           child: Text(
             'open on soundcloud ↗',
-            style: AppTheme.mono(size: 12, color: AppColors.textHi),
+            style: AppTheme.mono(size: 12, color: context.colors.textHi),
           ),
         ),
       ],
@@ -431,9 +431,9 @@ class _MoreAction extends ConsumerWidget {
           await openExternalUrl(url);
         }
       },
-      child: const Padding(
-        padding: EdgeInsets.only(right: 18),
-        child: Icon(Icons.more_horiz, size: 18, color: AppColors.textMid),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 18),
+        child: Icon(Icons.more_horiz, size: 18, color: context.colors.textMid),
       ),
     );
   }
@@ -453,7 +453,7 @@ class _Action extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.acid : AppColors.textMid;
+    final color = active ? context.colors.accent : context.colors.textMid;
     return Pressable(
       onTap: onTap ?? () {},
       child: Padding(
@@ -481,13 +481,13 @@ class _TagChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.surface2,
+        color: context.colors.surface2,
         borderRadius: AppTheme.borderRadius,
         border: AppTheme.border(),
       ),
       child: Text(
         text,
-        style: AppTheme.mono(size: 11, color: AppColors.textMid),
+        style: AppTheme.mono(size: 11, color: context.colors.textMid),
       ),
     );
   }
@@ -543,7 +543,7 @@ class _CommentsSectionState extends State<_CommentsSection> {
                   'show all ${all.length} comments',
                   style: AppTheme.mono(
                     size: 11,
-                    color: AppColors.acid,
+                    color: context.colors.accent,
                     weight: FontWeight.w600,
                   ),
                 ),
@@ -556,7 +556,7 @@ class _CommentsSectionState extends State<_CommentsSection> {
                 padding: const EdgeInsets.only(top: 2, bottom: 4),
                 child: Text(
                   'show less',
-                  style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                  style: AppTheme.mono(size: 11, color: context.colors.textMid),
                 ),
               ),
             ),
@@ -588,26 +588,26 @@ class _CommentRow extends StatelessWidget {
                   children: [
                     Text(
                       comment.author,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHi,
+                        color: context.colors.textHi,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       '@ ${Fmt.time(Duration(milliseconds: comment.timecodeMs))}',
-                      style: AppTheme.mono(size: 10, color: AppColors.acid),
+                      style: AppTheme.mono(
+                        size: 10,
+                        color: context.colors.accent,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 3),
                 Text(
                   comment.text,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textMid,
-                  ),
+                  style: TextStyle(fontSize: 13, color: context.colors.textMid),
                 ),
               ],
             ),

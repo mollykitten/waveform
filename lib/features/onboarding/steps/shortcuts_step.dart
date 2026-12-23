@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 import '../onboarding_kit.dart';
 import 'step_layout.dart';
 
@@ -74,7 +74,7 @@ class _ShortcutsStepState extends State<ShortcutsStep>
               clock: clock,
               delay: 200 + i * 90,
               height: 64,
-              borderColor: AppColors.borderDim,
+              borderColor: context.colors.lineDim,
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: _KeyRow(
                 loop: _motion.loop,
@@ -99,20 +99,24 @@ class _Omnibox extends StatelessWidget {
     height: 52,
     padding: const EdgeInsets.symmetric(horizontal: 16),
     decoration: BoxDecoration(
-      color: AppColors.surface,
+      color: context.colors.surface,
       borderRadius: BorderRadius.circular(3),
-      border: Border.all(width: .5, color: AppColors.border),
+      border: Border.all(width: .5, color: context.colors.line),
     ),
     child: Row(
       spacing: 12,
       children: [
-        const Icon(Icons.search_rounded, size: 16, color: AppColors.textMid),
+        Icon(Icons.search_rounded, size: 16, color: context.colors.textMid),
         const Text('deep house', style: TextStyle(fontSize: 14)),
         AnimatedBuilder(
           animation: loop,
           builder: (context, _) => Opacity(
             opacity: elapsedSeconds(loop) % 1 < .5 ? 1 : 0,
-            child: Container(width: 1.5, height: 16, color: AppColors.acid),
+            child: Container(
+              width: 1.5,
+              height: 16,
+              color: context.colors.accent,
+            ),
           ),
         ),
         const Spacer(),
@@ -120,7 +124,7 @@ class _Omnibox extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(3),
-            border: Border.all(width: .5, color: AppColors.border),
+            border: Border.all(width: .5, color: context.colors.line),
           ),
           child: Text('${mod}K', style: AppTheme.mono(size: 11)),
         ),
@@ -173,7 +177,11 @@ class _KeyRow extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 14,
-              color: Color.lerp(AppColors.textMid, AppColors.textHi, a),
+              color: Color.lerp(
+                context.colors.textMid,
+                context.colors.textHi,
+                a,
+              ),
             ),
           ),
         ],
@@ -196,17 +204,21 @@ class _Keycap extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.surface2,
+        color: context.colors.surface2,
         borderRadius: BorderRadius.circular(3),
         border: Border.all(
           width: .5,
-          color: Color.lerp(AppColors.border, AppColors.acid, pressed)!,
+          color: Color.lerp(
+            context.colors.line,
+            context.colors.accent,
+            pressed,
+          )!,
         ),
         boxShadow: [
           if (pressed < 1)
             BoxShadow(
               offset: Offset(0, 2 * (1 - pressed)),
-              color: AppColors.border,
+              color: context.colors.line,
             ),
         ],
       ),
@@ -214,7 +226,11 @@ class _Keycap extends StatelessWidget {
         cap,
         style: AppTheme.mono(
           size: 13,
-          color: Color.lerp(AppColors.textHi, AppColors.acid, pressed)!,
+          color: Color.lerp(
+            context.colors.textHi,
+            context.colors.accent,
+            pressed,
+          )!,
         ),
       ),
     ),

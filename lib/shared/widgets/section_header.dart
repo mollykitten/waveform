@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme/colors.dart';
+import '../../app/theme/wave_colors.dart';
 
 /// Заголовок секции: название (Inter semibold) + опциональный trailing
 /// (стрелки карусели / «see all»).
@@ -18,10 +18,10 @@ class SectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: AppColors.textHi,
+              color: context.colors.textHi,
               letterSpacing: -0.2,
             ),
           ),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 
 /// Apple-like тактильность: лёгкое spring-сжатие при нажатии + pointer-курсор.
 /// Оборачивает любой интерактивный элемент.
@@ -113,7 +113,7 @@ class _PressableState extends State<Pressable> {
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             borderRadius: AppTheme.borderRadius,
-            border: focused ? AppTheme.border(AppColors.acid) : null,
+            border: focused ? AppTheme.border(context.colors.accent) : null,
           ),
           child: content,
         ),

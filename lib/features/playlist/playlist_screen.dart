@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/providers.dart';
 import '../../core/api/soundcloud_api.dart';
@@ -77,14 +77,14 @@ class _Body extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.chevron_left,
                   size: 18,
-                  color: AppColors.textMid,
+                  color: context.colors.textMid,
                 ),
                 Text(
                   'back',
-                  style: AppTheme.mono(size: 12, color: AppColors.textMid),
+                  style: AppTheme.mono(size: 12, color: context.colors.textMid),
                 ),
               ],
             ),
@@ -105,26 +105,35 @@ class _Body extends ConsumerWidget {
                 children: [
                   Text(
                     p.kind.name.toUpperCase(),
-                    style: AppTheme.mono(size: 11, color: AppColors.acid),
+                    style: AppTheme.mono(
+                      size: 11,
+                      color: context.colors.accent,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     p.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textHi,
+                      color: context.colors.textHi,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'by ${p.subtitle}',
-                    style: AppTheme.mono(size: 12, color: AppColors.textMid),
+                    style: AppTheme.mono(
+                      size: 12,
+                      color: context.colors.textMid,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${tracks.length} of ${p.trackCount} tracks',
-                    style: AppTheme.mono(size: 11, color: AppColors.textLow),
+                    style: AppTheme.mono(
+                      size: 11,
+                      color: context.colors.textLow,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   if (tracks.isNotEmpty)
@@ -152,7 +161,7 @@ class _Body extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(
               'tracks aren’t available for this set',
-              style: AppTheme.mono(size: 12, color: AppColors.textLow),
+              style: AppTheme.mono(size: 12, color: context.colors.textLow),
             ),
           )
         else
@@ -222,14 +231,14 @@ class _ShuffleAllState extends ConsumerState<_ShuffleAll> {
             Icon(
               _busy ? Icons.more_horiz : Icons.shuffle,
               size: 16,
-              color: AppColors.textHi,
+              color: context.colors.textHi,
             ),
             const SizedBox(width: 6),
             Text(
               _busy ? 'loading…' : 'shuffle all',
               style: AppTheme.mono(
                 size: 12,
-                color: AppColors.textHi,
+                color: context.colors.textHi,
                 weight: FontWeight.w600,
               ),
             ),
@@ -253,19 +262,19 @@ class _PlayAll extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.acid,
+          color: context.colors.accent,
           borderRadius: AppTheme.borderRadius,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.play_arrow, size: 18, color: AppColors.bg),
+            Icon(Icons.play_arrow, size: 18, color: context.colors.bg),
             const SizedBox(width: 6),
             Text(
               'play',
               style: AppTheme.mono(
                 size: 12,
-                color: AppColors.bg,
+                color: context.colors.bg,
                 weight: FontWeight.w600,
               ),
             ),

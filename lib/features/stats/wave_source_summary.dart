@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/recommendations/listening_event.dart';
 import '../../core/recommendations/listening_store_provider.dart';
 import '../../core/recommendations/models.dart';
@@ -56,7 +56,7 @@ class WaveSourceSummary extends ConsumerWidget {
           Text(
             '${entry.key.name}  '
             '${entry.value.listened} / ${entry.value.skipped}',
-            style: AppTheme.mono(size: 11, color: AppColors.textHi),
+            style: AppTheme.mono(size: 11, color: context.colors.textHi),
           ),
       ],
     );

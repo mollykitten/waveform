@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 
 /// Skeleton-плейсхолдер: серый прямоугольник (или круг) с лёгким пульсом
 /// прозрачности. Конструируем «скелет» содержимого экрана из этих коробочек,
@@ -57,7 +57,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: AppColors.surface2.withValues(alpha: alpha),
+            color: context.colors.surface2.withValues(alpha: alpha),
             shape: widget.circular ? BoxShape.circle : BoxShape.rectangle,
             borderRadius: widget.circular ? null : AppTheme.borderRadius,
           ),
