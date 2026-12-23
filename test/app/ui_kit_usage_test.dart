@@ -9,12 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// test fails on an entry that no longer breaks a rule. Do not add to it.
 const _notRedone = <String>{
   'lib/features/artist/artist_screen.dart',
-  'lib/features/auth/login_dialog.dart',
   'lib/features/feed/feed_screen.dart',
   'lib/features/feed/widgets/feed_post_card.dart',
   'lib/features/home/widgets/track_feed_card.dart',
   'lib/features/library/library_screen.dart',
-  'lib/features/omnibox/omnibox_dropdown.dart',
   'lib/features/onboarding/onboarding_kit.dart',
   'lib/features/onboarding/onboarding_screen.dart',
   'lib/features/onboarding/steps/ready_step.dart',
@@ -22,13 +20,8 @@ const _notRedone = <String>{
   'lib/features/onboarding/steps/step_layout.dart',
   'lib/features/onboarding/steps/wave_step.dart',
   'lib/features/onboarding/steps/welcome_step.dart',
-  'lib/features/player/widgets/audio_output_picker.dart',
-  'lib/features/player/widgets/bottom_player.dart',
   'lib/features/playlist/playlist_screen.dart',
-  'lib/features/queue/queue_panel.dart',
   'lib/features/search/search_screen.dart',
-  'lib/features/settings/settings_screen.dart',
-  'lib/features/shortcuts/shortcuts_overlay.dart',
   'lib/features/stats/stats_screen.dart',
   'lib/features/track/track_screen.dart',
 };

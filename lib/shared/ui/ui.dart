@@ -3,6 +3,7 @@ library;
 
 export 'cover_grid.dart';
 export 'empty_state.dart';
+export 'hover_area.dart';
 export 'hover_row.dart';
 export 'section_header.dart';
 export 'toast.dart';
@@ -17,6 +18,7 @@ export 'wave_focus_ring.dart';
 export 'wave_icon_button.dart';
 export 'wave_key.dart';
 export 'wave_like_button.dart';
+export 'wave_link.dart';
 export 'wave_menu.dart';
 export 'wave_play_button.dart';
 export 'wave_play_pause_icon.dart';

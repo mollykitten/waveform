@@ -18,6 +18,8 @@ class HoverRow extends StatefulWidget {
     this.height = 48,
     this.padding = const EdgeInsets.symmetric(horizontal: 8),
     this.semanticLabel,
+    this.bleed = 0,
+    this.passive = false,
   }) : assert((child == null) != (builder == null), 'child or builder');
 
   final Widget? child;
@@ -41,6 +43,14 @@ class HoverRow extends StatefulWidget {
   /// inside it reachable.
   final String? semanticLabel;
 
+  /// How far the fill reaches past the content on both sides, so that covers
+  /// and numbers line up with the headings above.
+  final double bleed;
+
+  /// The buttons inside do everything the row does: Tab and a screen reader go
+  /// to them and pass over the row. Always so without [onTap].
+  final bool passive;
+
   @override
   State<HoverRow> createState() => _HoverRowState();
 }
@@ -53,17 +63,32 @@ class _HoverRowState extends State<HoverRow> {
     final fill = widget.selected
         ? (hovered ? colors.surface2 : colors.surface)
         : (hovered ? colors.surface : colors.surface.withValues(alpha: 0));
-    return AnimatedContainer(
-      duration: WaveMotion.fade(context, WaveMotion.hover),
-      height: widget.height,
-      padding: widget.padding,
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(WaveShape.radiusControl),
-      ),
-      child:
-          widget.builder?.call(context, hovered || _focusInside) ??
-          widget.child,
+    return Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: -widget.bleed,
+          right: -widget.bleed,
+          top: 0,
+          bottom: 0,
+          child: AnimatedContainer(
+            key: const ValueKey('hover-row-fill'),
+            duration: WaveMotion.fade(context, WaveMotion.hover),
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(WaveShape.radiusControl),
+            ),
+          ),
+        ),
+        Container(
+          height: widget.height,
+          padding: widget.padding,
+          child:
+              widget.builder?.call(context, hovered || _focusInside) ??
+              widget.child,
+        ),
+      ],
     );
   }
 
@@ -79,6 +104,7 @@ class _HoverRowState extends State<HoverRow> {
       label: widget.semanticLabel,
       selected: widget.selected ? true : null,
       scale: 1,
+      passive: widget.passive || widget.onTap == null,
       builder: (context, states) => _row(context, hovered: states.hovered),
     ),
   );

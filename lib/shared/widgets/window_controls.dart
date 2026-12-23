@@ -10,6 +10,9 @@ bool get needsWindowControls => Platform.isWindows || Platform.isLinux;
 /// Высота кнопок окна: верхняя зона панели не должна быть ниже.
 const windowControlsHeight = 32.0;
 
+/// Ширина трёх кнопок окна.
+const windowControlsWidth = 138.0;
+
 /// Свернуть / развернуть / закрыть для окна без системной рамки.
 class WindowControls extends StatefulWidget {
   const WindowControls({super.key});
@@ -50,21 +53,21 @@ class _WindowControlsState extends State<WindowControls> with WindowListener {
       mainAxisSize: MainAxisSize.min,
       children: [
         WindowCaptionButton.minimize(
-          brightness: Brightness.dark,
+          brightness: Theme.of(context).brightness,
           onPressed: windowManager.minimize,
         ),
         if (_maximized)
           WindowCaptionButton.unmaximize(
-            brightness: Brightness.dark,
+            brightness: Theme.of(context).brightness,
             onPressed: windowManager.unmaximize,
           )
         else
           WindowCaptionButton.maximize(
-            brightness: Brightness.dark,
+            brightness: Theme.of(context).brightness,
             onPressed: windowManager.maximize,
           ),
         WindowCaptionButton.close(
-          brightness: Brightness.dark,
+          brightness: Theme.of(context).brightness,
           onPressed: windowManager.close,
         ),
       ],

@@ -5,7 +5,13 @@ abstract final class ShellLayout {
 
   /// Height of the top bar and of the zone above the sidebar navigation.
   static const double barHeight = 52;
-  static const double railWidth = 300;
+
+  /// 300 of content between margins of 20.
+  static const double railWidth = 340;
+
+  /// Column edge to the hover wash of a row; the row's own 8 make it 20.
+  static const double railInset = 12;
+  static const double rowInset = 8;
   static const double queueOverlayWidth = 320;
 
   /// Narrower windows have no right column; the queue opens over the page.

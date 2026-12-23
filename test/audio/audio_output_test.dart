@@ -6,8 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:waveform_app/app/theme/wave_colors.dart';
+import 'package:waveform_app/app/theme/wave_icons.dart';
+import 'package:waveform_app/core/audio/audio_engine.dart';
 import 'package:waveform_app/core/audio/audio_output.dart';
-import 'package:waveform_app/features/player/widgets/audio_output_picker.dart';
+import 'package:waveform_app/features/player/widgets/volume_button.dart';
+
+import '../support/fake_audio_engine.dart';
 
 Map<String, Object?> snapshot({String? uid, bool preserve = false}) => {
   'supported': true,
@@ -71,6 +76,7 @@ void main() {
       overrides: [
         audioOutputPlatformProvider.overrideWithValue(platform),
         audioOutputPreferencesProvider.overrideWithValue(preferences),
+        audioEngineProvider.overrideWithValue(FakeAudioEngine()),
       ],
     );
   });
@@ -362,64 +368,102 @@ void main() {
     expect(preferences.writes, isEmpty);
   });
 
-  testWidgets('menu exposes selected name, keyboard access and real devices', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1280, 720);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final semantics = tester.ensureSemantics();
+  Future<void> pumpButton(WidgetTester tester, ProviderContainer c) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(home: Scaffold(body: AudioOutputPicker())),
+        container: c,
+        child: MaterialApp(
+          theme: ThemeData(extensions: const [WaveColors.light]),
+          home: const Scaffold(
+            body: Align(alignment: Alignment.topRight, child: VolumeButton()),
+          ),
+        ),
       ),
     );
-    await tester.pump();
-    await container.read(audioOutputProvider.notifier).selectDevice('usb');
-    await tester.pump();
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the volume panel lists real outputs and works by keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(960, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final semantics = tester.ensureSemantics();
+    await pumpButton(tester, container);
+    container.read(audioOutputProvider.notifier).selectDevice('usb').ignore();
+    await tester.pumpAndSettle();
     expect(find.text('USB speakers'), findsNothing);
-    expect(find.byTooltip('Audio output: USB speakers'), findsOneWidget);
-    expect(find.bySemanticsLabel('Audio output: USB speakers'), findsWidgets);
+    expect(
+      find.bySemanticsLabel(RegExp('audio output: USB speakers')),
+      findsWidgets,
+    );
+
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(find.text('system default'), findsOneWidget);
-    expect(find.text('AirPlay…'), findsOneWidget);
-    final usbItem = find.widgetWithText(PopupMenuItem<String>, 'USB speakers');
-    final selectedUsb = find.descendant(
-      of: usbItem,
-      matching: find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.selected == true,
-      ),
-    );
-    expect(selectedUsb, findsOneWidget);
-    expect(
-      tester.getSemantics(selectedUsb).flagsCollection.isSelected,
-      Tristate.isTrue,
-    );
-    final defaultItem = find.widgetWithText(
-      PopupMenuItem<String>,
-      'system default',
-    );
-    final unselectedDefault = find.descendant(
-      of: defaultItem,
-      matching: find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.selected == false,
-      ),
-    );
-    expect(unselectedDefault, findsOneWidget);
-    expect(
-      tester.getSemantics(unselectedDefault).flagsCollection.isSelected,
-      Tristate.isFalse,
-    );
-    await tester.tap(
-      find.widgetWithText(PopupMenuItem<String>, 'system default'),
-    );
+    Tristate selected(String name) => tester
+        .getSemantics(find.bySemanticsLabel(name))
+        .flagsCollection
+        .isSelected;
+    expect(selected('USB speakers'), Tristate.isTrue);
+    expect(selected('System default'), Tristate.isFalse);
+    expect(find.byIcon(WaveIcons.check), findsOneWidget);
+
+    await tester.tap(find.text('System default'));
     await tester.pumpAndSettle();
     expect(platform.selected, ['usb', null]);
+    expect(selected('System default'), Tristate.isTrue);
+
+    await tester.tap(find.text('AirPlay…'));
+    await tester.pumpAndSettle();
+    expect(platform.airPlayCalls, 1);
+    expect(find.text('System default'), findsNothing);
+    expect(tester.takeException(), isNull);
     semantics.dispose();
+  });
+
+  testWidgets('long names wrap, and a long list scrolls in the window', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(960, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpButton(tester, container);
+    const name =
+        'MacBook Pro Studio speakers with a very long connected device name';
+    platform.controller.add({
+      ...snapshot(uid: 'usb'),
+      'devices': [
+        {'uid': 'usb', 'name': name, 'transport': 'usb'},
+        for (var i = 0; i < 20; i++)
+          {'uid': 'extra-$i', 'name': 'Output device $i', 'transport': 'usb'},
+      ],
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(VolumeButton));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.text(name)).height, greaterThan(30));
+    expect(tester.takeException(), isNull);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text(name), findsNothing);
+  });
+
+  testWidgets('a lost output and AirPlay are explained', (tester) async {
+    await pumpButton(tester, container);
+    platform.controller.add({
+      ...snapshot(uid: 'disconnected', preserve: true),
+      'devices': <Object?>[],
+      'message': 'device_unavailable',
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(VolumeButton));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Saved output is disconnected.'), findsOne);
+    expect(find.textContaining('Gapless and crossfade are paused'), findsOne);
+    expect(find.text('USB speakers'), findsNothing);
+    expect(find.text('System default'), findsOneWidget);
   });
 
   testWidgets('unsupported platform has explanation and no fake devices', (
@@ -430,19 +474,15 @@ void main() {
         audioOutputPlatformProvider.overrideWithValue(
           FakeOutput(supported: false),
         ),
+        audioEngineProvider.overrideWithValue(FakeAudioEngine()),
       ],
     );
     addTearDown(unsupported.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: unsupported,
-        child: const MaterialApp(home: Scaffold(body: AudioOutputPicker())),
-      ),
-    );
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    await pumpButton(tester, unsupported);
+    await tester.tap(find.byType(VolumeButton));
     await tester.pumpAndSettle();
     expect(find.textContaining('unavailable on this platform'), findsWidgets);
-    expect(find.text('system default'), findsNothing);
+    expect(find.text('System default'), findsNothing);
     expect(find.text('AirPlay…'), findsNothing);
   });
 }

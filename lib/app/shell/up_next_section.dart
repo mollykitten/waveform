@@ -19,12 +19,7 @@ class UpNextSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Everything that can change the order of what comes next.
-    ref.watch(
-      playerControllerProvider.select(
-        (p) => (p.queueVersion, p.track?.id, p.shuffle),
-      ),
-    );
+    ref.watch(playerControllerProvider.select(queueOrder));
     final player = ref.read(playerControllerProvider.notifier);
     final tracks = player.upcomingTracks.take(limit).toList();
     return RailSection(
@@ -35,7 +30,7 @@ class UpNextSection extends ConsumerWidget {
         for (final track in tracks)
           HoverRow(
             key: ValueKey(track.id),
-            height: 52,
+            height: 56,
             onTap: () => playFromQueue(ref, track),
             onSecondaryTap: (position) => showTrackContextMenu(
               context: context,
@@ -47,7 +42,7 @@ class UpNextSection extends ConsumerWidget {
             child: Row(
               spacing: 8,
               children: [
-                Expanded(child: TrackLine(track: track)),
+                Expanded(child: TrackLine(track: track, cover: 44)),
                 Text(
                   Fmt.time(Duration(milliseconds: track.durationMs)),
                   style: context.type.numbers,

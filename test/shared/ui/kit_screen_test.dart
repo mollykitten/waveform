@@ -3,10 +3,16 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:waveform_app/core/api/liked_tracks.dart';
+import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/shared/ui/kit_screen.dart';
+import 'package:waveform_app/shared/widgets/kit_samples.dart';
 
 import '../../support/package_fonts.dart';
+import '../../support/stub_liked_tracks.dart';
+import '../widgets/support.dart' show PlayerSpy;
 import 'support.dart';
 
 /// Set to a folder to write PNGs of `/kit` there:
@@ -25,9 +31,26 @@ Future<void> _show(
   await tester.pumpWidget(
     RepaintBoundary(
       key: boundary,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: KitScreen(brightness: brightness),
+      child: ProviderScope(
+        overrides: [
+          playerControllerProvider.overrideWith(
+            () => PlayerSpy(
+              PlayerState(
+                track: kitTracks.first,
+                isPlaying: true,
+                position: const Duration(seconds: 98),
+                buffered: const Duration(seconds: 170),
+              ),
+            ),
+          ),
+          likedTracksProvider.overrideWith(
+            () => StubLikedTracks({kitTracks[1].id}),
+          ),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: KitScreen(brightness: brightness),
+        ),
       ),
     ),
   );
@@ -84,7 +107,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await _show(
         tester,
-        const Size(1440, 2300),
+        const Size(1440, 3200),
         brightness,
         boundary: boundary,
       );

@@ -16,7 +16,7 @@ import '../recommendations/support.dart' show realTrack;
 import '../support/fake_audio_engine.dart';
 import '../support/stub_liked_tracks.dart';
 
-const _failed = "couldn't start the station";
+const _failed = "Couldn't start the station";
 
 class _Api extends MockSoundcloudApi {
   final asked = <String>[];
