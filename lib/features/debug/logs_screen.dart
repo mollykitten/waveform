@@ -27,37 +27,46 @@ class LogsScreen extends ConsumerWidget {
         // Talker measures its header once and leaves no room for the row of
         // filters that comes with the first record of a kind, so it starts
         // afresh then.
-        child: TalkerBuilder(
-          talker: talker,
-          builder: (context, history) => TalkerScreen(
-            key: ValueKey(history.any((e) => e.key != null)),
-            talker: talker,
-            appBarTitle: 'Logs',
-            appBarLeading: Center(
-              child: WaveIconButton(
-                icon: WaveIcons.back,
-                label: 'Back',
-                onTap: back,
-              ),
+        child: ColoredBox(
+          color: colors.bg,
+          child: Padding(
+            // Below the window buttons, which macOS draws over the page.
+            padding: EdgeInsets.only(
+              top: Theme.of(context).platform == TargetPlatform.macOS ? 28 : 0,
             ),
-            theme: TalkerScreenTheme(
-              backgroundColor: colors.bg,
-              cardColor: colors.surface,
-              textColor: colors.textHi,
-              // Only failures keep Talker's red; its neon is unreadable on
-              // white.
-              logColors: {
-                TalkerKey.warning: colors.textHi,
-                for (final key in const [
-                  TalkerKey.info,
-                  TalkerKey.debug,
-                  TalkerKey.verbose,
-                  TalkerKey.httpRequest,
-                  TalkerKey.httpResponse,
-                  TalkerKey.route,
-                ])
-                  key: colors.textMid,
-              },
+            child: TalkerBuilder(
+              talker: talker,
+              builder: (context, history) => TalkerScreen(
+                key: ValueKey(history.any((e) => e.key != null)),
+                talker: talker,
+                appBarTitle: 'Logs',
+                appBarLeading: Center(
+                  child: WaveIconButton(
+                    icon: WaveIcons.back,
+                    label: 'Back',
+                    onTap: back,
+                  ),
+                ),
+                theme: TalkerScreenTheme(
+                  backgroundColor: colors.bg,
+                  cardColor: colors.surface,
+                  textColor: colors.textHi,
+                  // Only failures keep Talker's red; its neon is unreadable on
+                  // white.
+                  logColors: {
+                    TalkerKey.warning: colors.textHi,
+                    for (final key in const [
+                      TalkerKey.info,
+                      TalkerKey.debug,
+                      TalkerKey.verbose,
+                      TalkerKey.httpRequest,
+                      TalkerKey.httpResponse,
+                      TalkerKey.route,
+                    ])
+                      key: colors.textMid,
+                  },
+                ),
+              ),
             ),
           ),
         ),
