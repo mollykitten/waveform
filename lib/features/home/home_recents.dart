@@ -22,6 +22,32 @@ HomeRecents homeRecents(LibraryData library, {int links = 6}) {
   );
 }
 
+/// [library] with [history] in place of its own, which is as old as the
+/// library and knows nothing of what was played here. An empty [history], as
+/// while it loads, changes nothing.
+LibraryData withHistory(LibraryData library, List<Track> history) =>
+    history.isEmpty
+    ? library
+    : (
+        recentlyPlayed: [
+          for (final track in history)
+            Collection(
+              id: track.id,
+              title: track.title,
+              subtitle: track.artist,
+              kind: CollectionKind.playlist,
+              target: CollectionTarget.track,
+              coverUrl: track.coverUrl,
+            ),
+        ],
+        likes: library.likes,
+        playlists: library.playlists,
+        likedPlaylists: library.likedPlaylists,
+        albums: library.albums,
+        following: library.following,
+        history: history,
+      );
+
 /// [tracks] without repeats, in the same order.
 List<Track> distinctTracks(Iterable<Track> tracks) {
   final seen = <String>{};

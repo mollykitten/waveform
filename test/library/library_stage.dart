@@ -11,6 +11,8 @@ import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/api/soundcloud_api.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/core/recommendations/listening_event.dart';
+import 'package:waveform_app/core/recommendations/listening_providers.dart';
+import 'package:waveform_app/core/recommendations/listening_store.dart';
 import 'package:waveform_app/features/library/library_screen.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/shared/models/collection.dart';
@@ -148,6 +150,11 @@ class _View extends ViewModeController {
   ViewMode build() => mode;
 }
 
+class _NoStore extends ListeningStore {
+  @override
+  Future<List<ListeningEvent>> read(String identity) async => const [];
+}
+
 class LibraryStage {
   LibraryStage(this.player, this.liked, this.router, this.auth);
   final StageAuth auth;
@@ -211,6 +218,9 @@ Future<LibraryStage> pumpLibrary(
           return account == 'other' ? otherApi ?? api : api;
         }),
         authControllerProvider.overrideWith(() => auth),
+        // No files and no lookup of the account under fake time.
+        listeningStoreProvider.overrideWithValue(_NoStore()),
+        listeningPartitionProvider.overrideWith((ref) async => '1'),
         likedTracksProvider.overrideWith(() => liked),
         playerControllerProvider.overrideWith(() => spy),
         viewModeProvider.overrideWith(() => _View(mode)),
