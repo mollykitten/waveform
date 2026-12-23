@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 import '../onboarding_kit.dart';
 import 'step_layout.dart';
 
@@ -148,7 +147,7 @@ class _Skeleton extends StatelessWidget {
                           Skel(
                             factor: width,
                             height: 20,
-                            color: AppColors.surface2,
+                            color: context.colors.surface2,
                           ),
                         ],
                       ),
@@ -169,7 +168,7 @@ class _Skeleton extends StatelessWidget {
                     clock: clock,
                     delay: delay,
                     height: 48,
-                    borderColor: AppColors.borderDim,
+                    borderColor: context.colors.lineDim,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Row(
                       spacing: 12,
@@ -178,7 +177,7 @@ class _Skeleton extends StatelessWidget {
                           width: 28,
                           height: 28,
                           decoration: BoxDecoration(
-                            color: AppColors.surface2,
+                            color: context.colors.surface2,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -186,7 +185,7 @@ class _Skeleton extends StatelessWidget {
                           child: Skel(
                             factor: width,
                             height: 10,
-                            color: AppColors.border,
+                            color: context.colors.line,
                           ),
                         ),
                         Text('stream', style: AppTheme.mono(size: 11)),
@@ -213,17 +212,17 @@ class _Cover extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 28),
     alignment: Alignment.bottomCenter,
     decoration: BoxDecoration(
-      color: AppColors.surface2,
+      color: context.colors.surface2,
       borderRadius: BorderRadius.circular(3),
     ),
     child: EqBars(
       loop: loop,
-      bars: const [
-        EqBar(5, 22, AppColors.acid),
-        EqBar(5, 40, AppColors.acid, 180),
-        EqBar(5, 16, AppColors.acid, 360),
-        EqBar(5, 32, AppColors.waveDim, 90),
-        EqBar(5, 26, AppColors.waveDim, 270),
+      bars: [
+        EqBar(5, 22, context.colors.accent),
+        EqBar(5, 40, context.colors.accent, 180),
+        EqBar(5, 16, context.colors.accent, 360),
+        EqBar(5, 32, context.colors.waveLow, 90),
+        EqBar(5, 26, context.colors.waveLow, 270),
       ],
     ),
   );
@@ -238,8 +237,8 @@ class _CardBody extends StatelessWidget {
     mainAxisAlignment: MainAxisAlignment.center,
     spacing: 10,
     children: [
-      const Skel(factor: .46, height: 10, color: AppColors.border),
-      const Skel(factor: .70, height: 14, color: AppColors.surface2),
+      Skel(factor: .46, height: 10, color: context.colors.line),
+      Skel(factor: .70, height: 14, color: context.colors.surface2),
       SizedBox(
         height: 36,
         width: double.infinity,

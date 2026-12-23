@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/followed_users.dart';
 import '../../core/api/providers.dart';
@@ -185,14 +185,14 @@ class _RepostsTabState extends ConsumerState<RepostsTab> {
         if (_tracks.isEmpty && _done)
           Text(
             'no reposts yet',
-            style: AppTheme.mono(size: 12, color: AppColors.textMid),
+            style: AppTheme.mono(size: 12, color: context.colors.textMid),
           ),
         if (_loading)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(
               'loading…',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           )
         else if (_failed || !_done)
@@ -202,7 +202,7 @@ class _RepostsTabState extends ConsumerState<RepostsTab> {
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
                 _failed ? 'failed to load — tap to retry' : 'load more',
-                style: AppTheme.mono(size: 12, color: AppColors.textMid),
+                style: AppTheme.mono(size: 12, color: context.colors.textMid),
               ),
             ),
           ),
@@ -223,10 +223,10 @@ class _BackButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.chevron_left, size: 18, color: AppColors.textMid),
+            Icon(Icons.chevron_left, size: 18, color: context.colors.textMid),
             Text(
               'back',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           ],
         ),
@@ -271,16 +271,20 @@ class _Header extends StatelessWidget {
                       artist.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textHi,
+                        color: context.colors.textHi,
                       ),
                     ),
                   ),
                   if (artist.verified) ...[
                     const SizedBox(width: 8),
-                    const Icon(Icons.verified, size: 18, color: AppColors.acid),
+                    Icon(
+                      Icons.verified,
+                      size: 18,
+                      color: context.colors.accent,
+                    ),
                   ],
                 ],
               ),
@@ -320,12 +324,15 @@ class _Stat extends StatelessWidget {
           value,
           style: AppTheme.mono(
             size: 15,
-            color: AppColors.textHi,
+            color: context.colors.textHi,
             weight: FontWeight.w600,
           ),
         ),
         const SizedBox(width: 5),
-        Text(label, style: AppTheme.mono(size: 11, color: AppColors.textLow)),
+        Text(
+          label,
+          style: AppTheme.mono(size: 11, color: context.colors.textLow),
+        ),
       ],
     );
   }
@@ -343,17 +350,17 @@ class _FollowButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
         decoration: BoxDecoration(
-          color: following ? Colors.transparent : AppColors.acid,
+          color: following ? Colors.transparent : context.colors.accent,
           borderRadius: AppTheme.borderRadius,
           border: AppTheme.border(
-            following ? AppColors.border : AppColors.acid,
+            following ? context.colors.line : context.colors.accent,
           ),
         ),
         child: Text(
           following ? 'following' : 'follow',
           style: AppTheme.mono(
             size: 12,
-            color: following ? AppColors.textHi : AppColors.bg,
+            color: following ? context.colors.textHi : context.colors.bg,
             weight: FontWeight.w600,
           ),
         ),
@@ -390,7 +397,9 @@ class _TabBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: i == current ? AppColors.acid : Colors.transparent,
+                      color: i == current
+                          ? context.colors.accent
+                          : Colors.transparent,
                       width: 2,
                     ),
                   ),
@@ -402,7 +411,9 @@ class _TabBar extends StatelessWidget {
                     fontWeight: i == current
                         ? FontWeight.w600
                         : FontWeight.w400,
-                    color: i == current ? AppColors.textHi : AppColors.textMid,
+                    color: i == current
+                        ? context.colors.textHi
+                        : context.colors.textMid,
                   ),
                 ),
               ),

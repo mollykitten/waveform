@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 import '../onboarding_kit.dart';
 
 /// 01 — logo bars spring in, wordmark rises, a full-width waveform grows in
@@ -86,8 +85,8 @@ class _WelcomeStepState extends State<WelcomeStep>
               Stage(
                 clock: clock,
                 delay: 700,
-                child: const Padding(
-                  padding: EdgeInsets.only(top: 16),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 16),
                   child: Text(
                     'soundcloud, quieter. a desktop client for the music you '
                     'already follow.',
@@ -95,7 +94,7 @@ class _WelcomeStepState extends State<WelcomeStep>
                     style: TextStyle(
                       fontSize: 18,
                       height: 1.5,
-                      color: AppColors.textMid,
+                      color: context.colors.textMid,
                     ),
                   ),
                 ),
@@ -111,10 +110,10 @@ class _WelcomeStepState extends State<WelcomeStep>
                     hPad: 28,
                     fontSize: 15,
                     onTap: widget.onNext,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_forward_rounded,
                       size: 16,
-                      color: AppColors.bg,
+                      color: context.colors.bg,
                     ),
                   ),
                 ),

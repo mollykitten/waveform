@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../core/audio/playback_prefs.dart';
@@ -89,10 +89,10 @@ class _Back extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.chevron_left, size: 18, color: AppColors.textMid),
+            Icon(Icons.chevron_left, size: 18, color: context.colors.textMid),
             Text(
               'back',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           ],
         ),
@@ -105,12 +105,12 @@ class _Title extends StatelessWidget {
   const _Title();
   @override
   Widget build(BuildContext context) {
-    return const Text(
+    return Text(
       'settings',
       style: TextStyle(
         fontSize: 28,
         fontWeight: FontWeight.w700,
-        color: AppColors.textHi,
+        color: context.colors.textHi,
       ),
     );
   }
@@ -143,10 +143,10 @@ class _AccountSection extends ConsumerWidget {
                         me?.name ?? 'logged in',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textHi,
+                          color: context.colors.textHi,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -154,7 +154,7 @@ class _AccountSection extends ConsumerWidget {
                         '@${me?.handle ?? ''}',
                         style: AppTheme.mono(
                           size: 11,
-                          color: AppColors.textMid,
+                          color: context.colors.textMid,
                         ),
                       ),
                     ],
@@ -172,7 +172,10 @@ class _AccountSection extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     'not signed in',
-                    style: AppTheme.mono(size: 12, color: AppColors.textMid),
+                    style: AppTheme.mono(
+                      size: 12,
+                      color: context.colors.textMid,
+                    ),
                   ),
                 ),
                 _Button(
@@ -204,34 +207,34 @@ class _ShortcutsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _ShortcutGroup('playback', [
-            _ShortcutRow(['Space'], 'play / pause'),
-            _ShortcutRow(['→'], 'seek forward 5s'),
-            _ShortcutRow(['←'], 'seek backward 5s'),
+            const _ShortcutRow(['Space'], 'play / pause'),
+            const _ShortcutRow(['→'], 'seek forward 5s'),
+            const _ShortcutRow(['←'], 'seek backward 5s'),
             _ShortcutRow([shift, '→'], 'next track'),
             _ShortcutRow([shift, '←'], 'previous track'),
             _ShortcutRow([shift, '↑'], 'volume up'),
             _ShortcutRow([shift, '↓'], 'volume down'),
-            _ShortcutRow(['M'], 'mute'),
+            const _ShortcutRow(['M'], 'mute'),
             _ShortcutRow(['0–9'], 'seek to position (0–90%)'),
           ]),
           _ShortcutGroup('playing track', [
-            _ShortcutRow(['L'], 'like'),
+            const _ShortcutRow(['L'], 'like'),
             _ShortcutRow([shift, 'L'], 'repeat'),
-            _ShortcutRow(['R'], 'repost'),
+            const _ShortcutRow(['R'], 'repost'),
             _ShortcutRow([shift, 'S'], 'shuffle'),
             _ShortcutRow(['P'], 'go to playing track'),
           ]),
           _ShortcutGroup('view & search', [
-            _ShortcutRow(['S'], 'search'),
+            const _ShortcutRow(['S'], 'search'),
             _ShortcutRow(['Q'], 'toggle queue'),
             _ShortcutRow(['H'], 'this shortcuts list'),
           ]),
           _ShortcutGroup('go to — tap G, then a key', [
             _ShortcutRow(['G', 'L'], 'likes'),
             _ShortcutRow(['G', 'S'], 'feed'),
-            _ShortcutRow(['G', 'C'], 'library'),
-            _ShortcutRow(['G', 'P'], 'profile'),
-            _ShortcutRow(['G', 'H'], 'history'),
+            const _ShortcutRow(['G', 'C'], 'library'),
+            const _ShortcutRow(['G', 'P'], 'profile'),
+            const _ShortcutRow(['G', 'H'], 'history'),
           ]),
           _ShortcutGroup('navigation', [
             _ShortcutRow([mod, 'K'], 'open command palette'),
@@ -244,9 +247,9 @@ class _ShortcutsSection extends StatelessWidget {
             _ShortcutRow(['↵'], 'play / resume this track'),
           ]),
           _ShortcutGroup('inside command palette', [
-            _ShortcutRow(['↑', '↓'], 'move highlight between results'),
-            _ShortcutRow(['↵'], 'open selected result'),
-            _ShortcutRow(['Esc'], 'close palette'),
+            const _ShortcutRow(['↑', '↓'], 'move highlight between results'),
+            const _ShortcutRow(['↵'], 'open selected result'),
+            const _ShortcutRow(['Esc'], 'close palette'),
           ]),
         ],
       ),
@@ -271,7 +274,7 @@ class _ShortcutGroup extends StatelessWidget {
               title.toUpperCase(),
               style: AppTheme.mono(
                 size: 9,
-                color: AppColors.textLow,
+                color: context.colors.textLow,
                 weight: FontWeight.w700,
                 letterSpacing: 1.4,
               ),
@@ -309,7 +312,7 @@ class _ShortcutRow extends StatelessWidget {
                         '+',
                         style: AppTheme.mono(
                           size: 10,
-                          color: AppColors.textLow,
+                          color: context.colors.textLow,
                         ),
                       ),
                     ),
@@ -323,7 +326,7 @@ class _ShortcutRow extends StatelessWidget {
               action,
               style: AppTheme.mono(
                 size: 12,
-                color: AppColors.textHi,
+                color: context.colors.textHi,
                 weight: FontWeight.w500,
               ),
             ),
@@ -342,7 +345,7 @@ class _KeyCap extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.bg,
+        color: context.colors.bg,
         borderRadius: BorderRadius.circular(3),
         border: AppTheme.border(),
       ),
@@ -350,7 +353,7 @@ class _KeyCap extends StatelessWidget {
         label,
         style: AppTheme.mono(
           size: 10.5,
-          color: AppColors.textHi,
+          color: context.colors.textHi,
           weight: FontWeight.w600,
         ),
       ),
@@ -382,31 +385,28 @@ class _LastfmSectionState extends ConsumerState<_LastfmSection> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: c.colors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: AppTheme.borderRadius,
-            side: const BorderSide(
-              color: AppColors.border,
-              width: AppTheme.borderWidth,
-            ),
+            side: BorderSide(color: c.colors.line, width: AppTheme.borderWidth),
           ),
-          title: Text('connect last.fm', style: formHeadingStyle(context)),
+          title: Text('connect last.fm', style: formHeadingStyle(c)),
           content: Text(
             'authorize Waveform in your browser, then click continue',
-            style: formTextStyle(context),
+            style: formTextStyle(c),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(c).pop(false),
-              child: Text('cancel', style: formTextStyle(context)),
+              child: Text('cancel', style: formTextStyle(c)),
             ),
             TextButton(
               onPressed: () => Navigator.of(c).pop(true),
               child: Text(
                 'continue',
                 style: formTextStyle(
-                  context,
-                ).copyWith(color: AppColors.acid, fontWeight: FontWeight.w600),
+                  c,
+                ).copyWith(color: c.colors.accent, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -448,7 +448,7 @@ class _LastfmSectionState extends ConsumerState<_LastfmSection> {
                 text:
                     '--dart-define=LASTFM_API_KEY=… '
                     '--dart-define=LASTFM_SHARED_SECRET=…',
-                style: AppTheme.mono(size: 12, color: AppColors.textMid),
+                style: AppTheme.mono(size: 12, color: context.colors.textMid),
               ),
               const TextSpan(text: ' to enable.'),
             ],
@@ -504,14 +504,14 @@ class _PlaybackSection extends ConsumerWidget {
               Expanded(
                 child: Text(
                   'crossfade between tracks',
-                  style: AppTheme.mono(size: 12, color: AppColors.textMid),
+                  style: AppTheme.mono(size: 12, color: context.colors.textMid),
                 ),
               ),
               Text(
                 label,
                 style: AppTheme.mono(
                   size: 12,
-                  color: AppColors.textHi,
+                  color: context.colors.textHi,
                   weight: FontWeight.w600,
                 ),
               ),
@@ -521,9 +521,9 @@ class _PlaybackSection extends ConsumerWidget {
           SliderTheme(
             data: SliderThemeData(
               trackHeight: 2,
-              activeTrackColor: AppColors.acid,
-              inactiveTrackColor: AppColors.border,
-              thumbColor: AppColors.textHi,
+              activeTrackColor: context.colors.accent,
+              inactiveTrackColor: context.colors.line,
+              thumbColor: context.colors.textHi,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 11),
             ),
@@ -568,7 +568,7 @@ class _LinksSection extends ConsumerWidget {
           ),
           Switch.adaptive(
             value: on,
-            activeThumbColor: AppColors.acid,
+            activeThumbColor: context.colors.accent,
             onChanged: (_) =>
                 ref.read(clipboardWatchEnabledProvider.notifier).toggle(),
           ),
@@ -671,7 +671,7 @@ class _OnboardingSection extends ConsumerWidget {
           Expanded(
             child: Text(
               'replay the first-run tour',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           ),
           _Button(
@@ -705,7 +705,7 @@ class _AboutSection extends ConsumerWidget {
                 kAppVersion,
                 style: AppTheme.mono(
                   size: 12,
-                  color: AppColors.textHi,
+                  color: context.colors.textHi,
                   weight: FontWeight.w600,
                 ),
               ),
@@ -779,7 +779,7 @@ class _UpdateRow extends ConsumerWidget {
               const SizedBox(height: 2),
               Text(
                 _caption,
-                style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                style: AppTheme.mono(size: 11, color: context.colors.textMid),
               ),
             ],
           ),
@@ -811,7 +811,7 @@ class _Section extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.colors.surface,
             borderRadius: AppTheme.borderRadius,
             border: AppTheme.border(),
           ),

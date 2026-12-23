@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../shared/models/track.dart';
 import '../../shared/widgets/cover_art.dart';
 import '../../shared/widgets/pressable.dart';
@@ -102,9 +102,9 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
     _pruneFocus({for (final t in upcoming) t.id});
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(left: AppTheme.borderSideStatic),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: const Border(left: AppTheme.borderSideStatic),
       ),
       child: Column(
         children: [
@@ -113,7 +113,7 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
             upcomingCount: upcoming.length,
             onClose: () => ref.read(queueVisibleProvider.notifier).hide(),
           ),
-          const Divider(color: AppColors.border, height: 0.5, thickness: 0.5),
+          Divider(color: context.colors.line, height: 0.5, thickness: 0.5),
           Expanded(
             child: upcoming.isEmpty
                 ? _EmptyUpcoming(focusNode: _emptyFocus)
@@ -169,7 +169,7 @@ class _Header extends StatelessWidget {
                   'QUEUE',
                   style: AppTheme.mono(
                     size: 10,
-                    color: AppColors.textLow,
+                    color: context.colors.textLow,
                     weight: FontWeight.w600,
                     letterSpacing: 1.4,
                   ),
@@ -177,9 +177,13 @@ class _Header extends StatelessWidget {
               ),
               Pressable(
                 onTap: onClose,
-                child: const Padding(
-                  padding: EdgeInsets.all(4),
-                  child: Icon(Icons.close, size: 14, color: AppColors.textMid),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.close,
+                    size: 14,
+                    color: context.colors.textMid,
+                  ),
                 ),
               ),
             ],
@@ -202,10 +206,10 @@ class _Header extends StatelessWidget {
                         current!.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textHi,
+                          color: context.colors.textHi,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -215,7 +219,7 @@ class _Header extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.mono(
                           size: 11,
-                          color: AppColors.textMid,
+                          color: context.colors.textMid,
                         ),
                       ),
                     ],
@@ -226,14 +230,14 @@ class _Header extends StatelessWidget {
           else
             Text(
               'nothing playing',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           const SizedBox(height: 12),
           Text(
             upcomingCount == 0 ? 'UP NEXT' : 'UP NEXT · $upcomingCount',
             style: AppTheme.mono(
               size: 10,
-              color: AppColors.textLow,
+              color: context.colors.textLow,
               weight: FontWeight.w600,
               letterSpacing: 1.4,
             ),
@@ -258,7 +262,7 @@ class _EmptyUpcoming extends StatelessWidget {
           child: Text(
             'queue is empty\nplay a playlist to see what\'s next',
             textAlign: TextAlign.center,
-            style: AppTheme.mono(size: 11, color: AppColors.textLow),
+            style: AppTheme.mono(size: 11, color: context.colors.textLow),
           ),
         ),
       ),
@@ -293,7 +297,7 @@ class _QueueRow extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.bg,
+          color: context.colors.bg,
           borderRadius: AppTheme.borderRadius,
           border: AppTheme.border(),
         ),
@@ -316,10 +320,10 @@ class _QueueRow extends StatelessWidget {
                     track.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textHi,
+                      color: context.colors.textHi,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -327,7 +331,10 @@ class _QueueRow extends StatelessWidget {
                     track.artist,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(size: 10, color: AppColors.textMid),
+                    style: AppTheme.mono(
+                      size: 10,
+                      color: context.colors.textMid,
+                    ),
                   ),
                 ],
               ),
@@ -351,12 +358,12 @@ class _QueueRow extends StatelessWidget {
             // Drag-handle для ReorderableListView. Помещаем в самый правый край.
             ReorderableDragStartListener(
               index: index,
-              child: const Padding(
-                padding: EdgeInsets.only(left: 2, right: 4),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 2, right: 4),
                 child: Icon(
                   Icons.drag_handle,
                   size: 16,
-                  color: AppColors.textLow,
+                  color: context.colors.textLow,
                 ),
               ),
             ),
@@ -391,7 +398,7 @@ class _RowAction extends StatelessWidget {
           child: Icon(
             icon,
             size: 14,
-            color: onTap == null ? AppColors.border : AppColors.textLow,
+            color: onTap == null ? context.colors.line : context.colors.textLow,
           ),
         ),
       ),

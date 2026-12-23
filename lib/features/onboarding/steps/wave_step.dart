@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 import '../../recommendations/widgets/wave_hero.dart' show WaveRibbonPainter;
 import '../onboarding_kit.dart';
 import 'step_layout.dart';
@@ -100,9 +100,9 @@ class _WaveStepState extends State<WaveStep> with TickerProviderStateMixin {
         children: [
           Container(
             margin: const EdgeInsets.only(top: 8),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(
-                top: BorderSide(width: .5, color: AppColors.borderDim),
+                top: BorderSide(width: .5, color: context.colors.lineDim),
               ),
             ),
             child: Column(
@@ -129,14 +129,18 @@ class _WaveMark extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 8,
           children: [
-            Icon(Icons.play_arrow_rounded, size: 48, color: AppColors.textHi),
-            Text(
+            Icon(
+              Icons.play_arrow_rounded,
+              size: 48,
+              color: context.colors.textHi,
+            ),
+            const Text(
               'my wave',
               style: TextStyle(
                 fontSize: 44,
@@ -149,13 +153,17 @@ class _WaveMark extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 4),
-      const SizedBox(
+      SizedBox(
         width: 290,
         child: Text(
           'an endless queue of real soundcloud tracks, picked from what you '
           'like.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, height: 1.6, color: AppColors.textMid),
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.6,
+            color: context.colors.textMid,
+          ),
         ),
       ),
     ],
@@ -171,8 +179,10 @@ class _Point extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 14),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(width: .5, color: AppColors.borderDim)),
+    decoration: BoxDecoration(
+      border: Border(
+        bottom: BorderSide(width: .5, color: context.colors.lineDim),
+      ),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -187,7 +197,7 @@ class _Point extends StatelessWidget {
               children: [
                 TextSpan(
                   text: sub,
-                  style: const TextStyle(color: AppColors.textMid),
+                  style: TextStyle(color: context.colors.textMid),
                 ),
               ],
             ),

@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 import '../../../shared/action_feedback.dart';
 import '../../../shared/format.dart';
 import '../../../shared/models/track.dart';
@@ -49,7 +49,7 @@ class BottomPlayer extends ConsumerWidget {
       height: AppTheme.playerHeight,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.72),
+        color: context.colors.surface.withValues(alpha: 0.72),
         border: const Border(top: AppTheme.borderSideStatic),
       ),
       child: Row(
@@ -105,10 +105,10 @@ class BottomPlayer extends ConsumerWidget {
                             track.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textHi,
+                              color: context.colors.textHi,
                             ),
                           ),
                         ),
@@ -128,7 +128,10 @@ class BottomPlayer extends ConsumerWidget {
                       track.artist,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                      style: AppTheme.mono(
+                        size: 11,
+                        color: context.colors.textMid,
+                      ),
                     ),
                   ),
                 ],
@@ -188,7 +191,7 @@ class BottomPlayer extends ConsumerWidget {
             Expanded(
               child: Text(
                 'select a track',
-                style: AppTheme.mono(size: 12, color: AppColors.textLow),
+                style: AppTheme.mono(size: 12, color: context.colors.textLow),
               ),
             ),
             const AudioOutputPicker(),
@@ -249,8 +252,8 @@ class _CopyLinkButton extends ConsumerWidget {
           minimumSize: const Size(32, 32),
           padding: EdgeInsets.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          foregroundColor: AppColors.textMid,
-          disabledForegroundColor: AppColors.textLow,
+          foregroundColor: context.colors.textMid,
+          disabledForegroundColor: context.colors.textLow,
         ),
         onPressed: !enabled
             ? null
@@ -283,10 +286,10 @@ class _IconBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = !enabled
-        ? AppColors.textLow
+        ? context.colors.textLow
         : active
-        ? AppColors.acid
-        : AppColors.textMid;
+        ? context.colors.accent
+        : context.colors.textMid;
     final iconButton = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 7),
       child: Icon(icon, size: 18, color: color, semanticLabel: label),
@@ -353,9 +356,9 @@ class _Volume extends StatelessWidget {
             child: SliderTheme(
               data: SliderThemeData(
                 trackHeight: 2,
-                activeTrackColor: AppColors.textMid,
-                inactiveTrackColor: AppColors.border,
-                thumbColor: AppColors.textHi,
+                activeTrackColor: context.colors.textMid,
+                inactiveTrackColor: context.colors.line,
+                thumbColor: context.colors.textHi,
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 11),
               ),
@@ -389,12 +392,12 @@ class _PlayButton extends StatelessWidget {
         height: 40,
         margin: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          color: enabled ? AppColors.acid : AppColors.surface2,
+          color: enabled ? context.colors.accent : context.colors.surface2,
           shape: BoxShape.circle,
         ),
         child: Icon(
           isPlaying ? Icons.pause : Icons.play_arrow,
-          color: enabled ? AppColors.bg : AppColors.textLow,
+          color: enabled ? context.colors.bg : context.colors.textLow,
           size: 24,
         ),
       ),
@@ -434,7 +437,7 @@ class _CollapsedBar extends ConsumerWidget {
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.72),
+        color: context.colors.surface.withValues(alpha: 0.72),
         border: const Border(top: AppTheme.borderSideStatic),
       ),
       child: Row(
@@ -461,7 +464,7 @@ class _CollapsedBar extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.mono(
                           size: 11,
-                          color: AppColors.textHi,
+                          color: context.colors.textHi,
                           weight: FontWeight.w500,
                         ),
                       ),
@@ -475,7 +478,7 @@ class _CollapsedBar extends ConsumerWidget {
             Expanded(
               child: Text(
                 'select a track',
-                style: AppTheme.mono(size: 11, color: AppColors.textLow),
+                style: AppTheme.mono(size: 11, color: context.colors.textLow),
               ),
             ),
           const SizedBox(width: 8),

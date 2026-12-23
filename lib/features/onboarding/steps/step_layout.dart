@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 import '../onboarding_kit.dart';
 
 /// Two equal columns, 80 px apart, inside the 1120 px content column.
@@ -58,14 +58,14 @@ class StepIntro extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
-            child: _column(),
+            child: _column(context),
           ),
         ),
       ),
     ),
   );
 
-  Widget _column() => Column(
+  Widget _column(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 20,
@@ -76,7 +76,7 @@ class StepIntro extends StatelessWidget {
           '◆ $eyebrow',
           style: AppTheme.mono(
             size: 12,
-            color: AppColors.lime,
+            color: context.colors.lime,
             letterSpacing: .96,
           ),
         ),
@@ -99,10 +99,10 @@ class StepIntro extends StatelessWidget {
         delay: 240,
         child: Text(
           body,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             height: 1.6,
-            color: AppColors.textMid,
+            color: context.colors.textMid,
           ),
         ),
       ),
@@ -146,7 +146,7 @@ class CardIn extends StatelessWidget {
     required this.child,
     this.height,
     this.padding = EdgeInsets.zero,
-    this.borderColor = AppColors.border,
+    this.borderColor,
   });
 
   final Animation<double> clock;
@@ -154,7 +154,9 @@ class CardIn extends StatelessWidget {
   final Widget child;
   final double? height;
   final EdgeInsets padding;
-  final Color borderColor;
+
+  /// `null` — линия темы.
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) => Stage(
@@ -168,9 +170,12 @@ class CardIn extends StatelessWidget {
       height: height,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(3),
-        border: Border.all(width: .5, color: borderColor),
+        border: Border.all(
+          width: .5,
+          color: borderColor ?? context.colors.line,
+        ),
       ),
       child: child,
     ),

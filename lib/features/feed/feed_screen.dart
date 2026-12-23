@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../shared/models/feed_post.dart';
@@ -19,8 +19,9 @@ class FeedShowReposts extends Notifier<bool> {
   void toggle() => state = !state;
 }
 
-final feedShowRepostsProvider =
-    NotifierProvider<FeedShowReposts, bool>(FeedShowReposts.new);
+final feedShowRepostsProvider = NotifierProvider<FeedShowReposts, bool>(
+  FeedShowReposts.new,
+);
 
 class FeedScreen extends ConsumerWidget {
   const FeedScreen({super.key});
@@ -72,7 +73,10 @@ class FeedScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 40),
                   child: Text(
                     'only reposts here — turn reposts back on to see them',
-                    style: AppTheme.mono(size: 12, color: AppColors.textMid),
+                    style: AppTheme.mono(
+                      size: 12,
+                      color: context.colors.textMid,
+                    ),
                   ),
                 ),
               for (final post in visible)
@@ -101,18 +105,18 @@ class _FeedIntro extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'this is your feed',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textHi,
+                  color: context.colors.textHi,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'latest posts from the people you follow',
-                style: AppTheme.mono(size: 12, color: AppColors.textMid),
+                style: AppTheme.mono(size: 12, color: context.colors.textMid),
               ),
             ],
           ),
@@ -130,7 +134,9 @@ class _FeedIntro extends ConsumerWidget {
                     'reposts',
                     style: AppTheme.mono(
                       size: 11,
-                      color: showReposts ? AppColors.textHi : AppColors.textLow,
+                      color: showReposts
+                          ? context.colors.textHi
+                          : context.colors.textLow,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -144,14 +150,16 @@ class _FeedIntro extends ConsumerWidget {
                         : Alignment.centerLeft,
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
-                      color: showReposts ? AppColors.acid : AppColors.surface2,
+                      color: showReposts
+                          ? context.colors.accent
+                          : context.colors.surface2,
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: Container(
                       width: 14,
                       height: 14,
-                      decoration: const BoxDecoration(
-                        color: AppColors.bg,
+                      decoration: BoxDecoration(
+                        color: context.colors.bg,
                         shape: BoxShape.circle,
                       ),
                     ),

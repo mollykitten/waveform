@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/liked_tracks.dart';
 import '../../core/api/me_likes.dart';
@@ -425,7 +425,7 @@ class _PaginatedLikesTabState extends ConsumerState<_PaginatedLikesTab>
                         '${state.tracks.length}${state.hasMore ? '+' : ''}',
                         style: AppTheme.mono(
                           size: 11,
-                          color: AppColors.textLow,
+                          color: context.colors.textLow,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -433,10 +433,10 @@ class _PaginatedLikesTabState extends ConsumerState<_PaginatedLikesTab>
                         message: 'refresh',
                         child: Pressable(
                           onTap: () => _refresh(full: true),
-                          child: const Icon(
+                          child: Icon(
                             Icons.refresh,
                             size: 16,
-                            color: AppColors.textMid,
+                            color: context.colors.textMid,
                           ),
                         ),
                       ),
@@ -570,14 +570,14 @@ class _ShuffleAllLikesState extends ConsumerState<_ShuffleAllLikes> {
             Icon(
               _busy ? Icons.more_horiz : Icons.shuffle,
               size: 13,
-              color: AppColors.textHi,
+              color: context.colors.textHi,
             ),
             const SizedBox(width: 6),
             Text(
               _busy ? 'loading…' : 'shuffle all',
               style: AppTheme.mono(
                 size: 11,
-                color: AppColors.textHi,
+                color: context.colors.textHi,
                 weight: FontWeight.w600,
               ),
             ),
@@ -602,9 +602,9 @@ class _LikesSkeletons extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.colors.surface,
               borderRadius: AppTheme.borderRadius,
-              border: AppTheme.border(AppColors.borderDim),
+              border: AppTheme.border(context.colors.lineDim),
             ),
             child: Row(
               children: [
@@ -650,17 +650,17 @@ class _RetryRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.colors.surface,
           borderRadius: AppTheme.borderRadius,
           border: AppTheme.border(),
         ),
         child: Row(
           children: [
-            const Icon(Icons.refresh, size: 16, color: AppColors.textMid),
+            Icon(Icons.refresh, size: 16, color: context.colors.textMid),
             const SizedBox(width: 10),
             Text(
               message,
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
           ],
         ),
@@ -733,7 +733,7 @@ class LikeTileState extends ConsumerState<LikeTile> {
                               : const Duration(milliseconds: 120),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: AppColors.bg.withValues(alpha: 0.45),
+                              color: context.colors.bg.withValues(alpha: 0.45),
                               borderRadius: AppTheme.borderRadius,
                             ),
                             child: Center(
@@ -741,8 +741,8 @@ class LikeTileState extends ConsumerState<LikeTile> {
                                 isPlaying ? Icons.pause : Icons.play_arrow,
                                 size: 36,
                                 color: isCurrent
-                                    ? AppColors.acid
-                                    : AppColors.textHi,
+                                    ? context.colors.accent
+                                    : context.colors.textHi,
                               ),
                             ),
                           ),
@@ -761,10 +761,10 @@ class LikeTileState extends ConsumerState<LikeTile> {
               track.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textHi,
+                color: context.colors.textHi,
               ),
             ),
           ),
@@ -773,7 +773,7 @@ class LikeTileState extends ConsumerState<LikeTile> {
             track.artist,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTheme.mono(size: 11, color: AppColors.textMid),
+            style: AppTheme.mono(size: 11, color: context.colors.textMid),
           ),
         ],
       ),
@@ -799,22 +799,22 @@ class _FilterField extends StatelessWidget {
       height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.bg,
+        color: context.colors.bg,
         borderRadius: AppTheme.borderRadius,
         border: AppTheme.border(),
       ),
       child: Row(
         children: [
-          const Icon(Icons.search, size: 14, color: AppColors.textLow),
+          Icon(Icons.search, size: 14, color: context.colors.textLow),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: controller,
               onChanged: onChanged,
-              cursorColor: AppColors.acid,
-              style: const TextStyle(
+              cursorColor: context.colors.accent,
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textHi,
+                color: context.colors.textHi,
                 fontWeight: FontWeight.w500,
               ),
               decoration: InputDecoration(
@@ -823,7 +823,7 @@ class _FilterField extends StatelessWidget {
                 hintText: hint,
                 hintStyle: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textLow.withValues(alpha: 0.85),
+                  color: context.colors.textLow.withValues(alpha: 0.85),
                 ),
               ),
             ),
@@ -834,11 +834,7 @@ class _FilterField extends StatelessWidget {
                 controller.clear();
                 onChanged('');
               },
-              child: const Icon(
-                Icons.close,
-                size: 14,
-                color: AppColors.textLow,
-              ),
+              child: Icon(Icons.close, size: 14, color: context.colors.textLow),
             ),
         ],
       ),
@@ -856,7 +852,7 @@ class _EmptyFilterHint extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Text(
         text,
-        style: AppTheme.mono(size: 12, color: AppColors.textMid),
+        style: AppTheme.mono(size: 12, color: context.colors.textMid),
       ),
     );
   }
@@ -872,18 +868,18 @@ class _SearchingAllLikes extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 12,
             height: 12,
             child: CircularProgressIndicator(
               strokeWidth: 1.5,
-              color: AppColors.textMid,
+              color: context.colors.textMid,
             ),
           ),
           const SizedBox(width: 10),
           Text(
             'searching all your likes… ($loaded loaded)',
-            style: AppTheme.mono(size: 12, color: AppColors.textMid),
+            style: AppTheme.mono(size: 12, color: context.colors.textMid),
           ),
         ],
       ),
@@ -945,7 +941,7 @@ class _Tab extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: active ? AppColors.acid : Colors.transparent,
+              color: active ? context.colors.accent : Colors.transparent,
               width: 2,
             ),
           ),
@@ -956,7 +952,7 @@ class _Tab extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-            color: active ? AppColors.textHi : AppColors.textMid,
+            color: active ? context.colors.textHi : context.colors.textMid,
           ),
         ),
       ),

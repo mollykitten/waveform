@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/providers.dart';
 import '../../core/api/soundcloud_auth.dart';
@@ -312,7 +312,7 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown>
           alignment: Alignment.topCenter,
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.94),
+              color: context.colors.surface.withValues(alpha: 0.94),
               borderRadius: AppTheme.borderRadius,
               border: AppTheme.border(),
               boxShadow: [
@@ -338,7 +338,7 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown>
                             '⌘K · SEARCH WAVEFORM',
                             style: AppTheme.mono(
                               size: 10,
-                              color: AppColors.textLow,
+                              color: context.colors.textLow,
                               weight: FontWeight.w600,
                               letterSpacing: 1.6,
                             ),
@@ -360,7 +360,7 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown>
                                 'esc',
                                 style: AppTheme.mono(
                                   size: 9,
-                                  color: AppColors.textLow,
+                                  color: context.colors.textLow,
                                   weight: FontWeight.w600,
                                 ),
                               ),
@@ -373,9 +373,12 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown>
                         height: 48,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          color: AppColors.bg,
+                          color: context.colors.bg,
                           borderRadius: AppTheme.borderRadius,
-                          border: Border.all(color: AppColors.acid, width: 1.0),
+                          border: Border.all(
+                            color: context.colors.accent,
+                            width: 1.0,
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -387,10 +390,10 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown>
                                 onChanged: _onChanged,
                                 onSubmitted: (_) => _activateSelected(),
                                 textInputAction: TextInputAction.search,
-                                cursorColor: AppColors.acid,
-                                style: const TextStyle(
+                                cursorColor: context.colors.accent,
+                                style: TextStyle(
                                   fontSize: 15,
-                                  color: AppColors.textHi,
+                                  color: context.colors.textHi,
                                   fontWeight: FontWeight.w500,
                                 ),
                                 decoration: InputDecoration(
@@ -399,17 +402,17 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown>
                                   hintText: placeholder,
                                   hintStyle: TextStyle(
                                     fontSize: 15,
-                                    color: AppColors.textLow.withValues(
+                                    color: context.colors.textLow.withValues(
                                       alpha: 0.85,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.search,
                               size: 18,
-                              color: AppColors.textMid,
+                              color: context.colors.textMid,
                             ),
                           ],
                         ),
@@ -417,8 +420,8 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown>
                     ],
                   ),
                 ),
-                const Divider(
-                  color: AppColors.border,
+                Divider(
+                  color: context.colors.line,
                   height: 0.5,
                   thickness: 0.5,
                 ),
@@ -610,7 +613,7 @@ class _SectionHeader extends StatelessWidget {
         title.toUpperCase(),
         style: AppTheme.mono(
           size: 9,
-          color: AppColors.textLow,
+          color: context.colors.textLow,
           weight: FontWeight.w600,
           letterSpacing: 1.4,
         ),
@@ -646,7 +649,7 @@ class _Row extends StatelessWidget {
         child: Icon(
           item.icon ?? Icons.circle_outlined,
           size: 16,
-          color: item.accent ? AppColors.acid : AppColors.textMid,
+          color: item.accent ? context.colors.accent : context.colors.textMid,
         ),
       );
     }
@@ -661,12 +664,12 @@ class _Row extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
           decoration: BoxDecoration(
             color: selected
-                ? AppColors.acid.withValues(alpha: 0.10)
+                ? context.colors.accent.withValues(alpha: 0.10)
                 : Colors.transparent,
             borderRadius: AppTheme.borderRadius,
             border: selected
                 ? Border.all(
-                    color: AppColors.acid.withValues(alpha: 0.45),
+                    color: context.colors.accent.withValues(alpha: 0.45),
                     width: 0.5,
                   )
                 : Border.all(color: Colors.transparent, width: 0.5),
@@ -687,7 +690,9 @@ class _Row extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: item.accent ? AppColors.acid : AppColors.textHi,
+                        color: item.accent
+                            ? context.colors.accent
+                            : context.colors.textHi,
                       ),
                     ),
                     if (item.subtitle != null) ...[
@@ -698,7 +703,7 @@ class _Row extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.mono(
                           size: 10,
-                          color: AppColors.textMid,
+                          color: context.colors.textMid,
                         ),
                       ),
                     ],
@@ -711,7 +716,7 @@ class _Row extends StatelessWidget {
                   '↵',
                   style: AppTheme.mono(
                     size: 11,
-                    color: AppColors.acid,
+                    color: context.colors.accent,
                     weight: FontWeight.w600,
                   ),
                 ),
@@ -733,7 +738,7 @@ class _EmptyHint extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       child: Text(
         text,
-        style: AppTheme.mono(size: 11, color: AppColors.textMid),
+        style: AppTheme.mono(size: 11, color: context.colors.textMid),
       ),
     );
   }

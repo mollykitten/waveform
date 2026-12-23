@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
 import '../../../core/api/liked_tracks.dart';
 import '../../../core/api/soundcloud_api.dart';
 import '../../../shared/action_feedback.dart';
@@ -40,7 +40,7 @@ class FeedPostCard extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: AppTheme.borderRadius,
         border: AppTheme.border(),
       ),
@@ -75,7 +75,7 @@ class FeedPostCard extends ConsumerWidget {
                                   track.artist,
                                   style: AppTheme.mono(
                                     size: 11,
-                                    color: AppColors.textMid,
+                                    color: context.colors.textMid,
                                   ),
                                 ),
                               ),
@@ -86,10 +86,10 @@ class FeedPostCard extends ConsumerWidget {
                                   track.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textHi,
+                                    color: context.colors.textHi,
                                   ),
                                 ),
                               ),
@@ -139,22 +139,22 @@ class _ActorHeader extends StatelessWidget {
               context.push('/artist/${Uri.encodeComponent(post.actor)}'),
           child: Text(
             post.actor,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.textHi,
+              color: context.colors.textHi,
             ),
           ),
         ),
         const SizedBox(width: 8),
         if (post.action == FeedAction.reposted)
-          const Padding(
-            padding: EdgeInsets.only(right: 5),
-            child: Icon(Icons.repeat, size: 13, color: AppColors.textLow),
+          Padding(
+            padding: const EdgeInsets.only(right: 5),
+            child: Icon(Icons.repeat, size: 13, color: context.colors.textLow),
           ),
         Text(
           '${post.actionLabel} · ${post.timeAgo}',
-          style: AppTheme.mono(size: 11, color: AppColors.textLow),
+          style: AppTheme.mono(size: 11, color: context.colors.textLow),
         ),
       ],
     );
@@ -175,13 +175,13 @@ class _PlayButton extends StatelessWidget {
         child: Container(
           width: 40,
           height: 40,
-          decoration: const BoxDecoration(
-            color: AppColors.acid,
+          decoration: BoxDecoration(
+            color: context.colors.accent,
             shape: BoxShape.circle,
           ),
           child: Icon(
             isPlaying ? Icons.pause : Icons.play_arrow,
-            color: AppColors.bg,
+            color: context.colors.bg,
             size: 24,
           ),
         ),
@@ -199,13 +199,13 @@ class _TagChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.surface2,
+        color: context.colors.surface2,
         borderRadius: AppTheme.borderRadius,
         border: AppTheme.border(),
       ),
       child: Text(
         '#$tag',
-        style: AppTheme.mono(size: 11, color: AppColors.textMid),
+        style: AppTheme.mono(size: 11, color: context.colors.textMid),
       ),
     );
   }
@@ -245,7 +245,7 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
       children: [
         _Action(
           icon: liked ? Icons.favorite : Icons.favorite_border,
-          iconColor: liked ? AppColors.acid : null,
+          iconColor: liked ? context.colors.accent : null,
           value: Fmt.count(t.likes + _likesDelta),
           onTap: _toggleLike,
         ),
@@ -253,11 +253,15 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
         const _Action(icon: Icons.share_outlined),
         const _Action(icon: Icons.more_horiz),
         const Spacer(),
-        Icon(Icons.play_arrow, size: 13, color: AppColors.textLow),
+        Icon(Icons.play_arrow, size: 13, color: context.colors.textLow),
         const SizedBox(width: 3),
         Text(Fmt.count(t.plays), style: AppTheme.mono(size: 11)),
         const SizedBox(width: 14),
-        Icon(Icons.mode_comment_outlined, size: 12, color: AppColors.textLow),
+        Icon(
+          Icons.mode_comment_outlined,
+          size: 12,
+          color: context.colors.textLow,
+        ),
         const SizedBox(width: 4),
         Text(Fmt.count(widget.post.comments), style: AppTheme.mono(size: 11)),
       ],
@@ -283,7 +287,7 @@ class _Action extends StatelessWidget {
           padding: const EdgeInsets.only(right: 18),
           child: Row(
             children: [
-              Icon(icon, size: 15, color: iconColor ?? AppColors.textMid),
+              Icon(icon, size: 15, color: iconColor ?? context.colors.textMid),
               if (value != null) ...[
                 const SizedBox(width: 5),
                 Text(value!, style: AppTheme.mono(size: 11)),

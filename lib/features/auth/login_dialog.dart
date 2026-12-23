@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/oauth_token.dart';
 import '../../core/api/providers.dart';
 import '../../core/api/soundcloud_auth.dart';
@@ -14,7 +14,7 @@ import '../../shared/widgets/pressable.dart';
 
 Future<void> showLoginDialog(BuildContext context) => showDialog(
   context: context,
-  barrierColor: AppColors.bg.withValues(alpha: 0.6),
+  barrierColor: context.colors.bg.withValues(alpha: 0.6),
   builder: (_) => const _LoginDialog(),
 );
 
@@ -111,7 +111,7 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(borderRadius: AppTheme.borderRadius),
       child: Container(
         width: 380,
@@ -124,18 +124,18 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'sign in',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textHi,
+                color: context.colors.textHi,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               'log in with your free SoundCloud account',
-              style: AppTheme.mono(size: 11, color: AppColors.textMid),
+              style: AppTheme.mono(size: 11, color: context.colors.textMid),
             ),
             const SizedBox(height: 20),
             _PrimaryButton(
@@ -149,21 +149,24 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
               const SizedBox(height: 10),
               Text(
                 _hint!,
-                style: AppTheme.mono(size: 10, color: AppColors.acid),
+                style: AppTheme.mono(size: 10, color: context.colors.accent),
               ),
             ],
             const SizedBox(height: 20),
             Row(
               children: [
-                const Expanded(child: Divider(color: AppColors.border)),
+                Expanded(child: Divider(color: context.colors.line)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Text(
                     'or paste oauth_token',
-                    style: AppTheme.mono(size: 10, color: AppColors.textLow),
+                    style: AppTheme.mono(
+                      size: 10,
+                      color: context.colors.textLow,
+                    ),
                   ),
                 ),
-                const Expanded(child: Divider(color: AppColors.border)),
+                Expanded(child: Divider(color: context.colors.line)),
               ],
             ),
             const SizedBox(height: 14),
@@ -175,7 +178,7 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
               Text(
                 'this token expires and a pasted one can’t be renewed — '
                 'sign in with the window above to stay signed in',
-                style: AppTheme.mono(size: 10, color: AppColors.textMid),
+                style: AppTheme.mono(size: 10, color: context.colors.textMid),
               ),
             ],
             const SizedBox(height: 10),
@@ -187,7 +190,10 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
                   onTap: () => openExternalUrl('https://soundcloud.com'),
                   child: Text(
                     'open soundcloud.com ↗',
-                    style: AppTheme.mono(size: 10, color: AppColors.acid),
+                    style: AppTheme.mono(
+                      size: 10,
+                      color: context.colors.accent,
+                    ),
                   ),
                 ),
                 const Spacer(),
@@ -195,7 +201,10 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
                   onTap: () => setState(() => _showHelp = !_showHelp),
                   child: Text(
                     _showHelp ? 'hide help' : 'how to get token?',
-                    style: AppTheme.mono(size: 10, color: AppColors.textMid),
+                    style: AppTheme.mono(
+                      size: 10,
+                      color: context.colors.textMid,
+                    ),
                   ),
                 ),
               ],
@@ -206,7 +215,7 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.bg,
+                  color: context.colors.bg,
                   borderRadius: AppTheme.borderRadius,
                   border: AppTheme.border(),
                 ),
@@ -218,7 +227,7 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
                   '5. paste it above and hit save',
                   style: AppTheme.mono(
                     size: 10,
-                    color: AppColors.textMid,
+                    color: context.colors.textMid,
                     height: 1.7,
                   ),
                 ),
@@ -237,7 +246,10 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
                     ),
                     child: Text(
                       'cancel',
-                      style: AppTheme.mono(size: 12, color: AppColors.textMid),
+                      style: AppTheme.mono(
+                        size: 12,
+                        color: context.colors.textMid,
+                      ),
                     ),
                   ),
                 ),
@@ -264,20 +276,20 @@ class _TokenField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.bg,
+        color: context.colors.bg,
         borderRadius: AppTheme.borderRadius,
         border: AppTheme.border(),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: TextField(
         controller: controller,
-        style: AppTheme.mono(size: 12, color: AppColors.textHi),
-        cursorColor: AppColors.acid,
+        style: AppTheme.mono(size: 12, color: context.colors.textHi),
+        cursorColor: context.colors.accent,
         decoration: InputDecoration(
           isDense: true,
           border: InputBorder.none,
           hintText: '2-… or eyJ…',
-          hintStyle: AppTheme.mono(size: 12, color: AppColors.textLow),
+          hintStyle: AppTheme.mono(size: 12, color: context.colors.textLow),
         ),
       ),
     );
@@ -311,19 +323,19 @@ class _PrimaryButton extends StatelessWidget {
         ),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: enabled ? AppColors.acid : AppColors.surface2,
+          color: enabled ? context.colors.accent : context.colors.surface2,
           borderRadius: AppTheme.borderRadius,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (busy) ...[
-              const SizedBox(
+              SizedBox(
                 width: 12,
                 height: 12,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.bg,
+                  color: context.colors.bg,
                 ),
               ),
               const SizedBox(width: 8),
@@ -332,7 +344,7 @@ class _PrimaryButton extends StatelessWidget {
               label,
               style: AppTheme.mono(
                 size: 12,
-                color: enabled ? AppColors.bg : AppColors.textLow,
+                color: enabled ? context.colors.bg : context.colors.textLow,
                 weight: FontWeight.w600,
               ),
             ),

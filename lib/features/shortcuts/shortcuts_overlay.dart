@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 
 class ShortcutsOverlayOpen extends Notifier<bool> {
   @override
@@ -33,7 +33,10 @@ const kShortcutRows = <(String, String)>[
   ('shift + S', 'shuffle'),
   ('Q', 'show queue'),
   ('H', 'this help'),
-  ('G then L / S / C / P / H', 'go to likes / feed / library / profile / history'),
+  (
+    'G then L / S / C / P / H',
+    'go to likes / feed / library / profile / history',
+  ),
   ('⌘K', 'command palette'),
   ('⌘L', 'go to likes'),
   ('⌘,', 'settings'),
@@ -48,8 +51,7 @@ class ShortcutsOverlay extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    void close() =>
-        ref.read(shortcutsOverlayOpenProvider.notifier).close();
+    void close() => ref.read(shortcutsOverlayOpenProvider.notifier).close();
 
     return Focus(
       autofocus: true,
@@ -72,7 +74,8 @@ class ShortcutsOverlay extends ConsumerWidget {
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                 child: Container(
-                    color: AppColors.bg.withValues(alpha: 0.45)),
+                  color: context.colors.bg.withValues(alpha: 0.45),
+                ),
               ),
             ),
           ),
@@ -88,7 +91,7 @@ class ShortcutsOverlay extends ConsumerWidget {
                   margin: const EdgeInsets.all(24),
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: context.colors.surface,
                     borderRadius: AppTheme.borderRadius,
                     border: AppTheme.border(),
                   ),
@@ -97,10 +100,10 @@ class ShortcutsOverlay extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Keyboard shortcuts',
                           style: TextStyle(
-                            color: AppColors.textHi,
+                            color: context.colors.textHi,
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                           ),
@@ -108,8 +111,7 @@ class ShortcutsOverlay extends ConsumerWidget {
                         const SizedBox(height: 16),
                         for (final (keys, label) in kShortcutRows)
                           Padding(
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 4),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Row(
                               children: [
                                 SizedBox(
@@ -118,15 +120,15 @@ class ShortcutsOverlay extends ConsumerWidget {
                                     keys,
                                     style: AppTheme.mono(
                                       size: 12,
-                                      color: AppColors.textHi,
+                                      color: context.colors.textHi,
                                     ),
                                   ),
                                 ),
                                 Expanded(
                                   child: Text(
                                     label,
-                                    style: const TextStyle(
-                                      color: AppColors.textMid,
+                                    style: TextStyle(
+                                      color: context.colors.textMid,
                                       fontSize: 13,
                                     ),
                                   ),
