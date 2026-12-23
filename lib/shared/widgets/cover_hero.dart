@@ -39,6 +39,8 @@ class CoverHeroState extends State<CoverHero> {
   /// is opened from the keyboard.
   void depart() {
     final tag = widget.tag;
+    // A list may have given this state another track since the last time.
+    if (_departed[_tag] == this) _departed.remove(_tag);
     _departed[tag]?._stay();
     if (WaveInput.keyboard) return;
     _departed[tag] = this;

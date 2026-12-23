@@ -32,7 +32,7 @@ Future<void> openExternalUrl(String url) async {
 Future<void> copyToClipboard(
   BuildContext context,
   String text, {
-  String message = 'link copied to clipboard',
+  String message = 'Link copied',
   WidgetRef? ref,
 }) async {
   await Clipboard.setData(ClipboardData(text: text));
