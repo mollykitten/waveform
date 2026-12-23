@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -136,60 +137,29 @@ class _TrackNames extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
-    final colors = context.colors;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _NameLink(
-          text: track.title,
-          style: type.section,
-          hovered: colors.textMid,
-          onTap: () => context.push('/track/${track.id}'),
-          onSecondaryTap: onMenu,
-        ),
-        _NameLink(
-          text: track.artist,
-          style: type.body.copyWith(color: colors.textMid),
-          hovered: colors.textHi,
-          onTap: track.artistHandle.isEmpty
-              ? null
-              : () => context.push('/artist/${track.artistHandle}'),
-          onSecondaryTap: onMenu,
-        ),
-      ],
+    return Listener(
+      onPointerDown: (event) {
+        if (event.buttons & kSecondaryButton != 0) onMenu(event.position);
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          WaveLink(
+            text: track.title,
+            style: type.section,
+            onTap: () => context.push('/track/${track.id}'),
+          ),
+          WaveLink(
+            text: track.artist,
+            style: type.body.copyWith(color: context.colors.textMid),
+            onTap: track.artistHandle.isEmpty
+                ? null
+                : () => context.push('/artist/${track.artistHandle}'),
+          ),
+        ],
+      ),
     );
   }
-}
-
-class _NameLink extends StatelessWidget {
-  const _NameLink({
-    required this.text,
-    required this.style,
-    required this.hovered,
-    required this.onTap,
-    required this.onSecondaryTap,
-  });
-
-  final String text;
-  final TextStyle style;
-
-  /// Colour under the pointer.
-  final Color hovered;
-  final VoidCallback? onTap;
-  final ValueChanged<Offset> onSecondaryTap;
-
-  @override
-  Widget build(BuildContext context) => WavePressable(
-    label: text,
-    onTap: onTap,
-    onSecondaryTap: onSecondaryTap,
-    builder: (context, states) => Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: states.hovered ? style.copyWith(color: hovered) : style,
-    ),
-  );
 }
 
 /// Why a track is here, in the words of the interface.
