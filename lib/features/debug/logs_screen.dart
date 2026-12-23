@@ -17,39 +17,47 @@ class LogsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final talker = ref.watch(talkerProvider);
     void back() => context.canPop() ? context.pop() : context.go('/');
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): back},
       child: Focus(
         autofocus: true,
         skipTraversal: true,
-        child: TalkerScreen(
-          talker: ref.watch(talkerProvider),
-          appBarTitle: 'Logs',
-          appBarLeading: Center(
-            child: WaveIconButton(
-              icon: WaveIcons.back,
-              label: 'Back',
-              onTap: back,
+        // Talker measures its header once and leaves no room for the row of
+        // filters that comes with the first record, so it starts afresh then.
+        child: TalkerBuilder(
+          talker: talker,
+          builder: (context, history) => TalkerScreen(
+            key: ValueKey(history.isEmpty),
+            talker: talker,
+            appBarTitle: 'Logs',
+            appBarLeading: Center(
+              child: WaveIconButton(
+                icon: WaveIcons.back,
+                label: 'Back',
+                onTap: back,
+              ),
             ),
-          ),
-          theme: TalkerScreenTheme(
-            backgroundColor: colors.bg,
-            cardColor: colors.surface,
-            textColor: colors.textHi,
-            // Only failures keep Talker's red; its neon is unreadable on white.
-            logColors: {
-              TalkerKey.warning: colors.textHi,
-              for (final key in const [
-                TalkerKey.info,
-                TalkerKey.debug,
-                TalkerKey.verbose,
-                TalkerKey.httpRequest,
-                TalkerKey.httpResponse,
-                TalkerKey.route,
-              ])
-                key: colors.textMid,
-            },
+            theme: TalkerScreenTheme(
+              backgroundColor: colors.bg,
+              cardColor: colors.surface,
+              textColor: colors.textHi,
+              // Only failures keep Talker's red; its neon is unreadable on
+              // white.
+              logColors: {
+                TalkerKey.warning: colors.textHi,
+                for (final key in const [
+                  TalkerKey.info,
+                  TalkerKey.debug,
+                  TalkerKey.verbose,
+                  TalkerKey.httpRequest,
+                  TalkerKey.httpResponse,
+                  TalkerKey.route,
+                ])
+                  key: colors.textMid,
+              },
+            ),
           ),
         ),
       ),
