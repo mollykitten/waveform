@@ -145,33 +145,34 @@ class _Top extends StatelessWidget {
     );
     final link = 64 * scale;
     final height = link * 3 + _linkGap * 2;
-    final loading = library.isLoading && !library.hasValue;
     final data = library.asData?.value;
+    final loading = library.isLoading && data == null;
     final links = data == null ? const <Collection>[] : homeRecents(data).links;
-    if (links.isEmpty && !loading) return WaveTile(height: height);
+    // The tile keeps its place in the row, and with it what it is doing.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: WaveShape.tileGap,
       children: [
         Expanded(child: WaveTile(height: height)),
-        Expanded(
-          child: WaveSwap(
-            id: loading,
-            child: _Links(
-              height: link,
-              gap: _linkGap,
-              children: loading
-                  ? List.filled(
-                      6,
-                      WaveSkeleton(
-                        height: link,
-                        radius: WaveShape.radiusControl,
-                      ),
-                    )
-                  : _links(links, data!.history, link),
+        if (links.isNotEmpty || loading)
+          Expanded(
+            child: WaveSwap(
+              id: loading,
+              child: _Links(
+                height: link,
+                gap: _linkGap,
+                children: loading
+                    ? List.filled(
+                        6,
+                        WaveSkeleton(
+                          height: link,
+                          radius: WaveShape.radiusControl,
+                        ),
+                      )
+                    : _links(links, data!.history, link),
+              ),
             ),
           ),
-        ),
       ],
     );
   }

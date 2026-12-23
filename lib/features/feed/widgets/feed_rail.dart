@@ -16,6 +16,11 @@ import '../feed_people.dart';
 void _openArtist(BuildContext context, String handle) =>
     context.push('/artist/${Uri.encodeComponent(handle)}');
 
+/// Nothing to show yet: a first load, or one for another account. A refresh
+/// leaves the old posts on screen.
+bool _waiting(AsyncValue<List<FeedPost>> posts) =>
+    posts.isLoading && (posts.isReloading || !posts.hasValue || posts.hasError);
+
 /// Who posts most in the loaded feed, for the right column.
 class PostingMost extends ConsumerWidget {
   const PostingMost({super.key});
@@ -23,7 +28,7 @@ class PostingMost extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final posts = ref.watch(feedProvider);
-    if (posts.isLoading && !posts.hasValue) {
+    if (_waiting(posts)) {
       return RailSection(
         title: 'Posting most',
         children: [
@@ -35,7 +40,7 @@ class PostingMost extends ConsumerWidget {
     return RailSection(
       title: 'Posting most',
       children: [
-        for (final poster in postingMost(posts.value ?? const []))
+        for (final poster in postingMost(posts.asData?.value ?? const []))
           HoverRow(
             key: ValueKey(poster.name),
             height: 52,
@@ -77,7 +82,7 @@ class FriendsAndArtists extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final posts = ref.watch(feedProvider);
-    if (posts.isLoading && !posts.hasValue) {
+    if (_waiting(posts)) {
       return RailSection(
         title: _title,
         children: [
@@ -86,7 +91,7 @@ class FriendsAndArtists extends ConsumerWidget {
         ],
       );
     }
-    if (posts.hasError && !posts.hasValue) {
+    if (posts.hasError) {
       return RailSection(
         title: _title,
         children: [
@@ -105,7 +110,7 @@ class FriendsAndArtists extends ConsumerWidget {
       actionLabel: linksToFeed ? 'Feed' : null,
       onAction: linksToFeed ? () => context.go('/feed') : null,
       children: [
-        for (final post in latestActivity(posts.value ?? const []))
+        for (final post in latestActivity(posts.asData?.value ?? const []))
           _Activity(post: post),
       ],
     );

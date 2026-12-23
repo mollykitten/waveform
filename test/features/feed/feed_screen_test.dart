@@ -123,6 +123,34 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets('a like from the menu and from another post count alike', (
+    tester,
+  ) async {
+    final track = song('Kite', 'Jun Arai', id: 'k', likes: 10);
+    await pumpHome(
+      tester,
+      const FeedScreen(),
+      api: HomeApi(
+        entries: [
+          entry(track),
+          entry(track, by: 'Marta Quill'),
+        ],
+      ),
+    );
+
+    await tester.tap(_inPost(0, iconButton('More')));
+    await settle(tester);
+    await tester.tap(find.text('Like'));
+    await settle(tester);
+    expect(find.text('11'), findsNWidgets(2));
+
+    await tester.tap(_inPost(1, find.byIcon(WaveIcons.heartFill)));
+    await settle(tester);
+    expect(find.text('10'), findsNWidgets(2));
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+  });
+
   testWidgets('More opens the menu of the track', (tester) async {
     await pumpHome(tester, const FeedScreen());
 
@@ -188,8 +216,13 @@ void main() {
     );
     expect(find.text('Posting most'), findsNothing);
 
+    stage.api.gate = Completer<void>();
     await tester.tap(find.text('Refresh'));
     await settle(tester);
+    expect(find.byType(WaveSkeleton), findsWidgets);
+    stage.api.gate!.complete();
+    await settle(tester);
+    expect(find.text('Refresh'), findsOneWidget);
 
     expect(stage.api.asked.where((what) => what == 'feed'), hasLength(2));
   });
