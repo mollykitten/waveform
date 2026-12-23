@@ -433,7 +433,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "iscc failed" }
           Get-Item "$name.exe" | Select-Object Name, Length
 
-      - name: Verify no widevine profile inside the installer
+      - name: Verify the installed app (no widevine profile, streams play)
         # install it for real (per-user, silent) into a scratch dir and scan
         # what landed on disk; the compressed payload can't be grepped
         shell: bash
@@ -446,6 +446,8 @@ jobs:
             "//DIR=$(cygpath -w "$SCRATCH")" //LOG="$(cygpath -w "$RUNNER_TEMP/setup.log")"
           test -f "$SCRATCH/waveform_app.exe"
           tool/check_no_wvd.sh "$SCRATCH"
+          command -v ffmpeg || choco install ffmpeg --no-progress -y
+          python tool/check_libmpv_hls.py "$SCRATCH/libmpv-2.dll"
           "$SCRATCH"/unins000.exe //VERYSILENT //SUPPRESSMSGBOXES || true
 
       - name: Upload Windows artifact
