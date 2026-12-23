@@ -22,13 +22,28 @@ import 'widgets/track_header.dart';
 import 'widgets/track_rail.dart';
 
 /// A track: its waveform, comments and what is around it.
-class TrackScreen extends ConsumerWidget {
+class TrackScreen extends ConsumerStatefulWidget {
   const TrackScreen({super.key, required this.trackId});
 
   final String trackId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TrackScreen> createState() => _TrackScreenState();
+}
+
+class _TrackScreenState extends ConsumerState<TrackScreen> {
+  /// Asked to try again, and no answer yet.
+  bool _trying = false;
+
+  @override
+  void didUpdateWidget(TrackScreen old) {
+    super.didUpdateWidget(old);
+    if (old.trackId != widget.trackId) _trying = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trackId = widget.trackId;
     // The page of the playing track goes along with the player. A page the
     // user opened while something else plays stays where it is.
     ref.listen(playerControllerProvider.select((s) => s.track), (prev, next) {
@@ -36,14 +51,25 @@ class TrackScreen extends ConsumerWidget {
         context.go('/track/${next.id}');
       }
     });
-    final detail = ref.watch(trackDetailProvider(trackId));
-    if (detail.hasError && !detail.hasValue && !detail.isLoading) {
+    final provider = trackDetailProvider(trackId);
+    ref.listen(provider, (prev, next) {
+      if (!_trying) return;
+      if (next.hasValue || !identical(next.error, prev?.error)) {
+        setState(() => _trying = false);
+      }
+    });
+    final detail = ref.watch(provider);
+    // Riverpod goes on trying by itself for half a minute, "loading" all along.
+    if (detail.hasError && !detail.hasValue && !_trying) {
       return PageFrame(
         child: EmptyState(
           icon: WaveIcons.offline,
           title: "Couldn't load this track",
           actionLabel: 'Try again',
-          onAction: () => ref.invalidate(trackDetailProvider(trackId)),
+          onAction: () {
+            setState(() => _trying = true);
+            ref.invalidate(provider);
+          },
         ),
       );
     }
@@ -56,13 +82,13 @@ class TrackScreen extends ConsumerWidget {
         key: ValueKey(trackId),
         trackId: trackId,
         detail: value,
-        track: value?.track ?? _known(ref),
+        track: value?.track ?? _known(trackId),
       ),
     );
   }
 
   /// What the player already knows, to show before the page has loaded.
-  Track? _known(WidgetRef ref) => ref
+  Track? _known(String trackId) => ref
       .read(playerControllerProvider.notifier)
       .queueSnapshot
       .where((track) => track.id == trackId)

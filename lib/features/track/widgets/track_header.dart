@@ -39,11 +39,14 @@ class TrackHeader extends StatelessWidget {
   final ValueChanged<Comment> onComment;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (_, box) => _build(box.maxWidth));
+
+  /// By the width of the page, not of the window: the right column takes its
+  /// part. 202 of 656 and 288 of 796, as drawn.
+  Widget _build(double width) {
     final track = this.track;
-    final side = (MediaQuery.sizeOf(context).width * 0.21)
-        .clamp(190.0, 288.0)
-        .toDouble();
+    final side = (202 + (width - 656) * 0.61).clamp(150.0, 288.0);
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 4),
       child: Row(
@@ -64,7 +67,11 @@ class TrackHeader extends StatelessWidget {
                       id: track?.id,
                       child: track == null
                           ? const _TitleSkeleton()
-                          : _Title(track: track, onPlay: onPlay),
+                          : _Title(
+                              track: track,
+                              onPlay: onPlay,
+                              narrow: width < 600,
+                            ),
                     ),
                   ),
                   TrackWaveform(
@@ -95,13 +102,18 @@ class TrackHeader extends StatelessWidget {
 }
 
 class _Title extends ConsumerWidget {
-  const _Title({required this.track, required this.onPlay});
+  const _Title({
+    required this.track,
+    required this.onPlay,
+    required this.narrow,
+  });
 
   final Track track;
   final VoidCallback? onPlay;
+  final bool narrow;
 
   /// Longer titles are set smaller, or they would push the waveform down.
-  static const _long = 40;
+  int get _long => narrow ? 20 : 40;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -40,25 +40,41 @@ class ArtistScreen extends ConsumerStatefulWidget {
 class _ArtistScreenState extends ConsumerState<ArtistScreen> {
   _Tab _tab = _Tab.all;
 
+  /// Asked to try again, and no answer yet.
+  bool _trying = false;
+
   void _open(_Tab tab) => setState(() => _tab = tab);
 
   @override
   void didUpdateWidget(ArtistScreen old) {
     super.didUpdateWidget(old);
-    if (old.handle != widget.handle) _tab = _Tab.all;
+    if (old.handle != widget.handle) {
+      _tab = _Tab.all;
+      _trying = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = artistProfileProvider(widget.handle);
+    ref.listen(provider, (prev, next) {
+      if (!_trying) return;
+      if (next.hasValue || !identical(next.error, prev?.error)) {
+        setState(() => _trying = false);
+      }
+    });
     final profile = ref.watch(provider);
-    if (profile.hasError && !profile.hasValue && !profile.isLoading) {
+    // Riverpod goes on trying by itself for half a minute, "loading" all along.
+    if (profile.hasError && !profile.hasValue && !_trying) {
       return PageFrame(
         child: EmptyState(
           icon: WaveIcons.offline,
           title: "Couldn't load this artist",
           actionLabel: 'Try again',
-          onAction: () => ref.invalidate(provider),
+          onAction: () {
+            setState(() => _trying = true);
+            ref.invalidate(provider);
+          },
         ),
       );
     }
