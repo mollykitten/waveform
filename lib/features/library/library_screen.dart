@@ -8,6 +8,7 @@ import '../../app/theme/wave_shape.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../shared/ui/ui.dart';
 import 'collections_tab.dart';
+import 'history_tab.dart';
 import 'library_tab.dart';
 import 'likes_tab.dart';
 import 'widgets/page_parts.dart';
@@ -98,6 +99,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 ),
                 if (likes)
                   LikesTab(scroll: _scroll)
+                else if (_tab == LibraryTab.history)
+                  HistoryTab(scroll: _scroll)
                 else
                   CollectionsTab(tab: _tab),
               ],

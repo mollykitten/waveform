@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
+import 'package:waveform_app/core/recommendations/listening_providers.dart';
 import 'package:waveform_app/features/home/home_screen.dart';
 import 'package:waveform_app/features/home/widgets/quick_link.dart';
 import 'package:waveform_app/features/home/widgets/wave_tile.dart';
@@ -55,6 +56,52 @@ void main() {
       's10',
       's11',
     ]);
+  });
+
+  testWidgets('what was just played leads the recents', (tester) async {
+    final stage = await pumpHome(
+      tester,
+      const HomeScreen(),
+      player: PlayerState(track: songs[9]),
+    );
+    stage.container
+        .read(livePlaysProvider)
+        .add(
+          sessionId: 'live',
+          identity: '1',
+          trackId: songs[9].id,
+          startedAt: DateTime.utc(2026, 12, 23),
+        );
+    await settle(tester);
+
+    final links = tester.widgetList<QuickLink>(find.byType(QuickLink));
+    expect(links.first.item.id, songs[9].id);
+    expect(links, hasLength(6));
+  });
+
+  testWidgets('plays kept here do not push the library ones out', (
+    tester,
+  ) async {
+    final stage = await pumpHome(
+      tester,
+      const HomeScreen(),
+      api: HomeApi()..failingPlays = true,
+      player: PlayerState(track: songs[9]),
+    );
+    stage.container
+        .read(livePlaysProvider)
+        .add(
+          sessionId: 'live',
+          identity: '1',
+          trackId: songs[9].id,
+          startedAt: DateTime.utc(2026, 12, 23),
+        );
+    await settle(tester);
+
+    final links = tester.widgetList<QuickLink>(find.byType(QuickLink));
+    expect(links.first.item.id, songs[9].id);
+    expect(links, hasLength(6));
+    expect(find.byType(TrackRow), findsWidgets);
   });
 
   testWidgets('a quick link opens the track and its button plays it', (

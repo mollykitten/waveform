@@ -9,9 +9,11 @@ import '../storage/token_store.dart';
 import 'listening_event.dart';
 import 'listening_store_provider.dart';
 import 'listening_tracker.dart';
+import 'live_plays.dart';
 import 'providers.dart';
 
 export 'listening_store_provider.dart' show listeningStoreProvider;
+export 'live_plays.dart';
 
 /// Readiness gate only: the token itself never enters listening state or storage.
 final listeningStoredAccountPresentProvider = FutureProvider<bool>((ref) async {
@@ -55,15 +57,40 @@ final listeningPartitionProvider = FutureProvider<String?>((ref) async {
   return identity;
 }, retry: (_, _) => null);
 
+final livePlaysProvider = Provider<LivePlays>((ref) {
+  final plays = LivePlays();
+  ref.onDispose(plays.dispose);
+  return plays;
+});
+
+/// The tracker's monotonic clock; null is the real one.
+final listeningClockProvider = Provider<int Function()?>((ref) => null);
+
 /// The player can record immediately without starting identity or network work.
 final listeningTrackerProvider = Provider<ListeningTracker>((ref) {
   final store = ref.read(listeningStoreProvider);
+  final live = ref.read(livePlaysProvider);
+  var disposed = false;
   final tracker = ListeningTracker(
+    monotonicMs: ref.read(listeningClockProvider),
+    onListened: (sessionId, identity, trackId, startedAt) => live.add(
+      sessionId: sessionId,
+      identity: identity,
+      trackId: trackId,
+      startedAt: startedAt,
+    ),
     onEvent: (event) {
+      // The history must not keep what turned out not to play.
+      if (!disposed && event.cause == ListeningTransitionCause.unplayable) {
+        live.remove(event.sessionId);
+      }
       unawaited(store.append(event));
     },
   );
-  ref.onDispose(() => tracker.finish(ListeningTransitionCause.disposal));
+  ref.onDispose(() {
+    disposed = true;
+    tracker.finish(ListeningTransitionCause.disposal);
+  });
   return tracker;
 });
 

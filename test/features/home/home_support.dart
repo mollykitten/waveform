@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:waveform_app/core/recommendations/listening_event.dart';
+import 'package:waveform_app/core/recommendations/listening_providers.dart';
+import 'package:waveform_app/core/recommendations/listening_store.dart';
 import 'package:waveform_app/app/theme/app_theme.dart';
 import 'package:waveform_app/core/api/liked_tracks.dart';
 import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
@@ -133,6 +136,7 @@ class HomeApi extends MockSoundcloudApi {
   });
 
   bool failing;
+  bool failingPlays = false;
   final bool empty;
   Completer<void>? gate;
   LikeOutcome outcome;
@@ -195,8 +199,24 @@ class HomeApi extends MockSoundcloudApi {
                 handle: 'handle-$name',
               ),
           ],
-    history: empty ? <Track>[] : [songs[0], songs[1], songs[0], ...songs],
+    history: _played,
   ));
+
+  List<Track> get _played =>
+      empty ? <Track>[] : [songs[0], songs[1], songs[0], ...songs];
+
+  @override
+  Future<List<TimedPlay>> recentPlaysPage({
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    await gate?.future;
+    if (failing || failingPlays) throw StateError('offline');
+    return [
+      for (final track in _played.skip(offset).take(limit))
+        (track: track, playedAt: null),
+    ];
+  }
 
   @override
   Future<List<FeedPost>> feed() =>
@@ -213,6 +233,11 @@ class HomeApi extends MockSoundcloudApi {
     asked.add('repost $trackId $repost');
     return outcome;
   }
+}
+
+class _NoStore extends ListeningStore {
+  @override
+  Future<List<ListeningEvent>> read(String identity) async => const [];
 }
 
 class _NoReposts extends RepostedTracksController {
@@ -286,6 +311,8 @@ Future<HomeStage> pumpHome(
       }),
       playerControllerProvider.overrideWith(() => spy),
       likedTracksProvider.overrideWith(StubLikedTracks.new),
+      listeningStoreProvider.overrideWithValue(_NoStore()),
+      listeningPartitionProvider.overrideWith((ref) async => '1'),
       repostedTracksProvider.overrideWith(_NoReposts.new),
       if (wave != null) waveControllerProvider.overrideWith(() => wave),
     ],

@@ -8,12 +8,22 @@ import 'models.dart' show WaveSource;
 class ListeningTracker {
   ListeningTracker({
     required this.onEvent,
+    this.onListened,
     int Function()? monotonicMs,
     DateTime Function()? timestamp,
   }) : _now = monotonicMs ?? _stopwatchClock(),
        _timestamp = timestamp ?? DateTime.now;
 
   final void Function(ListeningEvent event) onEvent;
+
+  /// Told once per session, while it still runs, when [countsAsPlayed].
+  final void Function(
+    String sessionId,
+    String identity,
+    String trackId,
+    DateTime startedAt,
+  )?
+  onListened;
   final int Function() _now;
   final DateTime Function() _timestamp;
   String? _identity;
@@ -83,10 +93,19 @@ class ListeningTracker {
         advance > 0 &&
         advance <= elapsed + 250) {
       session.heardMs += math.min(advance, elapsed);
+      _tell(session);
     }
     session.positionMs = math.max(0, positionMs);
     session.sampledAt = now;
     session.playing = playing;
+  }
+
+  void _tell(_Session session) {
+    final identity = session.identity;
+    if (session.told || identity == null) return;
+    if (!countsAsPlayed(session.heardMs, session.durationMs)) return;
+    session.told = true;
+    onListened?.call(session.id, identity, session.trackId, session.startedAt);
   }
 
   /// Reset the observation baseline before asking the engine to seek.
@@ -148,4 +167,5 @@ class _Session {
   int heardMs = 0;
   int seekCount = 0;
   bool playing = false;
+  bool told = false;
 }

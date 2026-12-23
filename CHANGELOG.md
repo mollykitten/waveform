@@ -15,11 +15,19 @@ All notable changes to Waveform are documented here. Format follows
   where it was not open yet, the first like takes a few seconds longer to reach
   soundcloud. not yet verified against a live account.
 
+### fixed
+- history shows what you actually listened to: plays in waveform join the ones
+  from soundcloud's own apps, newest first, and appear without a restart. a
+  track counts after 10 seconds (half of a shorter one). the list loads older
+  plays as you scroll instead of stopping at twelve, and the home page recents
+  follow it. plays in waveform are kept on this computer and are not added to
+  your soundcloud history; to show them, the app asks soundcloud for the
+  tracks by id.
+
 ## [0.6.0] — 2026-12-23
 
 a new design with a light theme, media keys and now-playing on windows and
 linux, a listening heatmap and accounts that stay signed in.
-
 
 ### added
 - **new design.** the side column holds navigation and the player and takes its

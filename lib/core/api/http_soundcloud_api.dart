@@ -398,25 +398,33 @@ class HttpSoundcloudApi implements SoundcloudApi {
     int offset = 0,
   }) async {
     return _tryAuthed(
-      () async {
-        final data = await _get('/me/play-history/tracks', {
-          'limit': limit,
-          'offset': offset,
-        }, true);
-        return _page(
-          data,
-          (j) => (
-            track: TrackDto.fromJson(asMap(j['track'] ?? j)),
-            playedAt: asEpochMs(j['played_at']),
-          ),
-        ).mapList((p) => (track: p.track.toDomain(), playedAt: p.playedAt));
-      },
+      () => recentPlaysPage(limit: limit, offset: offset),
       () async {
         // Empty would read as "nothing was ever played".
         if (_expired) throw const SessionExpiredException();
         return const <TimedPlay>[];
       },
     );
+  }
+
+  @override
+  Future<List<TimedPlay>> recentPlaysPage({
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    if (_expired) throw const SessionExpiredException();
+    if (!_authed) return const <TimedPlay>[];
+    final data = await _get('/me/play-history/tracks', {
+      'limit': limit,
+      'offset': offset,
+    }, true);
+    return _page(
+      data,
+      (j) => (
+        track: TrackDto.fromJson(asMap(j['track'] ?? j)),
+        playedAt: asEpochMs(j['played_at']),
+      ),
+    ).mapList((p) => (track: p.track.toDomain(), playedAt: p.playedAt));
   }
 
   @override
@@ -752,7 +760,16 @@ class HttpSoundcloudApi implements SoundcloudApi {
   }
 
   @override
-  Future<List<Track>> tracksByIds(List<String> ids) async {
+  Future<List<Track>> tracksByIds(List<String> ids) =>
+      _tracksByIds(ids, partial: true);
+
+  @override
+  Future<List<Track>> allTracksByIds(List<String> ids) => _tracksByIds(ids);
+
+  Future<List<Track>> _tracksByIds(
+    List<String> ids, {
+    bool partial = false,
+  }) async {
     const batch = 50;
     final tracks = <Track>[];
     for (var i = 0; i < ids.length; i += batch) {
@@ -768,6 +785,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
           }
         }
       } catch (e, st) {
+        if (!partial) rethrow;
         _log.warning('hydrate batch ($i+) failed', e, st);
       }
     }

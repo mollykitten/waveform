@@ -18,6 +18,7 @@ import '../../shared/widgets/collection_card.dart';
 import '../../shared/widgets/logged_out_view.dart';
 import '../../shared/widgets/track_context_menu.dart';
 import '../feed/widgets/feed_rail.dart';
+import '../library/history_providers.dart';
 import '../omnibox/omnibox_providers.dart';
 import '../player/player_controller.dart';
 import 'home_recents.dart';
@@ -58,7 +59,19 @@ class _Home extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final library = ref.watch(libraryProvider);
     final home = ref.watch(homeProvider);
-    void retryLibrary() => ref.invalidate(libraryProvider);
+    final (fresh, failed) = ref.watch(
+      historyProvider.select((h) => (h.tracks, h.error != null)),
+    );
+    // With SoundCloud's part missing, what the library read still counts.
+    final history = failed
+        ? distinctTracks([...fresh, ...?library.asData?.value.history])
+        : fresh;
+    LibraryData recent(LibraryData data) => withHistory(data, history);
+    void retryLibrary() {
+      ref.invalidate(libraryProvider);
+      ref.read(historyProvider.notifier).refresh();
+    }
+
     void retryHome() => ref.invalidate(homeProvider);
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -68,7 +81,7 @@ class _Home extends ConsumerWidget {
         40 - WaveShape.sectionGap,
       ),
       children: [
-        _Top(library: library),
+        _Top(library: library, history: history),
         _gap,
         LoadedSection(
           value: home,
@@ -87,9 +100,12 @@ class _Home extends ConsumerWidget {
               _Padded(CoversSkeleton(minWidth: 112, round: true)),
             ],
           ),
-          data: (data) => _FromLibrary(data: data),
+          data: (data) => _FromLibrary(data: recent(data)),
         ),
-        if (_nothing(library.asData?.value, home.asData?.value))
+        if (_nothing(
+          library.asData == null ? null : recent(library.asData!.value),
+          home.asData?.value,
+        ))
           EmptyState(
             icon: WaveIcons.music,
             title: 'What you play and who you follow show up here',
@@ -131,11 +147,12 @@ class _Padded extends StatelessWidget {
 
 /// My wave and up to six recent tracks beside it.
 class _Top extends StatelessWidget {
-  const _Top({required this.library});
+  const _Top({required this.library, required this.history});
 
   static const double _linkGap = 10;
 
   final AsyncValue<LibraryData> library;
+  final List<Track> history;
 
   @override
   Widget build(BuildContext context) {
@@ -145,8 +162,9 @@ class _Top extends StatelessWidget {
     );
     final link = 64 * scale;
     final height = link * 3 + _linkGap * 2;
-    final data = library.asData?.value;
-    final loading = library.isLoading && data == null;
+    final value = library.asData?.value;
+    final data = value == null ? null : withHistory(value, history);
+    final loading = library.isLoading && value == null;
     final links = data == null ? const <Collection>[] : homeRecents(data).links;
     // The tile keeps its place in the row, and with it what it is doing.
     return Row(
