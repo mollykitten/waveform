@@ -47,12 +47,11 @@ class _MoreByAuthor extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref
-        .watch(artistProfileProvider(track.artistHandle))
+    final known = ref
+        .watch(artistTracksProvider(track.artistHandle))
         .asData
         ?.value;
-    if (profile == null) return const SizedBox.shrink();
-    final known = profile.popular.isEmpty ? profile.tracks : profile.popular;
+    if (known == null) return const SizedBox.shrink();
     final tracks = [
       for (final other in known)
         if (other.id != track.id) other,

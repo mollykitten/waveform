@@ -16,12 +16,17 @@ class LikedTracksController extends Notifier<Set<String>> {
   /// сменился до завершения пагинации).
   int _loadToken = 0;
 
+  /// Grows with every change of account: a late answer to a like of the last
+  /// one must not touch the likes of this one.
+  int _epoch = 0;
+
   /// Правки (id → liked), сделанные во время тихого [reload]: накладываются
   /// на результат, иначе оптимистичный лайк потерялся бы при финальной записи.
   Map<String, bool>? _overlay;
 
   @override
   Set<String> build() {
+    _epoch++;
     ref.watch(
       authControllerProvider.select((a) => a.accountKey),
     ); // перезагрузка при login/logout
@@ -106,11 +111,13 @@ class LikedTracksController extends Notifier<Set<String>> {
   /// похода в сеть.
   Future<LikeOutcome> toggle(String trackId, {Track? track}) async {
     final like = !state.contains(trackId);
+    final epoch = _epoch;
     _overlay?[trackId] = like;
     state = like ? {...state, trackId} : ({...state}..remove(trackId));
     final outcome = await ref
         .read(soundcloudApiProvider)
         .setLiked(trackId, like);
+    if (!ref.mounted || epoch != _epoch) return outcome;
     if (outcome != LikeOutcome.ok) {
       _overlay?[trackId] = !like;
       state = like ? ({...state}..remove(trackId)) : {...state, trackId};

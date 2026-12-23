@@ -42,7 +42,7 @@ class PostingMost extends ConsumerWidget {
       children: [
         for (final poster in postingMost(posts.asData?.value ?? const []))
           HoverRow(
-            key: ValueKey(poster.name),
+            key: ValueKey(poster.handle),
             height: 52,
             semanticLabel: '${poster.name}, ${_posts(poster.posts)}',
             onTap: () => _openArtist(context, poster.handle),
@@ -143,7 +143,7 @@ class _Activity extends ConsumerWidget {
         spacing: 11,
         children: [
           WavePressable(
-            onTap: () => _openArtist(context, actorHandle(post)),
+            onTap: () => _openArtist(context, post.actorHandle),
             label: 'Open ${post.actor}',
             radius: 15,
             builder: (_, _) => WaveAvatar(name: post.actor, size: 30),

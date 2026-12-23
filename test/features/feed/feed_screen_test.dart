@@ -62,8 +62,8 @@ void main() {
   });
 
   final ways = <(String, Finder Function(), String)>[
-    ('the name', () => find.text('Jun Arai'), '/artist/Jun Arai'),
-    ('the picture', () => find.byType(WaveAvatar), '/artist/Jun Arai'),
+    ('the name', () => find.text('Jun Arai'), '/artist/handle-jun-arai'),
+    ('the picture', () => find.byType(WaveAvatar), '/artist/handle-jun-arai'),
     (
       'the artist',
       () => find.text('Palmares Kid'),

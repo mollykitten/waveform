@@ -8,7 +8,8 @@ import 'package:waveform_app/core/api/soundcloud_auth.dart';
 
 /// Canned api-v2 answers. A route is matched by `path?query` (without
 /// client_id) first, then by path alone. An `int` body is an error status, a
-/// missing route answers 404.
+/// missing route answers 404. A function is asked at every request and may
+/// throw, as when there is no connection.
 class FakeHttp implements HttpClientAdapter {
   FakeHttp(this.routes);
 
@@ -30,7 +31,8 @@ class FakeHttp implements HttpClientAdapter {
         if (e.key != 'client_id') '${e.key}=${e.value}',
     ].join('&');
     final full = '${uri.path}?$query';
-    final body = routes.containsKey(full) ? routes[full] : routes[uri.path];
+    final route = routes.containsKey(full) ? routes[full] : routes[uri.path];
+    final body = route is Object? Function() ? route() : route;
     final missing = !routes.containsKey(full) && !routes.containsKey(uri.path);
     final status = missing ? 404 : (body is int ? body : 200);
     return ResponseBody.fromString(

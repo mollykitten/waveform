@@ -435,12 +435,10 @@ void main() {
       subtitle: 'by someone',
       kind: CollectionKind.playlist,
     );
-    final h = await openPage(
-      tester,
-      _api(detailOf(_t('1'), inPlaylists: const [list])),
-      '/track/1',
-    );
+    final api = _api(detailOf(_t('1'), inPlaylists: const [list]));
+    final h = await openPage(tester, api, '/track/1');
     expect(find.text('More by Sonya Wert'), findsOneWidget);
+    expect(api.profiles, 0);
     // The track of the page is not among them.
     expect(_in(TrackRail, find.text('Track 1')), findsNothing);
     await tester.tap(find.text('Track p1'));

@@ -18,7 +18,6 @@ import '../../../shared/widgets/live_waveform.dart';
 import '../../../shared/widgets/track_context_menu.dart';
 import '../../player/player_controller.dart';
 import '../feed_counts.dart';
-import '../feed_people.dart';
 
 /// A post of the feed: who brought it, the track with its waveform and what
 /// can be done with it.
@@ -109,7 +108,7 @@ class _ActorLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final small = context.type.small;
-    void open() => _openArtist(context, actorHandle(post));
+    void open() => _openArtist(context, post.actorHandle);
     return Row(
       children: [
         ExcludeSemantics(

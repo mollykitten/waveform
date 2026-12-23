@@ -7,13 +7,11 @@ typedef Poster = ({String name, String handle, int posts});
 /// was active last, as the feed is newest first.
 List<Poster> postingMost(List<FeedPost> posts, {int limit = 5}) {
   final counts = <String, int>{};
-  final handles = <String, String>{};
+  final names = <String, String>{};
   for (final post in posts) {
     if (post.actor.isEmpty) continue;
-    counts.update(post.actor, (count) => count + 1, ifAbsent: () => 1);
-    final handle = actorHandle(post);
-    // A repost only knows the name, a post of their own the real handle.
-    if (handle != post.actor) handles[post.actor] = handle;
+    counts.update(post.actorHandle, (count) => count + 1, ifAbsent: () => 1);
+    names.putIfAbsent(post.actorHandle, () => post.actor);
   }
   final order = counts.keys.toList();
   final ranked = [...order]
@@ -24,8 +22,8 @@ List<Poster> postingMost(List<FeedPost> posts, {int limit = 5}) {
           : order.indexOf(a).compareTo(order.indexOf(b));
     });
   return [
-    for (final name in ranked.take(limit))
-      (name: name, handle: handles[name] ?? name, posts: counts[name]!),
+    for (final handle in ranked.take(limit))
+      (name: names[handle]!, handle: handle, posts: counts[handle]!),
   ];
 }
 
@@ -34,13 +32,7 @@ List<FeedPost> latestActivity(List<FeedPost> posts, {int limit = 5}) {
   final seen = <(String, String)>{};
   return [
     for (final post in posts)
-      if (post.actor.isNotEmpty && seen.add((post.actor, post.track.id))) post,
+      if (post.actor.isNotEmpty && seen.add((post.actorHandle, post.track.id)))
+        post,
   ].take(limit).toList();
 }
-
-/// Where the page of the person behind [post] is. The feed gives no handle for
-/// them, so it is known only when they posted a track of their own.
-String actorHandle(FeedPost post) =>
-    post.action == FeedAction.posted && post.actor == post.track.artist
-    ? post.track.artistHandle
-    : post.actor;

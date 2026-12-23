@@ -78,6 +78,14 @@ class MockSoundcloudApi implements SoundcloudApi {
   }
 
   @override
+  Future<Artist> artistByHandle(String handle) async =>
+      (await artistProfile(handle)).artist;
+
+  @override
+  Future<List<Track>> artistTracks(String artistId) async =>
+      (await artistProfile(artistId)).popular;
+
+  @override
   Future<RailData> rail() => _delayed((
     me: null,
     likes: Mock.tracks.take(6).toList(),

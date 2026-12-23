@@ -273,7 +273,7 @@ void main() {
     stage = await pumpHome(tester, const HomeScreen());
     await tester.tap(find.byType(WaveAvatar).at(1));
     await settle(tester);
-    expect(Uri.decodeComponent(stage.place), '/artist/Jun Arai');
+    expect(Uri.decodeComponent(stage.place), '/artist/handle-jun-arai');
   });
 
   testWidgets('shows the shape of the page while it loads', (tester) async {
