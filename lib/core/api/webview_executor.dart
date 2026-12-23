@@ -13,7 +13,8 @@ import 'token_verifier.dart';
 /// — в spec 2026-06-10-account-reliability-webview-writes.
 ///
 /// The webview is created by the first [send] or [exchangeToken] and, when
-/// [idleTimeout] is set, closed after that long without work.
+/// [idleTimeout] is set, closed after that long without work. Without an idle
+/// timeout a short-lived token also gets it at once, see [holdSession].
 class WebviewApiExecutor {
   WebviewApiExecutor({
     required Future<JsRunner> Function() createRunner,
@@ -67,6 +68,30 @@ class WebviewApiExecutor {
   Future<void> _tail = Future<void>.value();
   int _queued = 0;
   Timer? _idle;
+
+  /// Opens the webview right away when [token] is a JWT and this webview is
+  /// never closed (Windows, Linux). Its refresh cookie may have no expiry, and
+  /// then it only lives as long as some webview does: the sign-in window has
+  /// just closed. Does nothing otherwise, and never throws.
+  Future<void> holdSession(String? token) async {
+    if (_idleTimeout != null || !OauthToken.parse(token).isJwt) return;
+    try {
+      await _serialize(() async {
+        if (_disposed) return;
+        try {
+          await _ensureWarm();
+        } on StateError {
+          // The page did not pass the probes. The window stays: it is what
+          // holds the session, and the next operation navigates it again.
+        } catch (_) {
+          await _dropRunner();
+          rethrow;
+        }
+      });
+    } catch (e) {
+      _log.warning('[executor] early open failed: ${e.runtimeType}');
+    }
+  }
 
   /// Выполнить write; вернуть HTTP-статус. Запросы сериализуются.
   Future<int> send({required String method, required String path}) =>

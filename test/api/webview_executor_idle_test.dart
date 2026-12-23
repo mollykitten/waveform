@@ -8,6 +8,7 @@ import 'package:waveform_app/core/api/token_verifier.dart';
 import 'package:waveform_app/core/api/webview_executor.dart';
 
 import '../support/fake_js_runner.dart';
+import '../support/fake_jwt.dart';
 
 const _idle = Duration(minutes: 2);
 const _like = '/users/1/track_likes/9';
@@ -19,7 +20,11 @@ class _Webviews {
   /// Fetch statuses of the webviews yet to be opened, one list each.
   final scripts = <List<int>>[];
 
+  /// How many of the next creations throw.
+  int failures = 0;
+
   Future<_Runner> create() async {
+    if (failures-- > 0) throw Exception('no webview');
     final statuses = scripts.isEmpty
         ? List.filled(20, 200)
         : scripts.removeAt(0);
@@ -317,6 +322,78 @@ void main() {
 
       expect(views.opened.single.closeCount, 1);
       expect(views.opened.single.injected, hasLength(1));
+    });
+  });
+
+  group('holdSession', () {
+    test('without idle closing, a JWT gets the webview at once', () {
+      fakeAsync((async) {
+        final views = _Webviews();
+        final ex = _build(views, idleTimeout: null);
+
+        ex.holdSession(fakeJwt());
+        async.elapse(const Duration(hours: 1));
+        _send(async, ex);
+
+        expect(views.opened, hasLength(1));
+        expect(views.opened.single.launchCount, 1);
+        expect(views.opened.single.closeCount, 0);
+      });
+    });
+
+    test('a legacy token waits for the first operation', () {
+      fakeAsync((async) {
+        final views = _Webviews();
+        final ex = _build(views, idleTimeout: null);
+
+        ex.holdSession('2-123-456-abc');
+        async.elapse(const Duration(minutes: 1));
+        expect(views.opened, isEmpty);
+
+        _send(async, ex);
+        expect(views.opened, hasLength(1));
+      });
+    });
+
+    test('with idle closing, a JWT waits for the first operation', () {
+      fakeAsync((async) {
+        final views = _Webviews();
+        final ex = _build(views);
+
+        ex.holdSession(fakeJwt());
+        async.elapse(const Duration(minutes: 1));
+
+        expect(views.opened, isEmpty);
+      });
+    });
+
+    test('a failed warm-up keeps the window for the next operation', () {
+      fakeAsync((async) {
+        final views = _Webviews()..scripts.add([403, 403, 403, 200, 201]);
+        final ex = _build(views, idleTimeout: null);
+
+        ex.holdSession(fakeJwt());
+        async.elapse(const Duration(seconds: 1));
+        expect(views.opened.single.closeCount, 0);
+
+        expect(_send(async, ex), 201);
+        expect(views.opened, hasLength(1));
+      });
+    });
+
+    test('a webview that could not be created does not break the next', () {
+      fakeAsync((async) {
+        final views = _Webviews()..failures = 1;
+        final ex = _build(views, idleTimeout: null);
+        var done = false;
+
+        ex.holdSession(fakeJwt()).then((_) => done = true);
+        async.elapse(const Duration(seconds: 1));
+
+        expect(done, isTrue);
+        expect(_send(async, ex), 200);
+        expect(views.opened, hasLength(1));
+      });
     });
   });
 }
