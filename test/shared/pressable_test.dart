@@ -3,7 +3,7 @@ import 'dart:ui' show SemanticsAction;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:waveform_app/app/theme/colors.dart';
+import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/shared/widgets/pressable.dart';
 
 const _pressableKey = ValueKey('pressable');
@@ -262,7 +262,7 @@ void main() {
                 )
                 .decoration
             as BoxDecoration;
-    expect(decoration.border!.top.color, AppColors.acid);
+    expect(decoration.border!.top.color, WaveColors.dark.accent);
     expect(decoration.border!.top.width, 0.5);
     update(() => enabled = false);
     await tester.pump();

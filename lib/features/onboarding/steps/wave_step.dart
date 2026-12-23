@@ -189,7 +189,13 @@ class _Point extends StatelessWidget {
       textBaseline: TextBaseline.alphabetic,
       spacing: 16,
       children: [
-        SizedBox(width: 20, child: Text(n, style: AppTheme.mono(size: 11))),
+        SizedBox(
+          width: 20,
+          child: Text(
+            n,
+            style: AppTheme.mono(color: context.colors.textMid, size: 11),
+          ),
+        ),
         Expanded(
           child: Text.rich(
             TextSpan(

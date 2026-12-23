@@ -38,7 +38,7 @@ class CollectionRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.colors.surface,
           borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(),
+          border: AppTheme.border(context.colors.line),
         ),
         child: Row(
           children: [

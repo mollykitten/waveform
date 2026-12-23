@@ -147,9 +147,9 @@ class FormFieldLabel extends StatelessWidget {
 
 /// Consistent decoration for multiline and technical form inputs.
 InputDecoration formInputDecoration(BuildContext context, {String? hint}) {
-  const border = OutlineInputBorder(
+  final border = OutlineInputBorder(
     borderRadius: AppTheme.borderRadius,
-    borderSide: AppTheme.borderSideStatic,
+    borderSide: AppTheme.borderSide(context.colors.line),
   );
   return InputDecoration(
     hintText: hint,

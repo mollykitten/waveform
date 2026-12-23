@@ -125,7 +125,11 @@ class _WelcomeStepState extends State<WelcomeStep>
                   padding: const EdgeInsets.only(top: 20),
                   child: Text(
                     'macOS · windows · linux',
-                    style: AppTheme.mono(size: 11, letterSpacing: .66),
+                    style: AppTheme.mono(
+                      color: context.colors.textMid,
+                      size: 11,
+                      letterSpacing: .66,
+                    ),
                   ),
                 ),
               ),

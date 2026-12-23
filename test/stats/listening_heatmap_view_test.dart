@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:waveform_app/app/theme/colors.dart';
 import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/core/api/listening_heatmap.dart';
 import 'package:waveform_app/features/stats/listening_heatmap_view.dart';
@@ -48,9 +47,9 @@ void main() {
   setUpAll(installVisualTestFonts);
 
   test('heat colour runs from surface2 to acid', () {
-    expect(heatColor(0, 9, WaveColors.dark), AppColors.surface2);
-    expect(heatColor(9, 9, WaveColors.dark), AppColors.acid);
-    expect(heatColor(1, 100, WaveColors.dark), isNot(AppColors.surface2));
+    expect(heatColor(0, 9, WaveColors.dark), WaveColors.dark.surface2);
+    expect(heatColor(9, 9, WaveColors.dark), WaveColors.dark.accent);
+    expect(heatColor(1, 100, WaveColors.dark), isNot(WaveColors.dark.surface2));
   });
 
   testWidgets('paints the grid with day and hour labels', (tester) async {
@@ -58,9 +57,9 @@ void main() {
 
     // Пустые, чуть тёплые (1 из 2) и самая горячая ячейка.
     for (final color in [
-      AppColors.surface2,
+      WaveColors.dark.surface2,
       heatColor(1, 2, WaveColors.dark),
-      AppColors.acid,
+      WaveColors.dark.accent,
     ]) {
       expect(find.byKey(_grid), paints..something(_draws(color)));
     }

@@ -175,7 +175,10 @@ class _MiniPlayer extends StatelessWidget {
           ),
         ),
         const _Controls(),
-        Text('0:42', style: AppTheme.mono(size: 11)),
+        Text(
+          '0:42',
+          style: AppTheme.mono(color: context.colors.textMid, size: 11),
+        ),
         Expanded(
           child: SizedBox(
             height: 36,
@@ -199,7 +202,10 @@ class _MiniPlayer extends StatelessWidget {
             ),
           ),
         ),
-        Text('3:48', style: AppTheme.mono(size: 11)),
+        Text(
+          '3:48',
+          style: AppTheme.mono(color: context.colors.textMid, size: 11),
+        ),
       ],
     ),
   );

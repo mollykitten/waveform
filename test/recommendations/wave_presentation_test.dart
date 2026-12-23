@@ -10,8 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:talker_flutter/talker_flutter.dart';
+import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/app/theme/app_theme.dart';
-import 'package:waveform_app/app/theme/colors.dart';
 import 'package:waveform_app/core/api/liked_tracks.dart';
 import 'package:waveform_app/core/api/reposted_tracks.dart';
 import 'package:waveform_app/core/api/soundcloud_api.dart';
@@ -178,9 +178,12 @@ void main() {
     await show(
       tester,
       size: size,
-      child: const RepaintBoundary(
+      child: RepaintBoundary(
         key: capture,
-        child: ColoredBox(color: AppColors.bg, child: RecommendationsScreen()),
+        child: ColoredBox(
+          color: WaveColors.dark.bg,
+          child: const RecommendationsScreen(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

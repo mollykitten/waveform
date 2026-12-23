@@ -347,7 +347,7 @@ class _KeyCap extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.bg,
         borderRadius: BorderRadius.circular(3),
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Text(
         label,
@@ -813,7 +813,7 @@ class _Section extends StatelessWidget {
           decoration: BoxDecoration(
             color: context.colors.surface,
             borderRadius: AppTheme.borderRadius,
-            border: AppTheme.border(),
+            border: AppTheme.border(context.colors.line),
           ),
           child: child,
         ),

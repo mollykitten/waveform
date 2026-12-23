@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/app/theme/app_theme.dart';
 
 const _fontFiles = {
@@ -91,6 +92,6 @@ Future<void> installVisualTestFonts() async {
         return null;
       });
   AppTheme.dark;
-  AppTheme.mono();
+  AppTheme.mono(color: WaveColors.dark.textMid);
   await GoogleFonts.pendingFonts();
 }

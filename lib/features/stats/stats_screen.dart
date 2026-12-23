@@ -125,7 +125,7 @@ class _Body extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: context.colors.surface,
                     borderRadius: AppTheme.borderRadius,
-                    border: AppTheme.border(),
+                    border: AppTheme.border(context.colors.line),
                   ),
                   child: Text(
                     '${g.genre} · ${g.count}',
@@ -193,7 +193,7 @@ class _Tile extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surface,
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,7 +242,7 @@ class _ArtistRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surface,
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

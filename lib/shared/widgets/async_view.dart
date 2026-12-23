@@ -85,7 +85,7 @@ class _RetryButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: AppTheme.borderRadius,
-            border: AppTheme.border(),
+            border: AppTheme.border(context.colors.line),
           ),
           child: Text(
             'retry',

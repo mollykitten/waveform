@@ -166,8 +166,8 @@ class _Tabs extends StatelessWidget {
     return Container(
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: AppTheme.pagePad),
-      decoration: const BoxDecoration(
-        border: Border(bottom: AppTheme.borderSideStatic),
+      decoration: BoxDecoration(
+        border: Border(bottom: AppTheme.borderSide(context.colors.line)),
       ),
       child: Row(
         children: [
@@ -223,7 +223,7 @@ class _ArtistRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.colors.surface,
           borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(),
+          border: AppTheme.border(context.colors.line),
         ),
         child: Row(
           children: [

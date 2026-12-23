@@ -15,7 +15,7 @@ class GoPlusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surface2,
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
