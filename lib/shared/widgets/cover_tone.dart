@@ -127,11 +127,26 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
   );
   late WaveColors _from;
   late WaveColors _shown;
+  Brightness? _brightness;
+
+  /// The palette flips with the theme's brightness in one step, unlike the
+  /// theme's own colours, so it gets the same transition as a new cover.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.of(context).brightness;
+    final flipped = _brightness != null && _brightness != brightness;
+    _brightness = brightness;
+    if (flipped && widget.seed != null) _moveFromShown();
+  }
 
   @override
   void didUpdateWidget(_Tint old) {
     super.didUpdateWidget(old);
-    if (old.seed == widget.seed) return;
+    if (old.seed != widget.seed) _moveFromShown();
+  }
+
+  void _moveFromShown() {
     final duration = WaveMotion.move(context, WaveMotion.color);
     if (duration == Duration.zero) {
       _controller.value = 1;

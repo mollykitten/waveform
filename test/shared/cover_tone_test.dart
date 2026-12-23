@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
@@ -230,26 +231,54 @@ void main() {
     expect(loads, 3);
   });
 
-  test('cover urls stay out of the provider log', () async {
+  Future<String> providerLog(
+    bool Function(ProviderBase<Object?>)? filter,
+  ) async {
     final talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
     final container = ProviderContainer(
       observers: [
         TalkerRiverpodObserver(
           talker: talker,
-          settings: const TalkerRiverpodLoggerSettings(
-            providerFilter: isLoggedProvider,
-          ),
+          settings: TalkerRiverpodLoggerSettings(providerFilter: filter),
         ),
       ],
-      overrides: [coverSeedProvider.overrideWith((ref, url) async => _red)],
+      overrides: [
+        coverSeedProvider.overrideWith((ref, url) async => _red),
+        coverToneUrlProvider.overrideWith((ref) => _a),
+      ],
     );
     addTearDown(container.dispose);
 
     await container.read(coverSeedProvider(_a).future);
+    container.read(coverToneUrlProvider);
     container.read(_urlProvider);
 
-    final log = talker.history.map((e) => e.generateTextMessage()).join('\n');
+    return talker.history.map((e) => e.generateTextMessage()).join('\n');
+  }
+
+  test('cover urls stay out of the provider log', () async {
+    // Control: unfiltered, the observer does write the url.
+    expect(await providerLog(null), contains('example.test'));
+
+    final log = await providerLog(isLoggedProvider);
     expect(log, isNotEmpty);
     expect(log, isNot(contains('example.test')));
+  });
+
+  testWidgets('a theme change moves the tint instead of jumping', (
+    tester,
+  ) async {
+    final h = _harness((_) async => _red);
+    h.play(_a);
+    await h.pump(tester);
+    await tester.pumpAndSettle();
+
+    await h.pump(tester, theme: WaveColors.light, brightness: Brightness.light);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(h.probe.colors, isNot(_tinted(_red)));
+    expect(h.probe.colors, isNot(_tinted(_red, Brightness.light)));
+    await tester.pumpAndSettle();
+    expect(h.probe.colors, _tinted(_red, Brightness.light));
   });
 }

@@ -21,10 +21,11 @@ import 'core/log/talker.dart';
 import 'core/storage/prefs_store.dart';
 import 'core/update/update_controller.dart';
 import 'features/onboarding/onboarding_gate.dart';
+import 'shared/widgets/cover_tone.dart' show coverToneUrlProvider;
 
-/// Cover seeds are keyed by the full artwork url, which must stay out of /logs.
+/// These carry the full artwork url, which must stay out of /logs.
 bool isLoggedProvider(ProviderBase<Object?> provider) =>
-    provider.from != coverSeedProvider;
+    provider.from != coverSeedProvider && provider != coverToneUrlProvider;
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
