@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -684,17 +683,12 @@ class _OmniboxOverlay extends ConsumerWidget {
     void close() => ref.read(omniboxOpenProvider.notifier).close();
     return Stack(
       children: [
-        // Backdrop blur + dim. GestureDetector ловит клик мимо → close.
+        // The scrim of the kit dialogs. GestureDetector ловит клик мимо → close.
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: close,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                color: context.colors.bg.withValues(alpha: 0.45),
-              ),
-            ),
+            child: const ColoredBox(color: Color(0x73000000)),
           ),
         ),
         // Центральная модалка. Останавливаем тап на ней (через AbsorbPointer

@@ -8,17 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// Files that have not been redone yet. Remove a file once it is clean: the
 /// test fails on an entry that no longer breaks a rule. Do not add to it.
 const _notRedone = <String>{
-  'lib/features/feed/feed_screen.dart',
-  'lib/features/feed/widgets/feed_post_card.dart',
-  'lib/features/home/widgets/track_feed_card.dart',
-  'lib/features/library/library_screen.dart',
-  'lib/features/onboarding/onboarding_kit.dart',
-  'lib/features/onboarding/onboarding_screen.dart',
-  'lib/features/onboarding/steps/ready_step.dart',
-  'lib/features/onboarding/steps/shortcuts_step.dart',
-  'lib/features/onboarding/steps/step_layout.dart',
-  'lib/features/onboarding/steps/wave_step.dart',
-  'lib/features/onboarding/steps/welcome_step.dart',
   'lib/features/playlist/playlist_screen.dart',
   'lib/features/search/search_screen.dart',
   'lib/features/stats/stats_screen.dart',

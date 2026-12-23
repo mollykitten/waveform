@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:waveform_app/app/theme/app_theme.dart';
+import 'package:waveform_app/app/theme/wave_icons.dart';
 import 'package:waveform_app/core/api/liked_tracks.dart';
 import 'package:waveform_app/core/api/me_likes.dart';
 import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
@@ -215,14 +217,15 @@ void main() {
             likedTracksProvider.overrideWith(() => StubLikedTracks({'t1'})),
           ],
           child: MaterialApp(
+            theme: AppTheme.dark,
             home: Scaffold(
               body: ListView(children: [card(_t(1)), card(_t(1)), card(_t(2))]),
             ),
           ),
         ),
       );
-      expect(find.byIcon(Icons.favorite), findsNWidgets(2));
-      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      expect(find.byIcon(WaveIcons.heartFill), findsNWidgets(2));
+      expect(find.byIcon(WaveIcons.heart), findsOneWidget);
     });
 
     testWidgets('tap on the heart likes optimistically', (tester) async {
@@ -234,16 +237,17 @@ void main() {
             likedTracksProvider.overrideWith(StubLikedTracks.new),
           ],
           child: MaterialApp(
+            theme: AppTheme.dark,
             home: Scaffold(body: ListView(children: [card(_t(1))])),
           ),
         ),
       );
-      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      expect(find.byIcon(WaveIcons.heart), findsOneWidget);
       expect(find.text('10'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.favorite_border));
+      await tester.tap(find.byIcon(WaveIcons.heart));
       await tester.pump();
-      expect(find.byIcon(Icons.favorite), findsOneWidget);
+      expect(find.byIcon(WaveIcons.heartFill), findsOneWidget);
       expect(find.text('11'), findsOneWidget);
       await tester.pumpAndSettle();
     });
