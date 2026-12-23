@@ -21,6 +21,44 @@ final webviewAvailableProvider = Provider((_) => WebviewLogin.available);
 /// Opens the sign-in window and waits for its outcome.
 final webviewSignInProvider = Provider((_) => WebviewLogin.signIn);
 
+final _signInWindowProvider = Provider(_SignInWindow.new);
+
+/// The one sign-in window. It outlives the dialog: signing in there counts
+/// even when the dialog is closed, and a new dialog joins the open window
+/// instead of opening another, which would sign in twice.
+class _SignInWindow {
+  _SignInWindow(this._ref);
+
+  final Ref _ref;
+
+  /// Whether the open window ended in a sign-in; null when none is open.
+  Future<bool>? get outcome => _outcome;
+  Future<bool>? _outcome;
+
+  Future<bool> signIn() =>
+      _outcome ??= _run().whenComplete(() => _outcome = null);
+
+  Future<bool> _run() async {
+    final auth = _ref.read(authControllerProvider.notifier);
+    final log = _ref.read(talkerProvider);
+    try {
+      final found = await _ref.read(webviewSignInProvider)(
+        check: _ref.read(tokenVerifierProvider).check,
+        onCounts: (cookies, candidates) => log.info(
+          'login: $cookies cookie(s), $candidates token candidate(s)',
+        ),
+      );
+      if (found == null) return false;
+      unawaited(auth.signIn(found.token, userId: found.userId));
+      return true;
+    } catch (e) {
+      // The type alone: a message could carry a part of the session.
+      log.warning('login: window failed (${e.runtimeType})');
+      rethrow;
+    }
+  }
+}
+
 Future<void> showLoginDialog(BuildContext context) => showWaveDialog<void>(
   context,
   title: 'Sign in',
@@ -45,6 +83,7 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
   void initState() {
     super.initState();
     _token.addListener(() => setState(() {}));
+    unawaited(_closeWithWindow());
   }
 
   @override
@@ -89,11 +128,19 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
     }
   }
 
-  /// The dialog can be closed while the window is open. Signing in there still
-  /// counts, so what that needs is taken before the first wait; everything
-  /// else is for the dialog alone and ends with it.
+  /// A window left open by an earlier dialog may sign in while this one is up.
+  /// Pasting stays possible meanwhile.
+  Future<void> _closeWithWindow() async {
+    try {
+      final signedIn = await ref.read(_signInWindowProvider).outcome;
+      if (mounted && (signedIn ?? false)) _close();
+    } catch (_) {
+      // Logged by the window; the earlier dialog was the one waiting for it.
+    }
+  }
+
   Future<void> _webviewLogin() async {
-    final auth = ref.read(authControllerProvider.notifier);
+    final window = ref.read(_signInWindowProvider);
     setState(() {
       _busy = true;
       _hint = null;
@@ -106,23 +153,18 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
         return;
       }
       // A dead web session would only bounce back with the same old cookie.
-      if (ref.read(authControllerProvider).sessionExpired) {
+      // Not under an open window: that would undo the sign-in going on there.
+      if (window.outcome == null &&
+          ref.read(authControllerProvider).sessionExpired) {
         await ref.read(webviewSessionClearerProvider)();
         if (!mounted) return;
       }
-      final log = ref.read(talkerProvider);
-      final found = await ref.read(webviewSignInProvider)(
-        check: ref.read(tokenVerifierProvider).check,
-        onCounts: (cookies, candidates) => log.info(
-          'login: $cookies cookie(s), $candidates token candidate(s)',
-        ),
-      );
-      if (found != null) {
-        unawaited(auth.signIn(found.token, userId: found.userId));
-        if (mounted) _close();
+      final signedIn = await window.signIn();
+      if (!mounted) return;
+      if (signedIn) {
+        _close();
         return;
       }
-      if (!mounted) return;
       setState(() => _hint = "couldn't read token — paste it below");
     } catch (e) {
       if (!mounted) return;

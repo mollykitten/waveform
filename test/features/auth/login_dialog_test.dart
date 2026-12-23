@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:talker_flutter/talker_flutter.dart';
 import 'package:waveform_app/app/theme/app_theme.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/core/api/token_verifier.dart';
 import 'package:waveform_app/core/api/webview_login.dart';
+import 'package:waveform_app/core/log/talker.dart';
 import 'package:waveform_app/core/storage/token_store.dart';
 import 'package:waveform_app/features/auth/login_dialog.dart';
 import 'package:waveform_app/shared/ui/ui.dart';
@@ -94,6 +96,8 @@ void main() {
     late Completer<bool> available;
     late Completer<SignedIn?> window;
     late int opened;
+    late _MemoryTokens tokens;
+    late Talker log;
 
     // The completers live in the fake time of the test, so not in setUp.
 
@@ -105,10 +109,13 @@ void main() {
       if (!slow) available.complete(true);
       window = Completer();
       opened = 0;
+      tokens = _MemoryTokens();
+      log = Talker(settings: TalkerSettings(useConsoleLogs: false));
       await open(
         tester,
         overrides: [
-          tokenStoreProvider.overrideWithValue(_NoStore()),
+          tokenStoreProvider.overrideWithValue(tokens),
+          talkerProvider.overrideWithValue(log),
           webviewAvailableProvider.overrideWithValue(() => available.future),
           webviewSignInProvider.overrideWithValue(({
             required Future<TokenCheck> Function(String token) check,
@@ -153,7 +160,65 @@ void main() {
       final auth = container.read(authControllerProvider);
       expect(auth.userToken, '2-abc-123-xyz');
       expect(auth.userId, '7');
+      expect(tokens.written, [('2-abc-123-xyz', '7')]);
       expect(button('Open'), findsOneWidget);
+    });
+
+    testWidgets('Esc leaves the window working too', (tester) async {
+      await start(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Sign in'), findsNothing);
+      window.complete(found);
+      await tester.pumpAndSettle();
+      expect(tokens.written, hasLength(1));
+    });
+
+    testWidgets('a second dialog waits for the same window', (tester) async {
+      await start(tester);
+      await cancel(tester);
+      await tester.tap(button('Open'));
+      await tester.pumpAndSettle();
+      await tester.tap(button('Continue with SoundCloud'));
+      await tester.pump();
+      expect(opened, 1);
+      window.complete(found);
+      await tester.pumpAndSettle();
+      expect(tokens.written, hasLength(1));
+      expect(find.text('Sign in'), findsNothing);
+      expect(button('Open'), findsOneWidget);
+    });
+
+    testWidgets('a second dialog can paste, and closes when the window is '
+        'done', (tester) async {
+      await start(tester);
+      await cancel(tester);
+      await tester.tap(button('Open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '2-x');
+      await tester.pump();
+      expect(tester.widget<WaveButton>(button('Save')).onTap, isNotNull);
+      window.complete(found);
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in'), findsNothing);
+      expect(button('Open'), findsOneWidget);
+    });
+
+    testWidgets('a window closed without signing in can be opened again', (
+      tester,
+    ) async {
+      await start(tester);
+      window.complete(null);
+      await tester.pumpAndSettle();
+      expect(find.textContaining("Couldn't read token"), findsOneWidget);
+      window = Completer();
+      await tester.tap(button('Continue with SoundCloud'));
+      await tester.pump();
+      expect(opened, 2);
+      window.complete(found);
+      await tester.pumpAndSettle();
+      expect(tokens.written, hasLength(1));
     });
 
     testWidgets('a dialog on its way out takes no page with it', (
@@ -175,6 +240,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.textContaining('failed'), findsNothing);
+      final last = log.history.last.message;
+      expect(last, contains('StateError'));
+      expect(last, isNot(contains('window lost')));
       expect(container.read(authControllerProvider).userToken, isNull);
     });
 
@@ -210,7 +278,9 @@ void main() {
   });
 }
 
-class _NoStore extends TokenStore {
+class _MemoryTokens extends TokenStore {
+  final written = <(String, String?)>[];
+
   @override
   Future<String?> read() async => null;
 
@@ -218,5 +288,6 @@ class _NoStore extends TokenStore {
   Future<String?> readUserId() async => null;
 
   @override
-  Future<void> write(String token, {String? userId}) async {}
+  Future<void> write(String token, {String? userId}) async =>
+      written.add((token, userId));
 }
