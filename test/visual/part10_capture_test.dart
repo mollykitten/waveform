@@ -123,7 +123,14 @@ void main() {
       void capture(String name, Future<void> Function(WidgetTester) body) =>
           testWidgets(
             '${mode.name} $name $suffix',
-            body,
+            (tester) async {
+              debugDisableShadows = false;
+              try {
+                await body(tester);
+              } finally {
+                debugDisableShadows = true;
+              }
+            },
             skip: !wanted.contains(name) && !wanted.contains('all'),
           );
 
@@ -150,8 +157,8 @@ void main() {
         );
         final container = await show(tester, page, whole: true);
         await shoot(tester, 'palette-empty');
-        container.read(omniboxControllerProvider).text = 'like';
-        container.read(omniboxQueryProvider.notifier).set('like');
+        container.read(omniboxControllerProvider).text = 'e';
+        container.read(omniboxQueryProvider.notifier).set('e');
         await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
