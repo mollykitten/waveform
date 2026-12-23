@@ -6,7 +6,7 @@ import 'appearance_prefs.dart';
 /// Adds the in-app "Reduce motion" choice to [MediaQueryData.disableAnimations].
 /// It can never switch the system setting off.
 ///
-/// Place it once, above the navigator and below the app's `MediaQuery`.
+/// Placed once, in the `builder` of the app.
 class ReducedMotionScope extends ConsumerWidget {
   const ReducedMotionScope({super.key, required this.child});
 

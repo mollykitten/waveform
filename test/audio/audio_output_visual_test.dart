@@ -5,12 +5,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/app/theme/app_theme.dart';
 import 'package:waveform_app/core/audio/audio_output.dart';
 import 'package:waveform_app/features/player/widgets/audio_output_picker.dart';
 
+import '../recommendations/visual_test_fonts.dart';
 import 'audio_output_test.dart' show FakeOutput, MemoryPreferences, snapshot;
 
 // Opt in with build/visual-review/.capture-controls; no permanent goldens.
@@ -171,21 +171,7 @@ void main() {
 
   setUpAll(() async {
     if (!_captureEnabled) return;
-    final cache = Directory('build/visual-review/controls-font-cache');
-    await cache.create(recursive: true);
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (_) async => cache.absolute.path,
-        );
-    await HttpOverrides.runWithHttpOverrides(() async {
-      AppTheme.dark;
-      AppTheme.mono(color: WaveColors.dark.textMid);
-      await GoogleFonts.pendingFonts();
-    }, _FontHttpOverrides());
-    await (FontLoader(
-      'MaterialIcons',
-    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    await installVisualTestFonts();
   });
 
   testWidgets('disconnected route retains fallback and AirPlay explanation', (
@@ -329,6 +315,3 @@ Future<void> _capture(WidgetTester tester, Key key, String filename) async {
     image.dispose();
   });
 }
-
-// Fetch real font files before widget tests; their default client returns 400.
-class _FontHttpOverrides extends HttpOverrides {}

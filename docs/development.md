@@ -2,7 +2,7 @@
 
 ## stack
 
-flutter + dart 3.11. `flutter_riverpod` for state, `go_router` for navigation, `just_audio` for playback, `audio_service` for os media controls, `dio` for http, `path_provider` for token and cache paths, `cached_network_image`, `google_fonts`, `talker_flutter` for logs, `window_manager` for the title and traffic lights
+flutter + dart 3.11. `flutter_riverpod` for state, `go_router` for navigation, `just_audio` for playback, `audio_service` for os media controls, `dio` for http, `path_provider` for token and cache paths, `cached_network_image`, `talker_flutter` for logs, `window_manager` for the title and traffic lights
 
 ```
 lib/
