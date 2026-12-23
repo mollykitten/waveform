@@ -504,23 +504,42 @@ void main() {
     await closePage(tester);
   });
 
-  testWidgets('next to the right column the title keeps its room', (
-    tester,
-  ) async {
-    const title = 'Thirty five letters of a track name';
+  for (final width in [584.0, 704.0]) {
+    testWidgets('a page $width wide has the waveform under the cover', (
+      tester,
+    ) async {
+      const title = 'Thirty five letters of a track name';
+      await openPage(
+        tester,
+        _api(detailOf(_t('1', title: title))),
+        '/track/1',
+        size: Size(width, 640),
+      );
+      final cover = tester.getRect(_in(TrackHeader, find.byType(CoverHero)));
+      final wave = tester.getRect(_in(TrackHeader, find.byType(WaveformView)));
+      final text = tester.getRect(_in(TrackHeader, find.text(title)));
+      expect(wave.left, cover.left);
+      expect(wave.width, width - 48);
+      expect(wave.top, greaterThan(cover.bottom));
+      expect(text.left, greaterThan(cover.right));
+      expect(text.top, greaterThanOrEqualTo(cover.top));
+      expect(text.bottom, lessThan(cover.bottom));
+      await closePage(tester);
+    });
+  }
+
+  testWidgets('a wide page has the cover on the right', (tester) async {
     await openPage(
       tester,
-      _api(detailOf(_t('1', title: title))),
+      _api(detailOf(_t('1'))),
       '/track/1',
-      size: const Size(584, 640),
+      size: const Size(844, 640),
     );
-    final text = _in(TrackHeader, find.text(title));
-    expect(tester.widget<Text>(text).style!.fontSize, 26);
-    expect(tester.getSize(_in(TrackHeader, find.byType(CoverHero))).width, 150);
-    expect(
-      tester.getSize(_in(TrackHeader, find.byType(WaveformView))).width,
-      greaterThanOrEqualTo(360),
-    );
+    final cover = tester.getRect(_in(TrackHeader, find.byType(CoverHero)));
+    final wave = tester.getRect(_in(TrackHeader, find.byType(WaveformView)));
+    expect(cover.width, 288);
+    expect(cover.left, greaterThan(wave.right));
+    expect(cover.bottom, greaterThan(wave.bottom));
     await closePage(tester);
   });
 
