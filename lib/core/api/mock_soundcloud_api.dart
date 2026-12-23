@@ -161,6 +161,9 @@ class MockSoundcloudApi implements SoundcloudApi {
   Future<List<Track>> historyPage({int limit = 50, int offset = 0}) async =>
       Mock.listeningHistory.skip(offset).take(limit).toList();
 
+  @override
+  Future<List<Track>> allTracksByIds(List<String> ids) => tracksByIds(ids);
+
   /// What [library] lists, so that a test overriding it gets the same here.
   @override
   Future<List<TimedPlay>> recentPlaysPage({

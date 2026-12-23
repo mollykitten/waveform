@@ -59,7 +59,13 @@ class _Home extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final library = ref.watch(libraryProvider);
     final home = ref.watch(homeProvider);
-    final history = ref.watch(historyProvider.select((h) => h.tracks));
+    final (fresh, failed) = ref.watch(
+      historyProvider.select((h) => (h.tracks, h.error != null)),
+    );
+    // With SoundCloud's part missing, what the library read still counts.
+    final history = failed
+        ? distinctTracks([...fresh, ...?library.asData?.value.history])
+        : fresh;
     LibraryData recent(LibraryData data) => withHistory(data, history);
     void retryLibrary() {
       ref.invalidate(libraryProvider);

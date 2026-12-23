@@ -60,6 +60,10 @@ class _Api extends MockSoundcloudApi {
   final asked = <List<String>>[];
   final gone = <String>{};
   Completer<void>? gate;
+  Object? tracksFailure;
+
+  /// Holds back every page but the first.
+  Completer<void>? later;
 
   @override
   Future<List<TimedPlay>> recentPlaysPage({
@@ -68,6 +72,7 @@ class _Api extends MockSoundcloudApi {
   }) async {
     offsets.add(offset);
     await gate?.future;
+    if (offset > 0) await later?.future;
     if (failure case final error?) throw error;
     return server.skip(offset).take(limit).toList();
   }
@@ -75,6 +80,7 @@ class _Api extends MockSoundcloudApi {
   @override
   Future<List<Track>> tracksByIds(List<String> ids) async {
     asked.add(ids);
+    if (tracksFailure case final error?) throw error;
     return [
       for (final id in ids)
         if (!gone.contains(id)) like(int.parse(id.substring(1))),
@@ -284,5 +290,45 @@ void main() {
     api.gate!.complete();
     await pumpEventQueue();
     expect(stage.ids, ['t7']);
+  });
+
+  test('tracks that could not be read are not taken for removed', () async {
+    final api = _Api()..tracksFailure = StateError('offline');
+    final stage = _Stage(api);
+    stage.store.events.add(_heard(1, 5));
+    await stage.open();
+    expect(stage.ids, isEmpty);
+    expect(stage.state.error, isNotNull);
+    expect(stage.state.hasMore, isFalse);
+
+    api.tracksFailure = null;
+    await stage.history.refresh();
+    expect(stage.ids, ['t1']);
+    expect(stage.state.error, isNull);
+  });
+
+  test('refreshes do not cut the older pages off', () async {
+    final api = _Api([for (var i = 100; i < 200; i++) _server(i, i)]);
+    final stage = _Stage(api);
+    await stage.open();
+    for (final (from, count) in [(30, 30), (5, 25)]) {
+      api.server = [
+        for (var i = from; i < from + count; i++) _server(i, i),
+        ...api.server,
+      ];
+      await stage.history.refresh();
+    }
+    while (stage.state.hasMore) {
+      await stage.history.loadNext();
+    }
+    expect(stage.ids, hasLength(155));
+  });
+
+  test('what is known is shown while older pages are read', () async {
+    final api = _Api([_server(1, 10)])..later = Completer<void>();
+    final stage = _Stage(api);
+    await stage.open();
+    expect(stage.ids, ['t1']);
+    api.later!.complete();
   });
 }

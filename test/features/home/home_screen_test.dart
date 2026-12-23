@@ -79,6 +79,31 @@ void main() {
     expect(links, hasLength(6));
   });
 
+  testWidgets('plays kept here do not push the library ones out', (
+    tester,
+  ) async {
+    final stage = await pumpHome(
+      tester,
+      const HomeScreen(),
+      api: HomeApi()..failingPlays = true,
+      player: PlayerState(track: songs[9]),
+    );
+    stage.container
+        .read(livePlaysProvider)
+        .add(
+          sessionId: 'live',
+          identity: '1',
+          trackId: songs[9].id,
+          startedAt: DateTime.utc(2026, 12, 23),
+        );
+    await settle(tester);
+
+    final links = tester.widgetList<QuickLink>(find.byType(QuickLink));
+    expect(links.first.item.id, songs[9].id);
+    expect(links, hasLength(6));
+    expect(find.byType(TrackRow), findsWidgets);
+  });
+
   testWidgets('a quick link opens the track and its button plays it', (
     tester,
   ) async {

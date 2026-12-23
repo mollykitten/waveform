@@ -11,7 +11,9 @@ All notable changes to Waveform are documented here. Format follows
   from soundcloud's own apps, newest first, and appear without a restart. a
   track counts after 10 seconds (half of a shorter one). the list loads older
   plays as you scroll instead of stopping at twelve, and the home page recents
-  follow it. your plays in waveform stay on this computer.
+  follow it. plays in waveform are kept on this computer and are not added to
+  your soundcloud history; to show them, the app asks soundcloud for the
+  tracks by id.
 
 ## [0.6.0] — 2026-12-23
 

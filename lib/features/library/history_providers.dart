@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/providers.dart';
+import '../../core/api/soundcloud_api.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../core/recommendations/listening_event.dart';
 import '../../core/recommendations/listening_providers.dart';
@@ -49,6 +51,12 @@ class HistoryController extends Notifier<HistoryState> {
   bool _initial = true;
   Object? _error;
 
+  /// The ids of the last page, to tell a server that ignores the offset.
+  Set<HistoryPlay> _lastPage = const {};
+
+  /// Set while titles of some plays could not be read.
+  Object? _tracksError;
+
   String? _identity;
   var _stored = <String, DateTime>{};
   final _tracks = <String, Track>{};
@@ -85,6 +93,8 @@ class HistoryController extends Notifier<HistoryState> {
     _serverDone = false;
     _initial = true;
     _error = null;
+    _lastPage = const {};
+    _tracksError = null;
     _identity = null;
     _stored = {};
     _tracks.clear();
@@ -139,9 +149,11 @@ class HistoryController extends Notifier<HistoryState> {
 
   Future<void> _readFirst(int gen) async {
     await _readPage(gen);
-    await _fill(gen);
     if (!_current(gen)) return;
+    // Show what there is before reading further back.
     _initial = false;
+    await _publish(gen);
+    await _fill(gen);
     await _publish(gen);
   }
 
@@ -163,16 +175,22 @@ class HistoryController extends Notifier<HistoryState> {
       final fresh = _take(page);
       _server = [..._server, ...fresh];
       _offset += _pageSize;
-      // Nothing new: the end, or a server that ignores the offset.
-      _serverDone = fresh.isEmpty;
+      // A page of known plays is not the end: newer ones push the older down
+      // the offsets. The same page twice is a server that ignores them.
+      final keys = {for (final play in page) _key(play)};
+      _serverDone =
+          page.isEmpty || (fresh.isEmpty && setEquals(keys, _lastPage));
+      _lastPage = keys;
       _error = null;
     } catch (e) {
       if (_current(gen)) _error = e;
     }
   }
 
+  HistoryPlay _key(TimedPlay play) => (id: play.track.id, at: play.playedAt);
+
   /// The plays of [page] that are not listed yet; keeps their tracks.
-  List<HistoryPlay> _take(List<({Track track, DateTime? playedAt})> page) {
+  List<HistoryPlay> _take(List<TimedPlay> page) {
     final known = {for (final play in _server) play};
     return [
       for (final play in page)
@@ -258,15 +276,29 @@ class HistoryController extends Notifier<HistoryState> {
       for (final id in _merged().take(_window))
         if (!_tracks.containsKey(id) && !_missing.contains(id)) id,
     ];
-    if (wanted.isNotEmpty) {
-      final found = await ref.read(soundcloudApiProvider).tracksByIds(wanted);
+    if (wanted.isEmpty) {
+      _tracksError = null;
+    } else {
+      await _hydrate(wanted, gen);
+      if (!_current(gen)) return;
+    }
+    _publishState();
+  }
+
+  Future<void> _hydrate(List<String> wanted, int gen) async {
+    try {
+      final found = await ref
+          .read(soundcloudApiProvider)
+          .allTracksByIds(wanted);
       if (!_current(gen)) return;
       for (final track in found) {
         _tracks[track.id] = track;
       }
       _missing.addAll(wanted.where((id) => !_tracks.containsKey(id)));
+      _tracksError = null;
+    } catch (e) {
+      if (_current(gen)) _tracksError = e;
     }
-    _publishState();
   }
 
   void _publishState({bool loading = false}) {
@@ -278,8 +310,11 @@ class HistoryController extends Notifier<HistoryState> {
           : [for (final id in merged.take(_window)) ?_tracks[id]],
       isInitial: _initial,
       isLoadingMore: loading,
-      hasMore: merged.length > _window || (!_serverDone && _error == null),
-      error: _error,
+      // No paging on while titles fail: each page would ask in vain.
+      hasMore:
+          _tracksError == null &&
+          (merged.length > _window || (!_serverDone && _error == null)),
+      error: _error ?? _tracksError,
     );
   }
 }

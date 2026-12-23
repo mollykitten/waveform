@@ -170,6 +170,10 @@ abstract interface class SoundcloudApi {
   /// Batched, so a long list costs several requests.
   Future<List<Track>> tracksByIds(List<String> ids);
 
+  /// [tracksByIds] that throws when a batch fails, so that an id left out is
+  /// one SoundCloud no longer has.
+  Future<List<Track>> allTracksByIds(List<String> ids);
+
   /// ID треков, репостнутых текущим пользователем (для подсветки «reposted»).
   Future<Set<String>> repostedTrackIds();
 

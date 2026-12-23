@@ -136,6 +136,7 @@ class HomeApi extends MockSoundcloudApi {
   });
 
   bool failing;
+  bool failingPlays = false;
   final bool empty;
   Completer<void>? gate;
   LikeOutcome outcome;
@@ -210,7 +211,7 @@ class HomeApi extends MockSoundcloudApi {
     int offset = 0,
   }) async {
     await gate?.future;
-    if (failing) throw StateError('offline');
+    if (failing || failingPlays) throw StateError('offline');
     return [
       for (final track in _played.skip(offset).take(limit))
         (track: track, playedAt: null),

@@ -760,7 +760,16 @@ class HttpSoundcloudApi implements SoundcloudApi {
   }
 
   @override
-  Future<List<Track>> tracksByIds(List<String> ids) async {
+  Future<List<Track>> tracksByIds(List<String> ids) =>
+      _tracksByIds(ids, partial: true);
+
+  @override
+  Future<List<Track>> allTracksByIds(List<String> ids) => _tracksByIds(ids);
+
+  Future<List<Track>> _tracksByIds(
+    List<String> ids, {
+    bool partial = false,
+  }) async {
     const batch = 50;
     final tracks = <Track>[];
     for (var i = 0; i < ids.length; i += batch) {
@@ -776,6 +785,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
           }
         }
       } catch (e, st) {
+        if (!partial) rethrow;
         _log.warning('hydrate batch ($i+) failed', e, st);
       }
     }
