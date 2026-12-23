@@ -21,6 +21,7 @@ import 'package:waveform_app/core/recommendations/models.dart';
 import 'package:waveform_app/core/recommendations/providers.dart';
 import 'package:waveform_app/core/recommendations/seen_store.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
+import 'package:waveform_app/features/queue/queue_visibility.dart';
 import 'package:waveform_app/features/recommendations/recommendations_screen.dart';
 import 'package:waveform_app/features/recommendations/wave_controller.dart';
 import 'package:waveform_app/features/recommendations/widgets/wave_ribbon.dart';
@@ -257,6 +258,28 @@ void main() {
     await play(tester);
     expect(service.calls, 2);
     expect(playing(), 't5');
+    await close(tester);
+  });
+
+  testWidgets('Stop My wave in the queue leaves the track and the button', (
+    tester,
+  ) async {
+    service.scripted = [10, 10];
+    await show(tester, size: const Size(1440, 900));
+    await play(tester);
+    container.read(queueVisibleProvider.notifier).show();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(WaveRibbon), findsOneWidget);
+    await tester.tap(find.text('Stop My wave'));
+    await tester.pumpAndSettle();
+    expect(playing(), 't1');
+    expect(find.text('Starts from your likes and recent plays'), findsOne);
+    expect(button(tester).playing, isFalse);
+    final calls = service.calls;
+    await play(tester);
+    expect(service.calls, calls + 1);
+    expect(button(tester).playing, isTrue);
     await close(tester);
   });
 
