@@ -107,7 +107,8 @@ void main() {
       await tester.tap(button);
       await settle(tester);
       expect(on(), findsOneWidget);
-      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
     });
   }
 
@@ -118,7 +119,8 @@ void main() {
     await settle(tester);
 
     expect(_inPost(0, find.text('204')), findsOneWidget);
-    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
   });
 
   testWidgets('More opens the menu of the track', (tester) async {

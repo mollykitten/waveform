@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
-import 'package:waveform_app/features/auth/login_dialog.dart';
 import 'package:waveform_app/features/home/home_screen.dart';
 import 'package:waveform_app/features/home/widgets/quick_link.dart';
 import 'package:waveform_app/features/home/widgets/wave_tile.dart';
@@ -260,11 +259,12 @@ void main() {
     expect(find.byType(TrackRow), findsNWidgets(songs.length));
 
     final row = tester.widget<TrackRow>(find.byType(TrackRow).at(1));
-    expect((row.index, row.track.id, row.queue), (2, 's1', songs));
+    expect((row.index, row.track.id), (2, 's1'));
+    expect(row.queue, songs);
 
     await tester.tap(find.text('Sign in with SoundCloud'));
     await settle(tester);
-    expect(find.byType(LoginDialog), findsOneWidget);
+    expect(find.text('Or paste an OAuth token'), findsOneWidget);
     expect(stage.player.calls, isEmpty);
   });
 

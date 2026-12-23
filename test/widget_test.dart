@@ -209,8 +209,8 @@ void main() {
     await tester.tap(find.text('Feed'));
     await load(tester);
 
-    expect(find.text('your feed'), findsOneWidget);
-    expect(find.text('this is your feed'), findsNothing);
+    expect(find.text('Hear from the people you follow'), findsOneWidget);
+    expect(find.text('Everything'), findsNothing);
   });
 
   testWidgets('Library is gated behind login when anon', (tester) async {
