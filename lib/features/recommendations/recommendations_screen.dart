@@ -77,8 +77,9 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
   @override
   Widget build(BuildContext context) {
     final view = _view();
-    return PageFrame(
-      child: CoverTone(
+    // Around the frame, so that the queue in its column is tinted too.
+    return CoverTone(
+      child: PageFrame(
         child: _WaveStage(
           view: view,
           onPlay: switch (view) {

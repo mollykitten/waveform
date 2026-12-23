@@ -21,8 +21,9 @@ abstract final class ShellLayout {
   /// Narrower windows have no right column; the queue opens over the page.
   static const double railBreakpoint = 1180;
 
-  /// Shorter windows drop the playlist list from the sidebar.
-  static const double playlistsBreakpoint = 760;
+  /// Shorter windows drop the playlist list from the sidebar: the cover needs
+  /// the room.
+  static const double playlistsBreakpoint = 860;
 
   static bool hasRailRoom(double windowWidth) => windowWidth >= railBreakpoint;
 }

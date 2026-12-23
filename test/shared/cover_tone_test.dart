@@ -54,6 +54,7 @@ class _Harness {
     WaveColors theme = WaveColors.dark,
     Brightness brightness = Brightness.dark,
     bool reduced = false,
+    bool active = true,
   }) => tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -65,6 +66,7 @@ class _Harness {
           child: child!,
         ),
         home: CoverTone(
+          active: active,
           child: Builder(
             builder: (context) {
               probe.colors = context.colors;
@@ -128,6 +130,25 @@ void main() {
 
     expect(h.probe.colors, _tinted(_red));
     expect(h.probe.small.color, h.probe.colors.textMid);
+  });
+
+  testWidgets('it follows the cover only while active', (tester) async {
+    final h = _harness((_) async => _red);
+    h.play(_a);
+    await h.pump(tester, active: false);
+    await tester.pumpAndSettle();
+    expect(h.probe.colors, WaveColors.dark);
+
+    await h.pump(tester);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(h.probe.colors, isNot(WaveColors.dark));
+    expect(h.probe.colors, isNot(_tinted(_red)));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(h.probe.colors, _tinted(_red));
+
+    await h.pump(tester, active: false);
+    await tester.pumpAndSettle();
+    expect(h.probe.colors, WaveColors.dark);
   });
 
   testWidgets('Material parts take the cover palette too', (tester) async {

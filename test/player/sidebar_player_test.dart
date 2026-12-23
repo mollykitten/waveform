@@ -138,10 +138,10 @@ void main() {
     }
   }
 
-  test('the cover gives way from 204 to 68', () {
-    expect(SidebarPlayer.coverSide(1200), 204);
-    expect(SidebarPlayer.coverSide(900), 196);
-    expect(SidebarPlayer.coverSide(640), 68);
+  test('the cover is as wide as the column from 760 on', () {
+    expect(SidebarPlayer.coverSide(1200), 224);
+    expect(SidebarPlayer.coverSide(760), 224);
+    expect(SidebarPlayer.coverSide(640), 104);
   });
 
   testWidgets('without a track there is a hint and no controls', (

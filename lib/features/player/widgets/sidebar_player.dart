@@ -30,9 +30,11 @@ class SidebarPlayer extends ConsumerStatefulWidget {
   /// Off on the My wave screen, which is all cover already.
   final bool showCover;
 
-  /// The cover grows with the window and gives way to the navigation.
+  /// As wide as the column when the navigation leaves room for that, which it
+  /// does from a height of 760 on: the navigation and the rest of the player
+  /// take 536.
   static double coverSide(double windowHeight) =>
-      (windowHeight - 704).clamp(68, 204).toDouble();
+      (windowHeight - 536).clamp(100, 224).toDouble();
 
   @override
   ConsumerState<SidebarPlayer> createState() => _SidebarPlayerState();

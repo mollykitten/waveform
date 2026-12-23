@@ -31,6 +31,7 @@ import '../shared/intents.dart';
 import '../shared/models/track.dart';
 import '../shared/ui/ui.dart';
 import '../shared/url_share.dart';
+import '../shared/widgets/cover_tone.dart';
 import '../shared/widgets/top_bar.dart';
 import 'shell/focus_return.dart';
 import 'shell/nav_history.dart';
@@ -592,6 +593,8 @@ class _Frame extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final queueOpen = ref.watch(queueVisibleProvider);
     final wide = ShellLayout.hasRailRoom(MediaQuery.sizeOf(context).width);
+    // My wave takes the whole window into the colours of the cover.
+    final tinted = uri.path == '/recommendations';
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: Row(
@@ -603,7 +606,17 @@ class _Frame extends ConsumerWidget {
               children: [
                 FocusTraversalOrder(
                   order: const NumericFocusOrder(2),
-                  child: FocusTraversalGroup(child: TopBar(location: uri.path)),
+                  child: CoverTone(
+                    active: tinted,
+                    child: Builder(
+                      builder: (context) => ColoredBox(
+                        color: context.colors.bg,
+                        child: FocusTraversalGroup(
+                          child: TopBar(location: uri.path),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
                 Expanded(
                   child: FocusTraversalOrder(
@@ -613,9 +626,12 @@ class _Frame extends ConsumerWidget {
                         fit: StackFit.expand,
                         children: [
                           _BackSwipe(onBack: onBackSwipe, child: child),
-                          _QueueOverPage(
-                            open: queueOpen && !wide,
-                            shellFocus: shellFocus,
+                          CoverTone(
+                            active: tinted,
+                            child: _QueueOverPage(
+                              open: queueOpen && !wide,
+                              shellFocus: shellFocus,
+                            ),
                           ),
                         ],
                       ),

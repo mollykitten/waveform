@@ -18,6 +18,7 @@ import 'package:waveform_app/features/home/mock_tracks.dart';
 import 'package:waveform_app/features/omnibox/omnibox_providers.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/features/player/widgets/sidebar_player.dart';
+import 'package:waveform_app/features/player/widgets/volume_button.dart';
 import 'package:waveform_app/features/queue/queue_panel.dart';
 import 'package:waveform_app/features/queue/queue_visibility.dart';
 import 'package:waveform_app/features/shortcuts/shortcuts_overlay.dart';
@@ -263,6 +264,38 @@ void main() {
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'queue empty');
     await close(tester);
   });
+
+  testWidgets('the bar is in the colours of the cover on My wave only', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    Color bar() => tester.element(find.byType(VolumeButton)).colors.bg;
+    final column = tester.element(find.byType(SidebarPlayer)).colors.bg;
+    expect(bar(), WaveColors.dark.bg);
+    expect(column, isNot(WaveColors.dark.bg));
+    appRouter.go('/recommendations');
+    await settle(tester);
+    expect(bar(), column);
+    appRouter.go('/');
+    await settle(tester);
+    expect(bar(), WaveColors.dark.bg);
+    await close(tester);
+  });
+
+  for (final height in [760.0, 859.0]) {
+    testWidgets('the full cover leaves the navigation whole at $height', (
+      tester,
+    ) async {
+      await pumpShell(tester, size: Size(1180, height));
+      final list = find.descendant(
+        of: find.byType(Sidebar),
+        matching: find.byType(Scrollable),
+      );
+      final position = tester.state<ScrollableState>(list.first).position;
+      expect(position.maxScrollExtent, 0);
+      await close(tester);
+    });
+  }
 
   testWidgets('every page has the queue once, at the edge', (tester) async {
     final c = await pumpShell(tester);

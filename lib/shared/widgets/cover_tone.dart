@@ -35,8 +35,13 @@ const _retryDelays = [
 /// the default text and icon colours are replaced. It paints no background.
 ///
 /// Without a cover, or with the setting off, the subtree sits on `surface`.
+///
+/// Not [active], it leaves the colours alone. For a part of the window that
+/// follows the cover on some pages only: it turns as fast as the page does.
 class CoverTone extends ConsumerWidget {
-  const CoverTone({super.key, required this.child});
+  const CoverTone({super.key, this.active = true, required this.child});
+
+  final bool active;
 
   final Widget child;
 
@@ -44,15 +49,20 @@ class CoverTone extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(coverColorProvider);
     final url = enabled ? ref.watch(coverToneUrlProvider) : null;
-    return _SeedResolver(url: url, child: child);
+    return _SeedResolver(url: url, active: active, child: child);
   }
 }
 
 /// Turns a url into a seed, keeping the previous one while the next is read.
 class _SeedResolver extends ConsumerStatefulWidget {
-  const _SeedResolver({required this.url, required this.child});
+  const _SeedResolver({
+    required this.url,
+    required this.active,
+    required this.child,
+  });
 
   final String? url;
+  final bool active;
   final Widget child;
 
   @override
@@ -106,15 +116,16 @@ class _SeedResolverState extends ConsumerState<_SeedResolver> {
   @override
   Widget build(BuildContext context) {
     _seed = _resolve();
-    return _Tint(seed: _seed, child: widget.child);
+    return _Tint(seed: _seed, active: widget.active, child: widget.child);
   }
 }
 
 /// Moves from the colours on screen to those of a new [seed].
 class _Tint extends StatefulWidget {
-  const _Tint({required this.seed, required this.child});
+  const _Tint({required this.seed, required this.active, required this.child});
 
   final CoverSeed? seed;
+  final bool active;
   final Widget child;
 
   @override
@@ -126,6 +137,7 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
     vsync: this,
     value: 1,
   );
+  late Curve _curve;
   late WaveColors _from;
   late WaveColors _shown;
   Brightness? _brightness;
@@ -139,22 +151,30 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
     final brightness = Theme.of(context).brightness;
     final flipped = _brightness != null && _brightness != brightness;
     _brightness = brightness;
-    if (flipped && widget.seed != null) _moveFromShown();
+    if (flipped && widget.active && widget.seed != null) _moveFromShown();
   }
 
   @override
   void didUpdateWidget(_Tint old) {
     super.didUpdateWidget(old);
-    if (old.seed != widget.seed) _moveFromShown();
+    if (old.active != widget.active) {
+      _moveFromShown(WaveMotion.page, WaveMotion.easeOut);
+    } else if (widget.active && old.seed != widget.seed) {
+      _moveFromShown();
+    }
   }
 
-  void _moveFromShown() {
-    final duration = WaveMotion.move(context, WaveMotion.color);
+  void _moveFromShown([
+    Duration full = WaveMotion.color,
+    Curve curve = WaveMotion.easeInOut,
+  ]) {
+    final duration = WaveMotion.move(context, full);
     if (duration == Duration.zero) {
       _controller.value = 1;
       return;
     }
     _from = _shown;
+    _curve = curve;
     _controller
       ..duration = duration
       ..forward(from: 0);
@@ -181,6 +201,7 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
   /// Recomputed on every build, so a theme change passes straight through.
   WaveColors _target(ThemeData theme) {
     final base = context.colors;
+    if (!widget.active) return base;
     final seed = widget.seed;
     if (seed == null) {
       return base.copyWith(
@@ -213,10 +234,7 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
       builder: (context, child) {
         final colors = _shown = _controller.isCompleted
             ? target
-            : _from.lerp(
-                target,
-                WaveMotion.easeInOut.transform(_controller.value),
-              );
+            : _from.lerp(target, _curve.transform(_controller.value));
         return Theme(
           data: _themeOf(colors, theme.brightness),
           child: DefaultTextStyle.merge(
