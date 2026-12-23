@@ -2,16 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/shell/queue_actions.dart';
+import '../../app/shell/rail_section.dart';
+import '../../app/shell/shell_layout.dart';
+import '../../app/shell/track_line.dart';
 import '../../app/theme/wave_colors.dart';
-import '../../app/theme/app_theme.dart';
+import '../../app/theme/wave_icons.dart';
+import '../../app/theme/wave_type.dart';
+import '../../core/api/soundcloud_auth.dart';
+import '../../core/recommendations/models.dart';
+import '../../core/recommendations/wave_sources.dart';
 import '../../shared/models/track.dart';
-import '../../shared/widgets/cover_art.dart';
-import '../../shared/widgets/pressable.dart';
+import '../../shared/ui/ui.dart';
+import '../../shared/widgets/track_context_menu.dart';
 import '../player/player_controller.dart';
+import '../recommendations/wave_controller.dart';
+import 'queue_row.dart';
 import 'queue_visibility.dart';
 
-/// Правая queue-панель. Сверху — playing-карточка, под ней — реорордерится
-/// список "up next". Закрыть — крестик в шапке или toggle в TopBar.
+/// Everything that plays now and next. Fills the place it is given: the right
+/// column or the panel over a narrow window.
 class QueuePanel extends ConsumerStatefulWidget {
   const QueuePanel({super.key});
 
@@ -20,16 +30,28 @@ class QueuePanel extends ConsumerStatefulWidget {
 }
 
 class _QueuePanelState extends ConsumerState<QueuePanel> {
-  // Программные (не tab-stop) точки фокуса строк, чтобы после перестановки
-  // или удаления фокус оставался на осмысленном элементе.
+  /// Focus of each row, kept so that moving or removing one leaves the
+  /// keyboard somewhere sensible.
   final Map<String, FocusNode> _rowFocus = {};
   final FocusNode _emptyFocus = FocusNode(
     debugLabel: 'queue empty',
     skipTraversal: true,
   );
 
+  /// Removed rows that are still folding away.
+  final Set<String> _leaving = {};
+  Set<String> _liveIds = const {};
+  late final PlayerController _player = ref.read(
+    playerControllerProvider.notifier,
+  );
+
   @override
   void dispose() {
+    // Closing the panel midway must not bring a removed track back.
+    final leaving = {..._leaving};
+    if (leaving.isNotEmpty) {
+      Future.microtask(() => leaving.forEach(_player.removeFromQueue));
+    }
     for (final node in _rowFocus.values) {
       node.dispose();
     }
@@ -37,18 +59,15 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
     super.dispose();
   }
 
-  FocusNode _focusFor(String id) => _rowFocus.putIfAbsent(
-    id,
-    () => FocusNode(debugLabel: 'queue row $id', skipTraversal: true),
-  );
-
-  Set<String> _liveIds = const {};
+  FocusNode _focusFor(String id) =>
+      _rowFocus.putIfAbsent(id, () => FocusNode(debugLabel: 'queue row $id'));
 
   void _pruneFocus(Set<String> liveIds) {
     _liveIds = liveIds;
+    _leaving.retainAll(liveIds);
     if (_rowFocus.keys.every(liveIds.contains)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Сверяем с актуальным списком: трек мог вернуться до этого кадра.
+      // Against the current list: a track may have come back by now.
       final stale = _rowFocus.keys.where((id) => !_liveIds.contains(id));
       for (final id in stale.toList()) {
         _rowFocus.remove(id)?.dispose();
@@ -62,15 +81,14 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
     });
   }
 
-  void _move(PlayerController pc, List<Track> upcoming, int index, int delta) {
+  void _move(List<Track> upcoming, int index, int delta) {
     final target = index + delta;
     if (target < 0 || target >= upcoming.length) return;
     final id = upcoming[index].id;
-    // ReorderableListView: вставка «после» элемента задаётся индексом + 1.
-    pc.reorderUpcoming(index, delta < 0 ? target : target + 1);
+    // As in a reorderable list, "after" an item is its index plus one.
+    _player.reorderUpcoming(index, delta < 0 ? target : target + 1);
     _afterMutation(() {
-      // Кнопка, ставшая недоступной на границе, роняет фокус — возвращаем
-      // его на ту же строку; иначе фокус остался на нажатой кнопке.
+      // A button that went disabled at the edge drops the focus.
       final focused = FocusManager.instance.primaryFocus;
       if (focused == null ||
           !focused.canRequestFocus ||
@@ -80,11 +98,16 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
     });
   }
 
-  void _remove(PlayerController pc, List<Track> upcoming, int index) {
+  void _remove(List<Track> upcoming, int index) {
+    final id = upcoming[index].id;
+    if (!WaveInput.keyboard) {
+      setState(() => _leaving.add(id));
+      return;
+    }
     final neighbour = index + 1 < upcoming.length
         ? upcoming[index + 1].id
         : (index > 0 ? upcoming[index - 1].id : null);
-    pc.removeFromQueue(upcoming[index].id);
+    _player.removeFromQueue(id);
     _afterMutation(() {
       final node = neighbour == null ? _emptyFocus : _rowFocus[neighbour];
       node?.requestFocus();
@@ -93,154 +116,247 @@ class _QueuePanelState extends ConsumerState<QueuePanel> {
 
   @override
   Widget build(BuildContext context) {
-    final player = ref.watch(playerControllerProvider);
-    // Подписка на queueVersion → когда меняется queue, перечитываем upcoming.
-    ref.watch(playerControllerProvider.select((s) => s.queueVersion));
-    final pc = ref.read(playerControllerProvider.notifier);
-    final upcoming = pc.upcomingTracks;
-    final current = player.track;
-    _pruneFocus({for (final t in upcoming) t.id});
+    ref.watch(playerControllerProvider.select(queueOrder));
+    final current = ref.read(playerControllerProvider).track;
+    final upcoming = _player.upcomingTracks;
+    _pruneFocus({for (final track in upcoming) track.id});
 
-    return Container(
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        border: Border(left: AppTheme.borderSide(context.colors.line)),
-      ),
+    final sources = ref.watch(waveSourcesProvider);
+    // The wave is the tail of the queue; what was queued by hand comes first.
+    var split = upcoming.length;
+    while (split > 0 && sources.containsKey(upcoming[split - 1].id)) {
+      split--;
+    }
+
+    return ColoredBox(
+      color: context.colors.bg,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Header(
-            current: current,
-            upcomingCount: upcoming.length,
-            onClose: () => ref.read(queueVisibleProvider.notifier).hide(),
-          ),
-          Divider(color: context.colors.line, height: 0.5, thickness: 0.5),
+          _Header(onClose: ref.read(queueVisibleProvider.notifier).hide),
           Expanded(
-            child: upcoming.isEmpty
-                ? _EmptyUpcoming(focusNode: _emptyFocus)
-                : ReorderableListView.builder(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-                    itemCount: upcoming.length,
-                    buildDefaultDragHandles: false,
-                    onReorder: pc.reorderUpcoming,
-                    proxyDecorator: (child, _, _) =>
-                        Material(color: Colors.transparent, child: child),
-                    itemBuilder: (context, index) {
-                      final t = upcoming[index];
-                      return _QueueRow(
-                        key: ValueKey('q-${t.id}'),
-                        track: t,
-                        index: index,
-                        count: upcoming.length,
-                        focusNode: _focusFor(t.id),
-                        onMoveUp: () => _move(pc, upcoming, index, -1),
-                        onMoveDown: () => _move(pc, upcoming, index, 1),
-                        onRemove: () => _remove(pc, upcoming, index),
-                      );
-                    },
+            child: CustomScrollView(
+              primary: false,
+              slivers: [
+                if (current != null)
+                  _padded(SliverToBoxAdapter(child: _Current(track: current))),
+                if (upcoming.isEmpty)
+                  _padded(
+                    SliverToBoxAdapter(
+                      child: _Empty(
+                        focusNode: _emptyFocus,
+                        playing: current != null,
+                      ),
+                    ),
                   ),
+                if (split > 0) ...[
+                  _padded(
+                    SliverToBoxAdapter(
+                      child: _GroupHeader(
+                        title: 'Next up',
+                        actionLabel: 'Clear',
+                        onAction: () => clearUpcoming(ref),
+                      ),
+                    ),
+                  ),
+                  _padded(_rows(upcoming, 0, split, const {})),
+                ],
+                if (split < upcoming.length) ..._wave(upcoming, split, sources),
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+
+  List<Widget> _wave(
+    List<Track> upcoming,
+    int from,
+    Map<String, WaveSource> sources,
+  ) {
+    final reasons = {
+      for (final track in upcoming.skip(from)) sources[track.id]!,
+    };
+    // One reason for all is said once; otherwise each row has its own.
+    final shared = reasons.length == 1 ? reasons.single : null;
+    return [
+      _padded(
+        SliverToBoxAdapter(
+          child: _GroupHeader(
+            title: 'Then from My wave',
+            note: shared == null ? null : _sentence(waveReason(shared)),
+            actionLabel: 'Stop My wave',
+            onAction: ref.read(waveControllerProvider.notifier).cancel,
+          ),
+        ),
+      ),
+      _padded(
+        _rows(upcoming, from, upcoming.length, {
+          if (shared == null)
+            for (final track in upcoming.skip(from))
+              track.id: waveReason(sources[track.id]!),
+        }),
+      ),
+    ];
+  }
+
+  Widget _rows(
+    List<Track> upcoming,
+    int from,
+    int to,
+    Map<String, String> notes,
+  ) => SliverReorderableList(
+    itemCount: to - from,
+    onReorder: (old, target) =>
+        _player.reorderUpcoming(from + old, from + target),
+    proxyDecorator: (child, _, _) => DefaultTextStyle(
+      style: context.type.body,
+      child: QueueRowLifted(child: child),
+    ),
+    itemBuilder: (context, i) {
+      final index = from + i;
+      final track = upcoming[index];
+      return WaveReveal(
+        key: ValueKey('q-${track.id}'),
+        visible: !_leaving.contains(track.id),
+        style: WaveRevealStyle.collapse,
+        onHidden: () => _player.removeFromQueue(track.id),
+        child: QueueRow(
+          track: track,
+          dragIndex: i,
+          note: notes[track.id],
+          focusNode: _focusFor(track.id),
+          onPlay: () => playFromQueue(ref, track),
+          onMenu: (position) => showTrackContextMenu(
+            context: this.context,
+            ref: ref,
+            track: track,
+            queue: _player.queueSnapshot,
+            globalPosition: position,
+          ),
+          onMoveUp: index == 0 ? null : () => _move(upcoming, index, -1),
+          onMoveDown: index == upcoming.length - 1
+              ? null
+              : () => _move(upcoming, index, 1),
+          onRemove: () => _remove(upcoming, index),
+        ),
+      );
+    },
+  );
 }
 
+Widget _padded(Widget sliver) => SliverPadding(
+  padding: const EdgeInsets.symmetric(horizontal: ShellLayout.railInset),
+  sliver: sliver,
+);
+
+/// Why the wave picked a track, short enough to follow the artist's name.
+String waveReason(WaveSource source) => switch (source) {
+  WaveSource.related => 'close to what you play',
+  WaveSource.stream => 'from your stream',
+  WaveSource.coLikers => 'liked by people like you',
+};
+
+String _sentence(String text) => text[0].toUpperCase() + text.substring(1);
+
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.current,
-    required this.upcomingCount,
-    required this.onClose,
-  });
-  final Track? current;
-  final int upcomingCount;
+  const _Header({required this.onClose});
+
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'QUEUE',
-                  style: AppTheme.mono(
-                    size: 10,
-                    color: context.colors.textLow,
-                    weight: FontWeight.w600,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-              ),
-              Pressable(
-                onTap: onClose,
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    Icons.close,
-                    size: 14,
-                    color: context.colors.textMid,
-                  ),
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      ShellLayout.railInset + ShellLayout.rowInset,
+      4,
+      ShellLayout.railInset + 4,
+      6,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text('Queue', style: context.type.section),
           ),
-          const SizedBox(height: 10),
-          if (current != null)
-            Row(
-              children: [
-                CoverArt(
-                  seed: current!.id,
-                  imageUrl: current!.coverUrl,
-                  size: 40,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        current!.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: context.colors.textHi,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        current!.artist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.mono(
-                          size: 11,
-                          color: context.colors.textMid,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            )
-          else
-            Text(
-              'nothing playing',
-              style: AppTheme.mono(size: 12, color: context.colors.textMid),
+        ),
+        WaveIconButton(
+          icon: WaveIcons.close,
+          label: 'Close queue',
+          size: 18,
+          box: 28,
+          onTap: onClose,
+        ),
+      ],
+    ),
+  );
+}
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({
+    required this.title,
+    required this.actionLabel,
+    required this.onAction,
+    this.note,
+  });
+
+  final String title;
+  final String? note;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      ShellLayout.rowInset,
+      RailSection.gapBelow - 2,
+      ShellLayout.rowInset,
+      6,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: title,
+          actionLabel: actionLabel,
+          onAction: onAction,
+        ),
+        if (note case final note?) Text(note, style: context.type.small),
+      ],
+    ),
+  );
+}
+
+class _Current extends ConsumerWidget {
+  const _Current({required this.track});
+
+  final Track track;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final playing = ref.watch(
+      playerControllerProvider.select((p) => p.isPlaying),
+    );
+    return HoverRow(
+      selected: true,
+      height: 60,
+      onTap: () => context.push('/track/${track.id}'),
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: WaveSwap(
+              id: track.id,
+              child: TrackLine(track: track, cover: 44),
             ),
-          const SizedBox(height: 12),
-          Text(
-            upcomingCount == 0 ? 'UP NEXT' : 'UP NEXT · $upcomingCount',
-            style: AppTheme.mono(
-              size: 10,
-              color: context.colors.textLow,
-              weight: FontWeight.w600,
-              letterSpacing: 1.4,
-            ),
+          ),
+          Icon(
+            playing ? WaveIcons.wave : WaveIcons.pause,
+            size: 20,
+            semanticLabel: playing ? 'Playing now' : 'Paused',
+            color: playing ? context.colors.accent : context.colors.textMid,
           ),
         ],
       ),
@@ -248,158 +364,49 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _EmptyUpcoming extends StatelessWidget {
-  const _EmptyUpcoming({required this.focusNode});
+class _Empty extends ConsumerWidget {
+  const _Empty({required this.focusNode, required this.playing});
+
   final FocusNode focusNode;
+  final bool playing;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final signedIn = ref.watch(
+      authControllerProvider.select((auth) => auth.isAuthenticated),
+    );
+    final searching = ref.watch(
+      waveControllerProvider.select((wave) => wave.discovering),
+    );
     return Focus(
       focusNode: focusNode,
       child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Center(
-          child: Text(
-            'queue is empty\nplay a playlist to see what\'s next',
-            textAlign: TextAlign.center,
-            style: AppTheme.mono(size: 11, color: context.colors.textLow),
-          ),
+        padding: EdgeInsets.fromLTRB(
+          ShellLayout.rowInset,
+          playing ? RailSection.gapBelow : 4,
+          ShellLayout.rowInset,
+          0,
         ),
-      ),
-    );
-  }
-}
-
-class _QueueRow extends StatelessWidget {
-  const _QueueRow({
-    super.key,
-    required this.track,
-    required this.index,
-    required this.count,
-    required this.focusNode,
-    required this.onMoveUp,
-    required this.onMoveDown,
-    required this.onRemove,
-  });
-  final Track track;
-  final int index;
-  final int count;
-  final FocusNode focusNode;
-  final VoidCallback onMoveUp;
-  final VoidCallback onMoveDown;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    return Focus(
-      focusNode: focusNode,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        decoration: BoxDecoration(
-          color: context.colors.bg,
-          borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(context.colors.line),
-        ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 14,
           children: [
-            Pressable(
-              onTap: () => context.push('/track/${track.id}'),
-              child: CoverArt(
-                seed: track.id,
-                imageUrl: track.coverUrl,
-                size: 36,
+            Text(
+              playing
+                  ? 'Nothing comes after this track. Add one with a right '
+                        'click, or let My wave pick.'
+                  : 'The queue is empty. Play something and what follows '
+                        'shows up here.',
+              style: context.type.body.copyWith(color: context.colors.textMid),
+            ),
+            if (signedIn)
+              WaveButton(
+                label: 'Start My wave',
+                icon: WaveIcons.wave,
+                loading: searching,
+                onTap: ref.read(waveControllerProvider.notifier).start,
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    track.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: context.colors.textHi,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    track.artist,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(
-                      size: 10,
-                      color: context.colors.textMid,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-            _RowAction(
-              label: 'move ${track.title} up',
-              icon: Icons.keyboard_arrow_up,
-              onTap: index > 0 ? onMoveUp : null,
-            ),
-            _RowAction(
-              label: 'move ${track.title} down',
-              icon: Icons.keyboard_arrow_down,
-              onTap: index < count - 1 ? onMoveDown : null,
-            ),
-            _RowAction(
-              label: 'remove ${track.title} from queue',
-              icon: Icons.close,
-              onTap: onRemove,
-            ),
-            // Drag-handle для ReorderableListView. Помещаем в самый правый край.
-            ReorderableDragStartListener(
-              index: index,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 2, right: 4),
-                child: Icon(
-                  Icons.drag_handle,
-                  size: 16,
-                  color: context.colors.textLow,
-                ),
-              ),
-            ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Именованная иконка-кнопка строки очереди; `onTap == null` — недоступна
-/// (граница списка), Pressable сам исключает её из фокуса и действий.
-class _RowAction extends StatelessWidget {
-  const _RowAction({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-  final String label;
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: label,
-      child: Pressable(
-        onTap: onTap,
-        enabled: onTap != null,
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: Icon(
-            icon,
-            size: 14,
-            color: onTap == null ? context.colors.line : context.colors.textLow,
-          ),
         ),
       ),
     );

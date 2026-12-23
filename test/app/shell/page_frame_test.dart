@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/app/shell/page_frame.dart';
 import 'package:waveform_app/app/shell/rail_section.dart';
+import 'package:waveform_app/app/shell/shell_layout.dart';
 import 'package:waveform_app/app/shell/up_next_section.dart';
 import 'package:waveform_app/core/api/liked_tracks.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
@@ -63,12 +64,12 @@ double _pageWidth(WidgetTester tester) =>
     tester.getSize(find.byKey(const ValueKey('page'))).width;
 
 void main() {
-  testWidgets('the column takes 300 from 1180 up and goes away below', (
+  testWidgets('the column takes its width from 1180 up and goes away below', (
     tester,
   ) async {
     await _pump(tester, width: 1180, rail: _rail);
     expect(find.text('Similar'), findsOneWidget);
-    expect(_pageWidth(tester), 1180 - 300);
+    expect(_pageWidth(tester), 1180 - ShellLayout.railWidth);
 
     tester.view.physicalSize = const Size(1179, 640);
     await tester.pump();
@@ -89,9 +90,9 @@ void main() {
     final c = await _pump(tester, width: 1440);
     expect(find.byType(QueuePanel), findsNothing);
     c.read(queueVisibleProvider.notifier).show();
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byType(QueuePanel), findsOneWidget);
-    expect(_pageWidth(tester), 1440 - 300);
+    expect(_pageWidth(tester), 1440 - ShellLayout.railWidth);
 
     tester.view.physicalSize = const Size(960, 640);
     await tester.pump();

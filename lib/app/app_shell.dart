@@ -11,6 +11,7 @@ import '../app/theme/wave_colors.dart';
 import '../core/api/feeds.dart';
 import '../core/api/providers.dart';
 import '../core/api/reposted_tracks.dart';
+import '../core/api/soundcloud_auth.dart';
 import '../core/deeplinks/clipboard_watcher.dart';
 import '../core/deeplinks/deep_links.dart';
 import '../core/lastfm/scrobbler.dart';
@@ -21,29 +22,35 @@ import '../core/tray/tray_menu.dart';
 import '../features/omnibox/omnibox_dropdown.dart';
 import '../features/omnibox/omnibox_providers.dart';
 import '../features/player/player_controller.dart';
-import '../features/player/widgets/bottom_player.dart';
 import '../features/queue/queue_panel.dart';
 import '../features/queue/queue_visibility.dart';
+import '../features/recommendations/wave_controller.dart';
 import '../features/shortcuts/shortcuts_overlay.dart';
 import '../shared/back_nav.dart';
 import '../shared/chord_controller.dart';
 import '../shared/intents.dart';
 import '../shared/models/track.dart';
+import '../shared/ui/ui.dart';
 import '../shared/url_share.dart';
-import '../shared/widgets/frosted.dart';
-import '../shared/widgets/toast.dart';
 import '../shared/widgets/top_bar.dart';
+import 'shell/nav_history.dart';
+import 'shell/page_frame.dart';
+import 'shell/shell_layout.dart';
+import 'shell/side_panel.dart';
+import 'shell/sidebar.dart';
 import 'shortcut_bindings.dart';
-import 'theme/app_theme.dart';
 
-/// Оболочка приложения. Поверх контента — фрост-TopBar и фрост-BottomPlayer.
+/// Оболочка приложения: колонка с плеером, верхняя панель и страница.
 /// Здесь же глобальные клавиатурные шорткаты (Shortcuts + Actions),
-/// центральная ⌘K-палитра поверх blur-фона, queue-панель справа.
+/// центральная ⌘K-палитра поверх blur-фона и очередь поверх узкого окна.
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key, required this.location, required this.child});
+  const AppShell({super.key, required this.uri, required this.child});
 
-  final String location;
+  /// Where the window is, with its query.
+  final Uri uri;
   final Widget child;
+
+  String get location => uri.path;
 
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
@@ -53,7 +60,10 @@ class _AppShellState extends ConsumerState<AppShell> {
   // Якорь для глобального focus'а: на нём сидят Shortcuts (Space/⌘K/…).
   // Когда модалка ⌘K закрывается, primaryFocus = null и Shortcuts молчат —
   // возвращаем focus сюда вручную.
-  late final FocusNode _shellFocus = FocusNode(debugLabel: 'app-shell');
+  late final FocusNode _shellFocus = FocusNode(
+    debugLabel: 'app-shell',
+    skipTraversal: true,
+  );
 
   final ChordController _chord = ChordController();
 
@@ -63,10 +73,30 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// FocusManager и кешируем сюда.
   bool _editing = false;
 
+  final PageFrameRegistry _frames = PageFrameRegistry();
+  bool _couldPop = false;
+
   @override
   void initState() {
     super.initState();
     FocusManager.instance.addListener(_onFocusChange);
+    HardwareKeyboard.instance.addHandler(_noteKeyboard);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _recordVisit());
+  }
+
+  /// What a key starts happens at once, without motion.
+  bool _noteKeyboard(KeyEvent event) {
+    if (event is KeyDownEvent) WaveInput.keyboard = true;
+    return false;
+  }
+
+  void _recordVisit() {
+    if (!mounted) return;
+    final canPop = context.canPop();
+    ref
+        .read(navHistoryProvider.notifier)
+        .visited(widget.uri.toString(), popped: _couldPop && !canPop);
+    _couldPop = canPop;
   }
 
   void _onFocusChange() {
@@ -79,6 +109,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void dispose() {
     FocusManager.instance.removeListener(_onFocusChange);
+    HardwareKeyboard.instance.removeHandler(_noteKeyboard);
+    _frames.dispose();
     _chord.dispose();
     _shellFocus.dispose();
     super.dispose();
@@ -87,6 +119,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void didUpdateWidget(covariant AppShell oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.uri != widget.uri) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _recordVisit());
+    }
     // Навигация (push/pop/go) могла оставить primaryFocus = null → глобальные
     // шорткаты молчат и macOS звенит NSBeep на каждую клавишу. Возвращаем фокус
     // шеллу после смены маршрута, если не печатаем и не открыта модалка.
@@ -164,8 +199,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     ) {
       if (next == null || next.seq == prev?.seq) return;
       final msg = next.goPlus
-          ? '“${next.title}” is GO+ only — can’t play without a subscription'
-          : '“${next.title}” is unavailable — skipped';
+          ? '“${next.title}” is GO+ only. It can’t play without a subscription'
+          : '“${next.title}” is unavailable, skipped';
       showToast(context, msg, duration: const Duration(seconds: 3));
     });
 
@@ -176,10 +211,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       final url = next.url;
       showToast(
         context,
-        'SoundCloud link copied · ${scLinkLabel(url)}',
+        'SoundCloud link copied: ${scLinkLabel(url)}',
         duration: const Duration(seconds: 10),
         action: (
-          label: 'open in Waveform',
+          label: 'Open in Waveform',
           onTap: () async {
             ref.read(clipboardWatcherProvider).markSeen(url);
             final route = await ref.read(soundcloudApiProvider).resolveUrl(url);
@@ -224,7 +259,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             actions: <Type, Action<Intent>>{
               PlayPauseIntent: CallbackAction<PlayPauseIntent>(
                 onInvoke: (_) {
-                  player.toggle();
+                  _playPause();
                   return null;
                 },
               ),
@@ -371,58 +406,41 @@ class _AppShellState extends ConsumerState<AppShell> {
               focusNode: _shellFocus,
               autofocus: true,
               onKeyEvent: (node, event) => _handleChordKey(event),
-              child: Consumer(
-                builder: (context, ref, _) {
-                  final omniOpen = ref.watch(omniboxOpenProvider);
-                  final queueOpen = ref.watch(queueVisibleProvider);
-                  return Stack(
-                    children: [
-                      Positioned.fill(
-                        child: _BackSwipe(
-                          onBack: () {
-                            if (context.canPop()) context.pop();
-                          },
-                          child: widget.child,
-                        ),
+              child: Listener(
+                onPointerDown: (_) => WaveInput.keyboard = false,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: _Frame(
+                        uri: widget.uri,
+                        frames: _frames,
+                        onBackSwipe: () => goBack(context, ref),
+                        child: widget.child,
                       ),
-                      // Queue-панель справа.
-                      if (queueOpen)
-                        const Positioned(
-                          top: AppTheme.topBarHeight,
-                          bottom: AppTheme.playerHeight,
-                          right: 0,
-                          width: 320,
-                          child: QueuePanel(),
-                        ),
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: FrostedBar(
-                          child: TopBar(location: widget.location),
-                        ),
-                      ),
-                      const Positioned(
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        child: FrostedBar(child: BottomPlayer()),
-                      ),
-                      // ⌘K-палитра: полноэкранный blur-фон + центрированная
-                      // модалка. Клик мимо — закрывает. Поверх TopBar/BottomPlayer.
-                      if (omniOpen) Positioned.fill(child: _OmniboxOverlay()),
-                      // H — keyboard-shortcuts help overlay.
-                      if (ref.watch(shortcutsOverlayOpenProvider))
-                        const Positioned.fill(child: ShortcutsOverlay()),
-                    ],
-                  );
-                },
+                    ),
+                    // ⌘K-палитра: полноэкранный blur-фон + центрированная
+                    // модалка. Клик мимо — закрывает.
+                    if (omniOpen) Positioned.fill(child: _OmniboxOverlay()),
+                    // H — keyboard-shortcuts help overlay.
+                    if (shortcutsOpen)
+                      const Positioned.fill(child: ShortcutsOverlay()),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// Space without a track starts My wave, as the idle player says.
+  void _playPause() {
+    if (ref.read(playerControllerProvider).track != null) {
+      ref.read(playerControllerProvider.notifier).toggle();
+    } else if (ref.read(authControllerProvider).isAuthenticated) {
+      ref.read(waveControllerProvider.notifier).start();
+    }
   }
 
   /// Кросс-платформенные шорткаты: делегирует чистому билдеру [buildShortcuts].
@@ -514,12 +532,12 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (url == null || url.isEmpty) {
       showToast(
         context,
-        'nothing to copy',
+        'Nothing to copy here',
         duration: const Duration(seconds: 2),
       );
       return;
     }
-    copyToClipboard(context, url, message: 'link copied', ref: ref);
+    copyToClipboard(context, url, message: 'Link copied', ref: ref);
   }
 
   /// Реакция на Enter на /track/:id. Если уже играет именно этот трек —
@@ -539,6 +557,113 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
     c.play(detail.track, queue: detail.related);
   }
+}
+
+/// The column on the left, the bar on top and the page, in this Tab order with
+/// the player of the column last. A page frame holds the queue itself; without
+/// one the queue gets a column here, and a narrow window has it over the page.
+class _Frame extends ConsumerWidget {
+  const _Frame({
+    required this.uri,
+    required this.frames,
+    required this.onBackSwipe,
+    required this.child,
+  });
+
+  final Uri uri;
+  final PageFrameRegistry frames;
+  final VoidCallback onBackSwipe;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final queueOpen = ref.watch(queueVisibleProvider);
+    final wide = ShellLayout.hasRailRoom(MediaQuery.sizeOf(context).width);
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Sidebar(uri: uri),
+          Expanded(
+            child: Column(
+              children: [
+                FocusTraversalOrder(
+                  order: const NumericFocusOrder(2),
+                  child: FocusTraversalGroup(child: TopBar(location: uri.path)),
+                ),
+                Expanded(
+                  child: FocusTraversalOrder(
+                    order: const NumericFocusOrder(3),
+                    child: FocusTraversalGroup(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: PageFrameScope(
+                                  registry: frames,
+                                  child: _BackSwipe(
+                                    onBack: onBackSwipe,
+                                    child: child,
+                                  ),
+                                ),
+                              ),
+                              ValueListenableBuilder(
+                                valueListenable: frames,
+                                builder: (context, count, _) => QueueColumn(
+                                  open: queueOpen && wide && count == 0,
+                                ),
+                              ),
+                            ],
+                          ),
+                          _QueueOverPage(open: queueOpen && !wide),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QueueOverPage extends StatelessWidget {
+  const _QueueOverPage({required this.open});
+
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) => SidePanelMotion(
+    open: open,
+    builder: (context, shown) => shown.isDismissed
+        ? const SizedBox.shrink()
+        : Align(
+            alignment: Alignment.centerRight,
+            child: SizedBox(
+              width: ShellLayout.queueOverlayWidth,
+              child: SlideFromRight(
+                shown: shown,
+                child: FocusTraversalGroup(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        left: BorderSide(color: context.colors.line),
+                      ),
+                    ),
+                    child: const QueuePanel(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+  );
 }
 
 /// Полноэкранный overlay: blur-фон + dim scrim + центрированная палитра.
@@ -661,7 +786,3 @@ class _BackSwipeState extends State<_BackSwipe> {
     );
   }
 }
-
-/// Отступы контента под фрост-хрому — добавляются к скроллу каждого экрана.
-const double kContentTop = AppTheme.topBarHeight;
-const double kContentBottom = AppTheme.playerHeight;
