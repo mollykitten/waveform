@@ -31,7 +31,6 @@ const _notRedone = <String>{
   'lib/features/recommendations/widgets/wave_energy.dart',
   'lib/features/recommendations/widgets/wave_hero.dart',
   'lib/features/search/search_screen.dart',
-  'lib/features/settings/settings_screen.dart',
   'lib/features/shortcuts/shortcuts_overlay.dart',
   'lib/features/stats/stats_screen.dart',
   'lib/features/track/track_screen.dart',
