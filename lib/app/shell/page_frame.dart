@@ -129,30 +129,41 @@ class _RightColumnState extends ConsumerState<_RightColumn> {
     );
   }
 
-  /// Over a rail the queue slides in; without one the column itself opens.
+  /// Over a rail the queue slides in; without one the column itself opens. The
+  /// tree is the same either way, so an open queue keeps its focus and scroll
+  /// when the rail empties under it.
   Widget _column(BuildContext context, Animation<double> shown) {
     final rail = widget.rail;
-    if (rail == null) return _OpeningColumn(shown: shown);
-    return _Column(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ExcludeFocus(
-            excluding: !shown.isDismissed,
-            child: SingleChildScrollView(
-              primary: false,
-              padding: const EdgeInsets.fromLTRB(
-                ShellLayout.railInset - 1,
-                4,
-                ShellLayout.railInset,
-                32,
+    if (rail == null && shown.isDismissed) return const SizedBox.shrink();
+    return ClipRect(
+      child: Align(
+        alignment: Alignment.centerLeft,
+        widthFactor: rail == null ? shown.value : 1,
+        child: _Column(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ExcludeFocus(
+                excluding: !shown.isDismissed,
+                child: SingleChildScrollView(
+                  primary: false,
+                  padding: const EdgeInsets.fromLTRB(
+                    ShellLayout.railInset - 1,
+                    4,
+                    ShellLayout.railInset,
+                    32,
+                  ),
+                  child: rail,
+                ),
               ),
-              child: rail,
-            ),
+              if (!shown.isDismissed)
+                SlideFromRight(
+                  shown: rail == null ? kAlwaysCompleteAnimation : shown,
+                  child: const QueuePanel(),
+                ),
+            ],
           ),
-          if (!shown.isDismissed)
-            SlideFromRight(shown: shown, child: const QueuePanel()),
-        ],
+        ),
       ),
     );
   }
