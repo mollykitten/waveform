@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
-import '../../recommendations/widgets/wave_hero.dart' show WaveRibbonPainter;
+import '../../recommendations/widgets/wave_ribbon.dart';
 import '../onboarding_kit.dart';
 import 'step_layout.dart';
 
-/// 03 — folding ribbons (the real [WaveRibbonPainter]) around the "my wave"
+/// 03 — folding ribbons (the real [WaveRibbon]) around the "my wave"
 /// mark, and three theses about how the queue is built.
 class WaveStep extends StatefulWidget {
   const WaveStep({super.key});
@@ -17,10 +17,6 @@ class WaveStep extends StatefulWidget {
 
 class _WaveStepState extends State<WaveStep> with TickerProviderStateMixin {
   late final _motion = StepMotion(this);
-  late final _ribbons = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 14),
-  );
 
   static const _points = [
     (
@@ -47,18 +43,10 @@ class _WaveStepState extends State<WaveStep> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _motion.sync(context);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _ribbons
-        ..stop()
-        ..value = 0;
-    } else if (!_ribbons.isAnimating) {
-      _ribbons.repeat();
-    }
   }
 
   @override
   void dispose() {
-    _ribbons.dispose();
     _motion.dispose();
     super.dispose();
   }
@@ -79,9 +67,7 @@ class _WaveStepState extends State<WaveStep> with TickerProviderStateMixin {
                   duration: 1400,
                   dy: 0,
                   scale: .94,
-                  child: RepaintBoundary(
-                    child: CustomPaint(painter: WaveRibbonPainter(_ribbons)),
-                  ),
+                  child: const WaveRibbon(open: true),
                 ),
               ),
             ),
