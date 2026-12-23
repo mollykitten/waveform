@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'colors.dart';
+import 'wave_colors.dart';
 
 /// Дизайн-система Waveform.
 ///
@@ -60,38 +61,41 @@ abstract final class AppTheme {
   );
 
   /// Тёмная тема — единственная на старте.
-  static ThemeData get dark {
+  static ThemeData get dark => _theme(WaveColors.dark);
+
+  static ThemeData _theme(WaveColors c) {
     final base = ThemeData.dark(useMaterial3: true);
     final textTheme = GoogleFonts.interTextTheme(
       base.textTheme,
-    ).apply(bodyColor: AppColors.textHi, displayColor: AppColors.textHi);
+    ).apply(bodyColor: c.textHi, displayColor: c.textHi);
 
     return base.copyWith(
-      scaffoldBackgroundColor: AppColors.bg,
-      canvasColor: AppColors.bg,
+      scaffoldBackgroundColor: c.bg,
+      canvasColor: c.bg,
       textTheme: textTheme,
-      colorScheme: const ColorScheme.dark(
-        surface: AppColors.surface,
-        primary: AppColors.acid,
-        secondary: AppColors.lime,
-        onPrimary: AppColors.bg,
-        onSurface: AppColors.textHi,
+      colorScheme: ColorScheme.dark(
+        surface: c.surface,
+        primary: c.accent,
+        secondary: c.lime,
+        onPrimary: c.bg,
+        onSurface: c.textHi,
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.border,
+      dividerTheme: DividerThemeData(
+        color: c.line,
         thickness: borderWidth,
         space: borderWidth,
       ),
-      iconTheme: const IconThemeData(color: AppColors.textMid, size: 18),
+      iconTheme: IconThemeData(color: c.textMid, size: 18),
+      extensions: [c],
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: AppColors.surface2,
-          border: border(),
+          color: c.surface2,
+          border: border(c.line),
           borderRadius: borderRadius,
         ),
-        textStyle: mono(size: 11, color: AppColors.textHi),
+        textStyle: mono(size: 11, color: c.textHi),
       ),
     );
   }
