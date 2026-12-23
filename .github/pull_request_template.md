@@ -21,9 +21,8 @@ Closes #
 
 - [ ] `flutter analyze` reports **no issues**
 - [ ] `flutter test` passes
-- [ ] Follows the **design contract** in `CLAUDE.md` (dark minimal, brutalist
-      radii/borders, **JetBrains Mono for all numbers/timecodes**, acid orange
-      only for active elements)
+- [ ] Follows the **design contract** in `docs/design.md` (UI kit parts, theme
+      colours and type, checked in dark and light)
 - [ ] No mock data leaks into the live app (mocks stay behind `--dart-define=MOCK=true`)
 - [ ] No secrets/tokens committed (client_id is scraped at runtime; tokens live in secure storage)
 - [ ] Updated docs (README / `CLAUDE.md`) if behavior or architecture changed
