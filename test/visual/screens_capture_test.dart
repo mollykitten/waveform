@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:waveform_app/app/app.dart';
 import 'package:waveform_app/app/router.dart';
+import 'package:waveform_app/app/theme/theme_mode_provider.dart';
 import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
 import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
@@ -27,7 +28,8 @@ import '../recommendations/visual_test_fonts.dart';
 import '../support/fake_audio_engine.dart';
 
 // Opt in by writing a label (`before`, `after`) into this ignored marker, then
-// compare the folders under build/visual-review/screens with `diff -rq`.
+// compare the folders under build/visual-review/screens with `diff -rq`. Each
+// label holds a `dark` and a `light` folder.
 final _marker = File('build/visual-review/.capture-screens');
 
 const _sizes = [Size(1440, 900), Size(960, 640), Size(1440, 2400)];
@@ -88,7 +90,10 @@ void main() {
     }
   });
 
-  for (final size in _sizes) {
+  for (final (theme, size) in [
+    for (final theme in [ThemeMode.dark, ThemeMode.light])
+      for (final size in _sizes) (theme, size),
+  ]) {
     final suffix = '${size.width.toInt()}x${size.height.toInt()}';
 
     Future<void> shoot(WidgetTester tester, String name) async {
@@ -98,7 +103,9 @@ void main() {
       await tester.runAsync(() async {
         final image = await boundary.toImage();
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-        final directory = Directory('build/visual-review/screens/$label');
+        final directory = Directory(
+          'build/visual-review/screens/$label/${theme.name}',
+        );
         await directory.create(recursive: true);
         await File(
           '${directory.path}/$name-$suffix.png',
@@ -107,7 +114,7 @@ void main() {
       });
     }
 
-    testWidgets('capture screens at $suffix', (tester) async {
+    testWidgets('capture ${theme.name} screens at $suffix', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -144,6 +151,7 @@ void main() {
               child: ProviderScope(
                 key: UniqueKey(),
                 overrides: [
+                  initialThemeModeProvider.overrideWithValue(theme),
                   soundcloudApiProvider.overrideWithValue(
                     const MockSoundcloudApi(),
                   ),
@@ -243,7 +251,9 @@ void main() {
         FlutterError.onError = onError;
       }
       for (final error in layoutErrors.toSet()) {
-        debugPrint('captured error at $suffix: ${error.split('\n').first}');
+        debugPrint(
+          'captured error in ${theme.name} at $suffix: ${error.split('\n').first}',
+        );
       }
     }, skip: !enabled);
   }

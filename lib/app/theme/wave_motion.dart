@@ -10,6 +10,7 @@ abstract final class WaveMotion {
   static const panel = Duration(milliseconds: 260);
   static const cover = Duration(milliseconds: 280);
   static const color = Duration(milliseconds: 400);
+  static const theme = Duration(milliseconds: 300);
 
   /// Entering and leaving.
   static const easeOut = Cubic(0.23, 1, 0.32, 1);

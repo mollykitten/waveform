@@ -33,6 +33,7 @@ final _urlProvider = NotifierProvider<_Url, String?>(_Url.new);
 class _Probe {
   late WaveColors colors;
   late TextStyle small;
+  late ThemeData theme;
 }
 
 class _Harness {
@@ -68,6 +69,7 @@ class _Harness {
             builder: (context) {
               probe.colors = context.colors;
               probe.small = context.type.small;
+              probe.theme = Theme.of(context);
               return const SizedBox();
             },
           ),
@@ -126,6 +128,20 @@ void main() {
 
     expect(h.probe.colors, _tinted(_red));
     expect(h.probe.small.color, h.probe.colors.textMid);
+  });
+
+  testWidgets('Material parts take the cover palette too', (tester) async {
+    final h = _harness((_) async => _red);
+    await h.pump(tester);
+    h.play(_a);
+    await tester.pumpAndSettle();
+
+    final theme = h.probe.theme;
+    final colors = h.probe.colors;
+    expect(theme.popupMenuTheme.color, colors.surface2);
+    expect(theme.scrollbarTheme.thumbColor!.resolve({}), colors.wave);
+    expect(theme.textSelectionTheme.cursorColor, colors.accent);
+    expect(theme.tooltipTheme.textStyle!.color, colors.textHi);
   });
 
   testWidgets('a light theme takes the light palette', (tester) async {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/appearance_prefs.dart';
 import '../../app/theme/wave_colors.dart';
 import '../../app/theme/wave_motion.dart';
@@ -128,6 +129,7 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
   late WaveColors _from;
   late WaveColors _shown;
   Brightness? _brightness;
+  ThemeData? _theme;
 
   /// The palette flips with the theme's brightness in one step, unlike the
   /// theme's own colours, so it gets the same transition as a new cover.
@@ -162,6 +164,18 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Kept while the colours stay the same: an equal but new theme would rebuild
+  /// everything below.
+  ThemeData _themeOf(WaveColors colors, Brightness brightness) {
+    final last = _theme;
+    if (last != null &&
+        last.brightness == brightness &&
+        last.extension<WaveColors>() == colors) {
+      return last;
+    }
+    return _theme = AppTheme.of(colors, brightness);
   }
 
   /// Recomputed on every build, so a theme change passes straight through.
@@ -204,9 +218,7 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
                 WaveMotion.easeInOut.transform(_controller.value),
               );
         return Theme(
-          data: theme.copyWith(
-            extensions: [...theme.extensions.values, colors],
-          ),
+          data: _themeOf(colors, theme.brightness),
           child: DefaultTextStyle.merge(
             style: TextStyle(color: colors.textHi),
             child: IconTheme.merge(

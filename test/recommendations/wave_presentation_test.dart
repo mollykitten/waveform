@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/app/theme/app_theme.dart';
@@ -187,8 +186,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.runAsync(() => GoogleFonts.pendingFonts());
-    await tester.pump();
     final heroSize = tester.getSize(find.byType(WaveHero));
     expect(heroSize.height, inInclusiveRange(280, 400));
     expect(heroSize.width, lessThanOrEqualTo(880));

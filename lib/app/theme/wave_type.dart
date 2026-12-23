@@ -36,6 +36,21 @@ class WaveType {
 
   static const String fontFamily = 'Geologica';
 
+  /// System fonts for what Geologica lacks: `⌘ ⇧ ⌥ ⌃ ◆` and other scripts.
+  /// Named so that each platform picks its own interface font first.
+  static const List<String> fontFamilyFallback = [
+    // macOS
+    '.AppleSystemUIFont',
+    // Windows
+    'Segoe UI',
+    'Segoe UI Symbol',
+    // Linux
+    'Noto Sans',
+    'DejaVu Sans',
+    'Noto Sans Symbols',
+    'Noto Sans Symbols 2',
+  ];
+
   final TextStyle display;
   final TextStyle title;
   final TextStyle section;
@@ -55,6 +70,7 @@ class WaveType {
     double em = 0,
   }) => TextStyle(
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: size,
     height: height,
     fontWeight: weight,
