@@ -4,17 +4,28 @@ import 'dart:io';
 import 'package:desktop_webview_window/desktop_webview_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app/app.dart';
+import 'app/theme/appearance_prefs.dart';
+import 'app/theme/font_license.dart';
+import 'app/theme/theme_mode_provider.dart';
 import 'core/audio/media_controls.dart';
 import 'core/audio/waveform_audio_handler.dart';
+import 'core/cover/cover_providers.dart';
 import 'core/log/talker.dart';
+import 'core/storage/prefs_store.dart';
 import 'core/update/update_controller.dart';
 import 'features/onboarding/onboarding_gate.dart';
+import 'shared/widgets/cover_tone.dart' show coverToneUrlProvider;
+
+/// These carry the full artwork url, which must stay out of /logs.
+bool isLoggedProvider(ProviderBase<Object?> provider) =>
+    provider.from != coverSeedProvider && provider != coverToneUrlProvider;
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +33,8 @@ Future<void> main(List<String> args) async {
   // WebView titlebars run this entrypoint in a secondary Flutter engine
   // without the primary window/audio plugins. Do not bootstrap the app there.
   if (runWebViewTitleBarWidget(args)) return;
+
+  registerFontLicenses();
 
   // just_audio has no native Windows/Linux implementation (the channel call
   // throws MissingPluginException and every track ends up "unavailable"), so
@@ -59,6 +72,12 @@ Future<void> main(List<String> args) async {
   final handler = await initMediaControls(talker);
   setAudioHandlerSingleton(handler);
 
+  // Внешний вид читаем до первого кадра, чтобы не мигала чужая тема.
+  const prefs = PrefsStore();
+  final themeMode = await readThemeMode(prefs);
+  final coverColor = await readCoverColor(prefs);
+  final reduceMotion = await readReduceMotion(prefs);
+
   // 2) Создаём ProviderContainer с overrides — отсюда же его поднимет
   //    UncontrolledProviderScope.
   final container = ProviderContainer(
@@ -70,10 +89,16 @@ Future<void> main(List<String> args) async {
           printProviderUpdated: false, // плеер тикает позицией — был бы флуд
           printProviderDisposed: false,
           printProviderFailed: true,
+          providerFilter: isLoggedProvider,
         ),
       ),
     ],
-    overrides: [talkerProvider.overrideWithValue(talker)],
+    overrides: [
+      talkerProvider.overrideWithValue(talker),
+      initialThemeModeProvider.overrideWithValue(themeMode),
+      initialCoverColorProvider.overrideWithValue(coverColor),
+      initialReduceMotionProvider.overrideWithValue(reduceMotion),
+    ],
   );
   handler.container = container;
 

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api/soundcloud_api.dart';
 import '../core/api/webview_login.dart';
 import '../features/auth/login_dialog.dart';
-import 'widgets/toast.dart';
+import 'ui/toast.dart';
 
 /// Реакция UI на исход API-write (лайк/репост). Тихо при [LikeOutcome.ok]; при
 /// `blocked` — предложение пройти верификацию в браузере (капча/анти-абуз,
@@ -17,10 +17,10 @@ void showWriteOutcome(
   if (outcome == LikeOutcome.expired) {
     showToast(
       context,
-      'session expired — sign in again',
+      'Your session has expired',
       duration: const Duration(seconds: 6),
       action: (
-        label: 'sign in',
+        label: 'Sign in',
         onTap: () {
           if (context.mounted) showLoginDialog(context);
         },
@@ -32,11 +32,11 @@ void showWriteOutcome(
   showToast(
     context,
     blocked
-        ? 'SoundCloud blocked this action — likely a captcha/VPN check'
-        : "couldn't update $verb",
+        ? 'SoundCloud wants to check that you are human'
+        : "Couldn't save your $verb",
     duration: Duration(seconds: blocked ? 6 : 3),
     action: blocked
-        ? (label: 'verify', onTap: WebviewLogin.openVerification)
+        ? (label: 'Verify', onTap: WebviewLogin.openVerification)
         : null,
   );
 }

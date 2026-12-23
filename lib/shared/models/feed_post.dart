@@ -7,6 +7,7 @@ class FeedPost {
   const FeedPost({
     required this.id,
     required this.actor,
+    this.actorPermalink,
     required this.action,
     required this.timeAgo,
     required this.track,
@@ -16,6 +17,9 @@ class FeedPost {
 
   final String id;
   final String actor;
+
+  /// The slug of their page; the name is not one.
+  final String? actorPermalink;
   final FeedAction action;
   final String timeAgo;
   final Track track;
@@ -24,6 +28,12 @@ class FeedPost {
 
   String get actionLabel =>
       action == FeedAction.reposted ? 'reposted a track' : 'posted a track';
+
+  /// For the way to `/artist/:handle`.
+  String get actorHandle => switch (actorPermalink) {
+    final permalink? when permalink.isNotEmpty => permalink,
+    _ => actor,
+  };
 
   String get actorSeed => 'actor-$id';
 }

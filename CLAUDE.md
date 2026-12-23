@@ -2,29 +2,29 @@
 
 ## Что это
 Кроссплатформенный десктопный SoundCloud-клиент на Flutter для macOS, Windows, Linux.
-Эстетика: минимализм, ближе к каноничному SoundCloud, но темнее и тише.
+Эстетика: спокойные нейтральные страницы и одна цветная боковая колонка.
 
 ## Дизайн-контракт
 
-**Тема:** тёмная по умолчанию (светлую добавим позже).
+Значения и правила — [docs/design.md](docs/design.md), здесь только главное.
 
-**Палитра:**
-- bg `#0A0A0A`, surface `#111111`, surface2 `#1A1A1A`
-- border `#2A2A2A`, borderDim `#1A1A1A`, waveDim `#3A3A3A`
-- textHi `#F5F5F5`, textMid `#888888`, textLow `#555555`
-- acid `#FF5500` (SoundCloud orange — только активные элементы)
-- lime `#C6FF00` (второй акцент: метки и маркеры)
-
-**Типографика:**
-- Inter — основной текст, заголовки
-- JetBrains Mono — все числа, тайм-коды, технические метки
-
-**Структура канона SoundCloud:**
-- Обложка трека 160×160 слева
-- Waveform во всю ширину карточки справа от обложки
-- Метаданные (лайки, репосты, длительность) снизу моно-шрифтом
-- Активный (играющий) waveform — оранжевые бары для прослушанной части, `waveDim` для непрослушанной
-- Радиусы 3px (брутальные углы), borders 0.5px
+- **Тема:** тёмная и светлая, по системе или по выбору в настройках. Любую
+  правку интерфейса смотреть в обеих.
+- **Цвет:** роли `context.colors` (`lib/app/theme/wave_colors.dart`): `bg`,
+  `surface`, `surface2`, `line`, `textHi`, `textMid`, `wave`, `waveLow`,
+  `accent`. Литералы цвета в экранах запрещены тестом.
+- **Цвет обложки** красит только боковую колонку, «Мою волну» и онбординг
+  (`CoverTone`, расчёт в `lib/core/cover/`). Страницы цвет не меняют — решение
+  владельца 2026-12.
+- **Шрифт:** Geologica из `assets/fonts`, стили `context.type`, не мельче 13.
+  Числа и тайм-коды — `context.type.numbers`.
+- **Форма и движение:** `WaveShape`, `WaveMotion`, значки `WaveIcons`. То, что
+  вызвано с клавиатуры, не анимируется; учитывать reduced motion.
+- **UI-кит:** `lib/shared/ui/ui.dart`, все состояния — экран `/kit` в
+  debug-сборке. Экраны собираются из него; чего не хватает — добавлять в кит, а
+  не в экран (`test/app/ui_kit_usage_test.dart`).
+- **Каркас:** слева колонка с навигацией и плеером (256), сверху строка (52),
+  справа колонка страницы (340, от ширины окна 1180) — `lib/app/shell/`.
 
 **Лого:** 5 вертикальных оранжевых баров разной высоты (стилизованная waveform).
 Геометрия = `WaveLogo`. В иконке приложения первые 3 бара acid, последние 2 waveDim
@@ -39,7 +39,6 @@
 dependencies:
   flutter_riverpod: ^2.5.1
   go_router: ^14.2.0
-  google_fonts: ^6.2.1
   just_audio: ^0.9.39
   audio_service: ^0.18.13
   cached_network_image: ^3.3.1
@@ -54,11 +53,13 @@ lib/
 ├── main.dart
 ├── app/
 │   ├── app.dart
-│   ├── theme/{colors.dart, app_theme.dart}
+│   ├── theme/      # WaveColors, WaveType, WaveShape, WaveMotion, WaveIcons
+│   ├── shell/      # колонка, верхняя строка, PageFrame, правая колонка
 │   └── router.dart
 ├── core/
 │   ├── api/        # SoundCloud client, OAuth 2.1 + PKCE
 │   ├── audio/      # just_audio + audio_service
+│   ├── cover/      # цвет из обложки
 │   └── storage/    # file-based token store (path_provider, sandboxed)
 ├── features/
 │   ├── auth/
@@ -66,8 +67,10 @@ lib/
 │   ├── search/
 │   ├── track/
 │   ├── library/
-│   └── player/     # mini + full
-└── shared/widgets/ # переиспользуемые компоненты
+│   └── player/
+└── shared/
+    ├── ui/         # UI-кит
+    └── widgets/    # строка трека, плитка, обложка, waveform
 ```
 
 ## Реальность API
@@ -78,18 +81,14 @@ lib/
 
 ## Дорожная карта
 1. ✅ Дизайн-направление и название
-2. ✅ Дизайн-система в Dart (colors, theme, mono helper, токены отступов)
-3. ✅ Экраны на моках: shell с навигацией Home/Feed/Library, TopBar + BottomPlayer (persistent), CustomPainter waveform, карусели подборок, правый рейл
-   - Home: from your stream + карусели (more/recently/mixed/albums/stations/liked by/made for you/new crew)
-   - Feed: лента waveform-постов с баром действий
-   - Library: вкладки overview/likes/playlists/albums/stations/following/history
-   - Плеер: shuffle/prev/play/next/repeat, like, скраб по waveform (мок-тикер)
-   - Экран трека (/track/:id): hero + waveform с маркерами комментариев, комментарии с таймкодами, related tracks
-   - Экран артиста (/artist/:handle): шапка (аватар + моно-счётчики + follow), вкладки, popular tracks + albums/playlists
-   - Apple-touch: Pressable (spring press), frosted chrome (BackdropFilter TopBar/Player, контент скроллится под баром), мягкие переходы экранов
+2. ✅ Дизайн-система в Dart (редизайн 2026-12: роли цвета, шрифт, формы, движение, UI-кит)
+3. ✅ Экраны (все переделаны в 2026-12): главная, лента, «Моя волна», трек,
+   артист, плейлист, поиск, библиотека (likes / playlists / albums / following /
+   history), статистика, настройки, онбординг. Вкладок overview и stations и
+   свёрнутого плеера больше нет.
 4. ✅ Аудио-плеер:
    - ✅ just_audio: реальное воспроизведение HLS (lib/core/audio/audio_engine.dart за провайдером, PlayerController резолвит transcoding→m3u8 и играет; мок-тикер убран)
-   - ✅ audio_service: медиа-контролы ОС (now-playing, медиа-клавиши) — пока только macOS: в pubspec только `audio_service`, бэкендов MPRIS/SMTC нет
+   - ✅ audio_service: медиа-контролы ОС (now-playing, медиа-клавиши): macOS, Windows (SMTC), Linux (MPRIS); Windows и Linux на живых машинах не проверены
 5. 🔄 Замена моков на реальный API:
    - ✅ api-v2 живой по умолчанию (client_id-скрейп + DTO + мапперы); моки только под `--dart-define=MOCK=true`/тесты
    - ✅ Логин per-user через WebView (oauth_token), персональные ручки и рейл под auth-гейтом
@@ -108,16 +107,16 @@ lib/
 До публикации текущего кода новые фичи не берём.
 
 **Горизонт 1 — платформенный паритет** (тезис «кроссплатформенность как условие»):
-- медиа-клавиши и now-playing на Windows (SMTC) и Linux (MPRIS) — сейчас только macOS;
+- медиа-клавиши и now-playing на Windows (SMTC) и Linux (MPRIS) — в коде, ждут проверки на машинах;
 - нормальный логин на Windows (сейчас ручная вставка oauth_token);
 - deep-link `waveform://` на Windows/Linux — в коде, ждёт проверки на машинах;
 - Windows code-signing.
 
 **Горизонт 2 — фичи, по одной на релиз** (порядок — ценность к усилию):
 1. Shuffle всех лайков — реализовано (`loadAll()` и shuffle полной коллекции).
-2. Light theme + следование системному appearance.
+2. Light theme + следование системному appearance — реализовано в редизайне.
 3. Reduced-motion и клавиатурная навигация — реализованы; полный VoiceOver-проход впереди.
-4. Heatmap прослушиваний 7×24.
+4. Heatmap прослушиваний 7×24 — реализован.
 5. Lyrics — последним: у SoundCloud нет эндпоинта, нужен сторонний источник.
 
 **Рекомендации и источники кандидатов (статус 2026-10-27).** В исходном коде
@@ -168,11 +167,6 @@ CF по весу соседа и давности его лайка, без фи
 Сделано вне нумерации: экран плейлиста `/playlist/:id` (карусели главной ведут на него), громкость в плеере, логи Talker.
 - **Shuffle all likes.** Кнопка в library/likes догружает страницы лайков через
   `loadAll()`, перемешивает полную коллекцию и запускает её с shuffle.
-- **Правый рейл переосмыслен (UX):** убрана подставная секция «artists you should follow»
-  и фейковая карточка-счётчик. Вместо них — профиль-карточка (тап → свой
-  `/artist`, лёгкий ◆ lime-акцент), три тайла-шортката с реальными счётчиками
-  (likes/playlists/following → `/library?tab=…`), превью последних лайков (`see all` →
-  likes) и история. Только реальные данные.
 - **Liked-state.** `likedTracksProvider` (множество ID лайков из `/users/{id}/track_likes`)
   — единый источник подсветки «liked» в списках (`TrackRow` сердечко) и в плеере. Плеер
   ставит `liked` из множества при `play`, `toggleLike` пишет в API (PUT/DELETE
@@ -189,7 +183,7 @@ CF по весу соседа и давности его лайка, без фи
   'SUB_HIGH_TIER'`, или все транскодинги — превью (`snipped`). Наличие
   зашифрованного транскодинга GO+ НЕ означает: DRM-треки дистрибьюторов
   (`policy: ALLOW`) играют без подписки и бейджа не получают. Бейдж
-  `GoPlusBadge` — в `TrackRow`, BottomPlayer и шапке трека; кнопка play не
+  `GoPlusBadge` — в `TrackRow`, плеере и шапке трека; кнопка play не
   блокируется. Если GO+ трек не проигрался, тост «GO+ only — can’t play
   without a subscription» (`Unplayable.goPlus`), иначе общий «unavailable —
   skipped». `policy`/`monetization_model` могут не приходить в search/stream/
@@ -217,13 +211,10 @@ CF по весу соседа и давности его лайка, без фи
   общий «unavailable — skipped»).
   Windows/Linux-джобы падают на любом `*.wvd`. В публичных доках/README не
   описываем, как получить профиль, и не упоминаем инструменты дампа.
-- **Tiles ↔ list переключатель.** `viewModeProvider` + `ViewToggle` + новый
-  `CollectionRow` — в library + search/playlists. Персистится в `prefs.json`.
-- **Экран /settings.** Account (avatar + sign in/out), view (тогл), cache
-  (clear cover cache), logs (→ /logs), about (version + GitHub-link). Иконка-
-  шестерёнка в TopBar.
+- **Плитки или список.** `viewModeProvider` — в лайках, библиотеке и поиске,
+  персистится в `prefs.json`.
 - **Shuffle всей коллекции на плейлисте.** `SoundcloudApi.allPlaylistTracks(id)`
-  гидрит весь сет (батчи `/tracks?ids=…`); кнопка «shuffle all» рядом с «play».
+  гидрит весь сет (батчи `/tracks?ids=…`); кнопка Shuffle рядом с Play.
 - **Track-page actions wired.** Like / repost (новый `repostedTracksProvider`,
   PUT/DELETE `/users/{me}/track_reposts/{id}`) / share (copy permalink) / more
   (popup: copy / open on SoundCloud).
@@ -245,42 +236,33 @@ CF по весу соседа и давности его лайка, без фи
 - **Phase 1 — Visual.** Hero cover→detail (`Hero(tag: 'cover-track-{id}'
   / 'cover-playlist-{id}')`, `CachedNetworkImage.fadeInDuration: zero`
   чтобы не конкурировать с Hero). `EmptyState` (icon+title+sub+CTA)
-  вместо пустых сеток. `SkeletonBox` + `AsyncView.skeleton` —
-  `_HomeSkeleton` на первом пейнте Home. Optimistic +/-1 на лайке/репосте
+  вместо пустых сеток, `WaveSkeleton` при загрузке. Optimistic +/-1 на лайке/репосте
   (`_likesDelta`/`_repostsDelta` в `_ActionBar`). Volume scroll-wheel
   + tooltip с `xx%`. Buffered третий тиер на waveform
   (`AudioEngine.bufferedPositionStream` → `PlayerState.buffered` →
   `WaveformView.buffered`).
 - **Phase 2 — Omnibox + shortcuts + right-click.** ⌘K-палитра по
-  центру экрана (Raycast/Spotlight) поверх полноэкранного
-  `BackdropFilter.blur(18)` + dim. TopBar-поле — триггер-кнопка с
+  центру экрана (Raycast/Spotlight) поверх
+  затемнения. Поле в верхней строке — триггер-кнопка с
   ⌘K-чипом, показывает `controller.text` или `playing: artist — title`.
   `omniboxOpenProvider` (Notifier<bool>) — источник правды; модалка
   использует `FocusScope(autofocus: true, onKeyEvent: Esc)` —
   `KeyboardListener` крал фокус. Глобальные shortcuts (Shortcuts +
-  Actions в AppShell): Space play/pause, ←/→ prev/next, ↑/↓ volume
-  ±0.05, ⌘K/⌘F omnibox, ⌘L likes, ⌘, settings, ⌘+Shift+L logs.
+  Actions в AppShell): весь список — `lib/features/shortcuts/shortcut_list.dart`,
+  держать в согласии с `lib/app/shortcut_bindings.dart`.
   Внешний `Focus(canRequestFocus: false, onKeyEvent: handled)`
   глотает unmatched keys чтобы macOS NSBeep не дзынькал. Right-click
   context menu на `TrackRow` через `Listener(onPointerDown:
   kSecondaryButton)` — НЕ через `GestureDetector.onSecondaryTapDown`,
-  тот конкурирует в gesture arena с вложенным Pressable. Меню: play /
-  add to queue / like / repost / copy link / open on SC / open artist /
-  open track page.
-- **Phase 3 — Queue + collapse + ambient.** Публичный queue API в
+  тот конкурирует в gesture arena с вложенной кнопкой.
+- **Phase 3 — Queue.** Публичный queue API в
   `PlayerController` (`upcomingTracks` getter, `currentQueueIndex`,
   `reorderUpcoming(old, new)`, `removeFromQueue(id)`, `addToQueue(t)`)
   + `queueVersion: int` в `PlayerState` (bump на каждую мутацию, чтобы
   UI re-derived). Floating queue-панель справа
   (`lib/features/queue/queue_panel.dart`, ReorderableListView,
-  toggleable через `queueVisibleProvider`). BottomPlayer collapse
-  (`playerCollapsedProvider`, 44px-бар с cover+ticker+play/next).
-  Ambient cover backdrop — full window width, blur 80, dim 0.55,
-  градиент в bg к низу. Полноэкранный page-level Stack в
-  `track_screen.dart` и `playlist_screen.dart` (вне ConstrainedBox(940)
-  — иначе ambient был бы только в центральной колонке).
-  `palette_generator` выпилен (был слишком слабый — gradient почти не
-  видно).
+  toggleable через `queueVisibleProvider`). Очередь занимает
+  правую колонку, в узком окне открывается поверх страницы.
 - **Phase 4 — Audio: gapless + crossfade + OS keys.** AudioEngine
   refactored на 2 `AudioPlayer` (`_a`, `_b`) + `_active` pointer;
   streams через broadcast-controller'ы, привязка пере-binds на swap'е
@@ -320,32 +302,19 @@ CF по весу соседа и давности его лайка, без фи
   тянет до 8 страниц × 50 (= 400 records), агрегирует:
   `totalPlays`, `uniqueTracks`, `uniqueArtists`, `totalListened
   Duration`, `topArtists [{name,count}]`, `topGenres [{genre,count}]`.
-  `/stats` экран: 3 hero-тайла (plays/artists/hours, mono large) +
-  top 10 артистов с progress-bar'ами (LinearProgressIndicator
-  scaled by count) + top genres pills. Empty state на anon / fresh
-  account. Right rail: «view listening stats →» CTA под профильной
-  карточкой (только authed).
 - **Phase 7 — Packaging.** `CHANGELOG.md` (Keep-a-Changelog) +
   расширенный README "What works today" + Install (signed DMG,
   Windows zip, Linux tar.gz). `pubspec.yaml`: `version: 0.1.0+1`.
   `_kAppVersion = '0.1.0'`.
 
-### UX-полировка после демо-цикла (центральная палитра + cover-фон)
+### UX-полировка после демо-цикла
 - **⌘K-палитра по центру.** Раньше была anchored под TopBar; теперь
-  полноэкранный overlay поверх `BackdropFilter.blur(18)` + dim(0.45).
-  Modal: scale+fade 200ms easeOutCubic, Esc/click-вне закрывают,
+  полноэкранный overlay поверх затемнения (размытие убрано ради плавности),
+  появляется без анимации. Esc/click-вне закрывают,
   shared `omniboxControllerProvider` переживает закрытие (повторное
   ⌘K возвращает к тому же тексту). Sections: actions / from soundcloud
   (top 3 tracks + 2 playlists + 2 artists из `searchProvider(q)`) /
-  recent. TopBar — триггер-кнопка (`_SearchField` теперь Text-based).
-- **Cover-blur ambient.** `AmbientBackdrop` self-contained виджет
-  (без child) рендерится в Stack page-level (`track_screen.dart` /
-  `playlist_screen.dart`) как `Positioned(top:0, left:0, right:0)`.
-  Покрывает всю ширину окна, blur 80, dim 0.55, gradient в bg к низу.
-- **TopBar полнее.** `AppTheme.topBarHeight: 56 → 76` (28px на
-  macOS traffic-lights overlay + 48px контент). `leftPad: 80 → 16`,
-  `topPad: 28` — убран странный macOS gap. _SearchField — Text-based
-  trigger (controller.text или playing).
+  recent.
 - **Volume через ↑/↓.** `VolumeUp/DownIntent` ±0.05 clamped. В
   TextField'ах стрелки нормально работают для каретки (Shortcuts
   пропускает после TextField-consumption).
@@ -356,9 +325,6 @@ CF по весу соседа и давности его лайка, без фи
   конкурировал в gesture arena с вложенным Pressable. Заменено на
   `Listener(onPointerDown: kSecondaryButton check)` — не лезет в
   арену, primary-тап остаётся, two-finger-tap ловится.
-- **Pressable hover вырезан.** Рисовал квадратный halo вокруг
-  круглых аватарок / icon-кнопок. Параметр `hoverFill` остался как
-  `@Deprecated` no-op.
 - **Динамический window title.** `window_manager: ^0.5.x`. main
   `waitUntilReadyToShow(WindowOptions(title, minimumSize: 960×640,
   titleBarStyle: hidden), …)` → setTitle/show/focus. AppShell
@@ -400,7 +366,6 @@ CF по весу соседа и давности его лайка, без фи
    повторно и пушить только `v0.4.0`: см. [docs/releasing.md](docs/releasing.md).
 
 ## Идеи / бэклог
-- **Light theme** + system-appearance follow.
 - **Official OAuth 2.1 + PKCE** (если SoundCloud откроет регистрацию).
 - **Drag tracks между плейлистами** (web-SC этого почти не даёт).
 - **Lyrics view** на странице трека.
@@ -409,9 +374,6 @@ CF по весу соседа и давности его лайка, без фи
   SmartScreen ругается.
 - **Notarization-проверка на чистой macOS-машине** после первого
   релиза — staple валидно работает?
-- **Listening stats: hour-of-week heatmap** (data есть через
-  `played_at` в `/me/play-history`, нужен `historyPageWithTime` метод
-  + CustomPainter сетки 7×24).
 - **Audio_service: configurable mini-window mode** (always-on-top
   компактное 300×120 окно «just the player»).
 - **Deep-link схема `waveform://`.** macOS — Info.plist CFBundleURLTypes.
@@ -440,8 +402,8 @@ CF по весу соседа и давности его лайка, без фи
 ## Договорённости
 - Feature-first структура
 - Riverpod для состояния, go_router для навигации
-- Все цифры/тайм-коды/адреса — через `AppTheme.mono()` helper
-- Acid orange используется скупо: только активные элементы
+- Экраны — только из UI-кита, цвета, шрифт и движение — из темы
+- Оранжевый скупо: играет сейчас, главное действие, активная вкладка, фокус
 - **Авторство коммитов.** Автор и коммиттер всех коммитов — `alina
   <hi@kitten.ac>` (публичный verified-email профиля с 2026-10, прежний
   `hi@alina.sh` не использовать; прописан в local

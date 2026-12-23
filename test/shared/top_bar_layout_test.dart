@@ -7,9 +7,13 @@ import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
 import 'package:waveform_app/core/log/talker.dart';
 import 'package:waveform_app/features/omnibox/omnibox_providers.dart';
+import 'package:waveform_app/features/player/widgets/volume_button.dart';
+import 'package:waveform_app/shared/ui/ui.dart';
 import 'package:waveform_app/shared/widgets/top_bar.dart';
+import 'package:waveform_app/shared/widgets/window_controls.dart';
 
 import '../support/fake_audio_engine.dart';
+import '../support/kit_finders.dart';
 
 void main() {
   testWidgets('top bar keeps account at the right edge across window widths', (
@@ -38,26 +42,21 @@ void main() {
       tester.element(find.byType(TopBar)),
     );
 
-    final account = find
-        .ancestor(of: find.text('log in'), matching: find.byType(Container))
-        .first;
-    for (final width in [960.0, 1280.0, 1600.0]) {
+    final account = find.widgetWithText(WaveButton, 'Sign in');
+    final reserved = needsWindowControls ? windowControlsWidth + 12 : 24.0;
+    for (final width in [704.0, 960.0, 1280.0, 1600.0]) {
       tester.view.physicalSize = Size(width, 720);
       await tester.pump();
 
-      expect(find.text('home'), findsOneWidget);
-      expect(find.text('my wave'), findsOneWidget);
-      final search = find.text('search tracks, artists, playlists…');
-      expect(search, findsOneWidget);
-      expect(tester.getRect(search).width, greaterThan(0));
-      expect(find.byTooltip('logs'), findsOneWidget);
-      expect(find.byTooltip('queue'), findsOneWidget);
-      expect(find.byTooltip('settings'), findsOneWidget);
-      expect(find.text('log in'), findsOneWidget);
-      expect(tester.getRect(account).right, closeTo(width - 16, 0.5));
+      for (final label in ['Back', 'Forward', 'Settings']) {
+        expect(iconButton(label), findsOneWidget);
+      }
+      expect(find.byType(VolumeButton), findsOneWidget);
+      expect(tester.getRect(find.text('Search')).width, greaterThan(0));
+      expect(tester.getRect(account).right, closeTo(width - reserved, 0.5));
       expect(tester.takeException(), isNull);
     }
-    await tester.tap(find.text('search tracks, artists, playlists…'));
+    await tester.tap(find.text('Search'));
     await tester.pump();
     expect(container.read(omniboxOpenProvider), isTrue);
   });

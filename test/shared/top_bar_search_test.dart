@@ -36,16 +36,16 @@ void main() {
       tester.element(find.byType(TopBar)),
     );
     final controller = container.read(omniboxControllerProvider);
-    expect(find.text('search tracks, artists, playlists…'), findsOneWidget);
+    expect(find.text('Search'), findsOneWidget);
 
     controller.text = 'ambient mix';
     await tester.pump();
     expect(find.text('ambient mix'), findsOneWidget);
-    expect(find.text('search tracks, artists, playlists…'), findsNothing);
+    expect(find.text('Search'), findsNothing);
 
     controller.clear();
     await tester.pump();
-    expect(find.text('search tracks, artists, playlists…'), findsOneWidget);
+    expect(find.text('Search'), findsOneWidget);
     expect(find.text('ambient mix'), findsNothing);
   });
 }

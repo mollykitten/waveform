@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -59,11 +60,16 @@ void main() {
   test('a restart keeps the account id next to the token', () async {
     await disk().write('tok', userId: '7');
     final container = containerWith(disk());
+    // The token and the id are two reads of a real disk: wait for the answer,
+    // not for a number of turns.
+    final restored = Completer<String?>();
+    container.listen(authControllerProvider, (_, auth) {
+      if (auth.isAuthenticated && !restored.isCompleted) {
+        restored.complete(auth.userId);
+      }
+    });
     container.read(authControllerProvider);
-    await pumpEventQueue();
-    await disk().read();
-    await pumpEventQueue();
-    expect(container.read(authControllerProvider).userId, '7');
+    expect(await restored.future.timeout(const Duration(seconds: 10)), '7');
   });
 
   test('the id never outlives its token', () async {
@@ -92,7 +98,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            // The test font is far wider than Inter; keep the dialog's rows
+            // The test font is far wider than ours; keep the dialog's rows
             // from overflowing for that reason alone.
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(
@@ -117,7 +123,7 @@ void main() {
     Future<void> paste(WidgetTester tester, String value) async {
       await tester.enterText(find.byType(TextField), value);
       await tester.pump();
-      await tester.tap(find.text('save'));
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
     }
 

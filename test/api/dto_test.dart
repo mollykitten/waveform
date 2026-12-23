@@ -273,6 +273,7 @@ void main() {
           .toList();
       expect(posts.length, 1);
       expect(posts.first.actor, 'hyperforms');
+      expect(posts.first.actorHandle, 'hyperforms');
       expect(posts.first.action, FeedAction.reposted);
       expect(posts.first.track.title, 'Peekaboo');
       expect(posts.first.tag, 'Dubstep');

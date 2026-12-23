@@ -21,7 +21,7 @@ installed from the dmg on a clean mac, not from `flutter run`.
 - [ ] gapless: let a track end, next starts without a gap
 - [ ] crossfade at 3 s and 6 s
 - [ ] unavailable track shows the "unavailable — skipped" notice
-- [ ] queue panel: reorder, remove, add to queue; collapsed player works
+- [ ] queue panel: reorder, remove, add to queue
 - [ ] media keys and control center now-playing (macos)
 - [ ] media keys and the volume flyout: title, artist, cover, seek (windows)
 - [ ] `playerctl play-pause / next / previous / metadata` (linux)
@@ -48,6 +48,6 @@ installed from the dmg on a clean mac, not from `flutter run`.
 ## release hygiene
 - [ ] `WIDEVINE_DEVICE_WVD_BASE64` and `SCDRM_REPO_TOKEN` are set; the dmg plays a drm track
 - [ ] no `*.wvd` in the windows zip or linux tar.gz
-- [ ] version in settings → about is 0.4.0
+- [ ] version in settings → about is 0.6.0
 - [ ] reduced-motion on: transitions calm down
 - [ ] windows and linux artifacts start (best effort)

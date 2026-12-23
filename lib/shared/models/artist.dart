@@ -11,6 +11,7 @@ class Artist {
     this.followingsCount = 0,
     this.verified = false,
     this.avatarUrl,
+    this.description = '',
   }) : name = name ?? handle;
 
   final String id;
@@ -29,6 +30,9 @@ class Artist {
   final int followingsCount;
   final bool verified;
   final String? avatarUrl;
+
+  /// Bio as the artist wrote it, line breaks included.
+  final String description;
 
   String get coverSeed => 'artist-$id';
 }

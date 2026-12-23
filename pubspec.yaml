@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.5.0+34
+version: 0.6.0+35
 
 environment:
   sdk: ^3.11.0
@@ -36,7 +36,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.3.2
   go_router: ^17.3.0
-  google_fonts: ^8.1.0
   cached_network_image: ^3.4.1
   flutter_cache_manager: ^3.4.1
   dio: ^5.11.1
@@ -66,6 +65,7 @@ dependencies:
   audio_service_mpris: ^0.2.1
   audio_service_platform_interface: ^0.1.3
   dbus: ^0.7.12
+  phosphoricons_flutter: 1.1.1
 
 dev_dependencies:
   flutter_test:
@@ -117,6 +117,14 @@ flutter:
   assets:
     - assets/widevine/
     - assets/tray/
+    - assets/fonts/OFL.txt
+
+  # Geologica (OFL, assets/fonts/OFL.txt): one variable file, weights go
+  # through the `wght` axis.
+  fonts:
+    - family: Geologica
+      fonts:
+        - asset: "assets/fonts/Geologica[CRSV,SHRP,slnt,wght].ttf"
 
   # To add assets to your application, add an assets section, like this:
   # assets:

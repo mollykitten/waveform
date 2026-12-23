@@ -16,15 +16,17 @@ class MockSoundcloudApi implements SoundcloudApi {
   Future<HomeData> home() => _delayed((
     stream: Mock.stream,
     shelves: const [
-      (title: 'more of what you like', items: Mock.moreYouLike),
-      (title: 'recently played', items: Mock.recentlyPlayed),
-      (title: 'mixed for you', items: Mock.mixedForYou),
-      (title: 'albums for you', items: Mock.albums),
-      (title: 'discover with stations', items: Mock.stations),
-      (title: 'liked by', items: Mock.likedBy),
-      (title: 'made for you', items: Mock.madeForYou),
-      (title: 'new crew, suggested for you', items: Mock.newCrew),
+      (title: 'More of what you like', items: Mock.moreYouLike),
+      (title: 'Recently played', items: Mock.recentlyPlayed),
+      (title: 'Mixed for you', items: Mock.mixedForYou),
+      (title: 'Albums for you', items: Mock.albums),
+      (title: 'Discover with stations', items: Mock.stations),
+      (title: 'Liked by', items: Mock.likedBy),
+      (title: 'Made for you', items: Mock.madeForYou),
+      (title: 'New crew, suggested for you', items: Mock.newCrew),
     ],
+    // The mock account is signed out on the rail, so the chart is filled.
+    trending: Mock.tracks,
   ));
 
   @override
@@ -32,8 +34,8 @@ class MockSoundcloudApi implements SoundcloudApi {
     recentlyPlayed: Mock.recentlyPlayed,
     likes: Mock.likes,
     playlists: Mock.playlists,
+    likedPlaylists: Mock.madeForYou,
     albums: Mock.albums,
-    stations: Mock.stations,
     following: Mock.newCrew,
     history: Mock.listeningHistory,
   ));
@@ -51,6 +53,7 @@ class MockSoundcloudApi implements SoundcloudApi {
       track: t,
       comments: Mock.commentsFor(t),
       related: Mock.related(id),
+      inPlaylists: Mock.playlists,
     ));
   }
 
@@ -68,8 +71,19 @@ class MockSoundcloudApi implements SoundcloudApi {
       tracks: Mock.tracks,
       albums: Mock.albums,
       playlists: Mock.playlists,
+      popular: Mock.tracks.take(5).toList(),
+      similar: Mock.artistsToFollow,
+      links: const [(title: 'website', url: 'https://example.com')],
     ));
   }
+
+  @override
+  Future<Artist> artistByHandle(String handle) async =>
+      (await artistProfile(handle)).artist;
+
+  @override
+  Future<List<Track>> artistTracks(String artistId) async =>
+      (await artistProfile(artistId)).popular;
 
   @override
   Future<RailData> rail() => _delayed((
@@ -88,6 +102,7 @@ class MockSoundcloudApi implements SoundcloudApi {
           .toList(),
       artists: Mock.artistsToFollow.where((a) => match(a.name)).toList(),
       playlists: Mock.playlists.where((p) => match(p.title)).toList(),
+      albums: Mock.albums.where((p) => match(p.title)).toList(),
     ));
   }
 
