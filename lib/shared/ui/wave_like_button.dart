@@ -23,7 +23,8 @@ class WaveLikeButton extends StatefulWidget {
   final double size;
   final double box;
 
-  /// Defaults to "Like" or "Unlike".
+  /// What a screen reader says; "Like" or "Unlike" by default. The tooltip is
+  /// always the short one.
   final String? label;
 
   @override
@@ -69,12 +70,12 @@ class _WaveLikeButtonState extends State<WaveLikeButton>
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final label = widget.label ?? (widget.liked ? 'Unlike' : 'Like');
+    final action = widget.liked ? 'Unlike' : 'Like';
     return WaveTooltip(
-      message: label,
+      message: action,
       child: WavePressable(
         onTap: widget.onTap,
-        label: label,
+        label: widget.label ?? action,
         toggled: widget.liked,
         builder: (context, states) => AnimatedContainer(
           duration: WaveMotion.fade(context, WaveMotion.hover),

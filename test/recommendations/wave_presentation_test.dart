@@ -26,7 +26,7 @@ import 'package:waveform_app/shared/models/track.dart';
 import 'package:waveform_app/shared/providers/waveform_samples.dart';
 import 'package:waveform_app/features/recommendations/recommendations_screen.dart';
 import 'package:waveform_app/features/recommendations/widgets/wave_hero.dart';
-import 'package:waveform_app/shared/widgets/pressable.dart';
+import 'package:waveform_app/shared/ui/ui.dart';
 import 'package:waveform_app/shared/widgets/track_row.dart';
 import 'package:waveform_app/shared/widgets/waveform_view.dart';
 
@@ -788,24 +788,28 @@ void main() {
         ['owned', 'next'],
       );
       final owned = find.byKey(const ValueKey('wave-row-owned'));
-      Finder control(IconData icon) => find.ancestor(
-        of: find.descendant(of: owned, matching: find.byIcon(icon)),
-        matching: find.byType(Pressable),
+      final heart = find.descendant(
+        of: owned,
+        matching: find.byType(WaveLikeButton),
+      );
+      final play = find.descendant(
+        of: owned,
+        matching: find.byType(WavePlayPauseIcon),
       );
       await tester.ensureVisible(owned);
-      await tester.tap(control(Icons.favorite_border));
+      await tester.tap(heart);
       await tester.pumpAndSettle();
       expect(api.likes, [('owned', true)]);
       expect(container.read(likedTracksProvider), contains('owned'));
-      await tester.tap(control(Icons.favorite));
+      await tester.tap(heart);
       await tester.pumpAndSettle();
       expect(api.likes, [('owned', true), ('owned', false)]);
       expect(container.read(likedTracksProvider), isNot(contains('owned')));
-      await tester.tap(control(Icons.pause));
+      await tester.tap(play);
       await tester.pump();
       expect(player.toggles, 1);
       expect(container.read(playerControllerProvider).isPlaying, isFalse);
-      await tester.tap(control(Icons.play_arrow));
+      await tester.tap(play);
       await tester.pump();
       expect(player.toggles, 2);
       final waveform = find.descendant(
@@ -821,9 +825,9 @@ void main() {
       );
       await tester.tap(owned, buttons: kSecondaryButton);
       await tester.pumpAndSettle();
-      expect(find.text('play next'), findsOneWidget);
-      expect(find.text('open track page'), findsOneWidget);
-      await tester.tap(find.text('repost'));
+      expect(find.text('Play next'), findsOneWidget);
+      expect(find.text('Open track page'), findsOneWidget);
+      await tester.tap(find.text('Repost'));
       await tester.pumpAndSettle();
       expect(api.reposts, [('owned', true)]);
       expect(container.read(repostedTracksProvider), contains('owned'));
@@ -838,9 +842,9 @@ void main() {
       expect(find.text('same real reason'), findsOneWidget);
       final next = find.byKey(const ValueKey('wave-row-next'));
       await tester.ensureVisible(next);
-      final nextPlay = find.ancestor(
-        of: find.descendant(of: next, matching: find.byIcon(Icons.play_arrow)),
-        matching: find.byType(Pressable),
+      final nextPlay = find.descendant(
+        of: next,
+        matching: find.byType(WavePlayPauseIcon),
       );
       await tester.tap(nextPlay);
       await tester.pump();
@@ -904,35 +908,35 @@ void main() {
         );
       }
 
-      expectButton('pause track owned');
-      expectButton('play track next');
-      expectButton('like track owned');
-      expectButton('like track next');
-      tester.semantics.tap(find.semantics.byLabel('pause track owned'));
+      expectButton('Pause track owned');
+      expectButton('Play track next');
+      expectButton('Like track owned');
+      expectButton('Like track next');
+      tester.semantics.tap(find.semantics.byLabel('Pause track owned'));
       await tester.pumpAndSettle();
       expect(player.toggles, 1);
-      expectButton('play track owned');
-      expect(find.semantics.byLabel('pause track owned'), findsNothing);
-      tester.semantics.tap(find.semantics.byLabel('like track owned'));
+      expectButton('Play track owned');
+      expect(find.semantics.byLabel('Pause track owned'), findsNothing);
+      tester.semantics.tap(find.semantics.byLabel('Like track owned'));
       await tester.pumpAndSettle();
       expect(api.likes, [('owned', true)]);
-      expectButton('unlike track owned');
-      expect(find.semantics.byLabel('like track owned'), findsNothing);
-      expectButton('like track next');
-      tester.semantics.tap(find.semantics.byLabel('like track next'));
+      expectButton('Unlike track owned');
+      expect(find.semantics.byLabel('Like track owned'), findsNothing);
+      expectButton('Like track next');
+      tester.semantics.tap(find.semantics.byLabel('Like track next'));
       await tester.pumpAndSettle();
       expect(api.likes, [('owned', true), ('next', true)]);
-      expectButton('unlike track next');
-      tester.semantics.tap(find.semantics.byLabel('unlike track owned'));
+      expectButton('Unlike track next');
+      tester.semantics.tap(find.semantics.byLabel('Unlike track owned'));
       await tester.pumpAndSettle();
       expect(api.likes.last, ('owned', false));
-      expectButton('like track owned');
-      expectButton('unlike track next');
-      tester.semantics.tap(find.semantics.byLabel('play track next'));
+      expectButton('Like track owned');
+      expectButton('Unlike track next');
+      tester.semantics.tap(find.semantics.byLabel('Play track next'));
       await tester.pumpAndSettle();
       expect(player.playedQueue!.map((item) => item.id), ['owned', 'next']);
-      expectButton('pause track next');
-      expectButton('play track owned');
+      expectButton('Pause track next');
+      expectButton('Play track owned');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

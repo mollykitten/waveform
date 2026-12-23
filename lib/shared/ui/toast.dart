@@ -22,6 +22,17 @@ void showToast(
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
+  showToastOn(overlay, message, action: action, duration: duration);
+}
+
+/// [showToast] for a caller whose own widget may be gone by now.
+void showToastOn(
+  OverlayState overlay,
+  String message, {
+  ToastAction? action,
+  Duration duration = const Duration(seconds: 4),
+}) {
+  if (!overlay.mounted) return;
   _ToastHost.of(overlay).add(_Toast(message, action, duration));
 }
 
