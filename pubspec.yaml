@@ -58,6 +58,7 @@ dependencies:
   app_links: ^6.3.2
   auto_updater: ^1.0.0
   just_audio_media_kit: ^2.1.0
+  just_audio_platform_interface: ^4.6.0
   media_kit_libs_windows_audio: ^1.0.9
   media_kit_libs_linux: ^1.2.1
   tray_manager: ^0.5.3

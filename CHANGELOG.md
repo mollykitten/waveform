@@ -6,6 +6,11 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### fixed
+- windows and linux: a stream the player cannot open no longer leaves the track
+  hanging at 0:00 and blocks the ones after it. the app tries the next stream,
+  then skips the track and says so.
+
 ## [0.6.1] — 2026-12-23
 
 a hotfix for tracks that stayed silent on windows, plus a working history tab.
