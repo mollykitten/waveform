@@ -51,4 +51,4 @@ in the palette you can also type action words: `settings`, `logs`, `likes`, `shu
 
 ## right-click
 
-every track row has a right-click menu: play, add to queue, like, repost, copy link, open on soundcloud, open artist, open track page
+every track row has a right-click menu: play, play next, start station, like, repost, copy link, open on soundcloud, open artist, open track page

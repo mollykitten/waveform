@@ -116,8 +116,9 @@ Dart MCP server (`plugin:dart-flutter:dart-mcp-server`) уже подключё�
   <hi@kitten.ac>` (см. `CLAUDE.md`). НЕ добавлять `Co-Authored-By: Claude`
   или любые AI-co-author пометки по умолчанию — это правило репозитория
   явно отменяет дефолт харнесса.
-* Все числа/тайм-коды/тех. метки — через `AppTheme.mono()` helper, не
-  городи свой моно-стайлинг.
+* Интерфейс собирается из UI-кита `lib/shared/ui/ui.dart`: цвета из
+  `context.colors`, шрифт из `context.type`, движение из `WaveMotion`. Числа и
+  тайм-коды — `context.type.numbers`.
 * Секреты Last.fm (`lib/core/lastfm/lastfm_constants.dart`) приходят только
   через `--dart-define=LASTFM_API_KEY=…`/`LASTFM_SHARED_SECRET=…` — никогда
   не хардкодить значения в файле.

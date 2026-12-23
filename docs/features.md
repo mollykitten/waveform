@@ -17,13 +17,17 @@
 - **true shuffle with history**, previous goes back to what actually played, no repeats inside a cycle
 - **perceptual volume** (cubic taper), so the slider isn't all in the bottom 5 %
 - **real waveforms everywhere**: lists, player, feed and track page show the same soundcloud waveform, cached, with a procedural shape while it loads
-- **screens:** home, feed, library (likes / playlists / albums / stations / following / history), search, track, artist, playlist, settings, stats
+- **screens:** home, feed, my wave, library (likes / playlists / albums / following / history), search, track, artist, playlist, settings, stats
+- **the side column takes the colour of the cover** that is playing. can be turned off
+- **light and dark theme**, follows the system or your choice
+- **stations** from any track or artist
 - **liked / reposted state** synced across rows, player and track page, optimistic +1 with revert if the api says no
 - **soundcloud links open in the app**: copy a `soundcloud.com/…` link and a toast offers to open it, or paste it into ⌘K. `waveform://` is registered on macos
 - **queue panel** with drag-reorder, virtualized likes list (fine with hundreds of tracks)
-- **tiles / list** toggle in library and search, remembered
-- **ambient cover backdrop**, hero transitions on covers, skeleton loaders
+- **tiles / list** in likes, library and search, remembered
+- **hero transitions** on covers, skeleton loaders
 - **window title** follows the track: `Waveform · {artist} - {title}`
+- **reduced motion**, from the system or from settings
 - **logs screen** at `/logs`, powered by [Talker](https://pub.dev/packages/talker_flutter)
 
 ![likes as a list with a waveform, plays, date liked and duration in every row](../screenshots/library.png)

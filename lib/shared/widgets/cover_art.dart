@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/wave_shape.dart';
 import '../../core/cache/image_cache.dart';
 
@@ -79,12 +80,23 @@ class CoverArt extends StatelessWidget {
     return SizedBox(
       width: side,
       height: side,
-      child: circular
-          ? ClipOval(child: content)
-          : ClipRRect(
-              borderRadius: BorderRadius.circular(corner),
-              child: content,
-            ),
+      // A hairline keeps a white cover from melting into a white page.
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          shape: circular ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: circular ? null : BorderRadius.circular(corner),
+          border: Border.all(
+            color: context.colors.textHi.withValues(alpha: 0.1),
+          ),
+        ),
+        child: circular
+            ? ClipOval(child: content)
+            : ClipRRect(
+                borderRadius: BorderRadius.circular(corner),
+                child: content,
+              ),
+      ),
     );
   }
 }

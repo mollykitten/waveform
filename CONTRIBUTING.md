@@ -20,8 +20,8 @@ first.
   need little knowledge of the codebase. Many are hands-on checks on windows
   or linux, where we have no machines to test on.
 - [`help wanted`](https://github.com/mollykitten/waveform/labels/help%20wanted)
-  marks bigger pieces we'd love help with, like media keys on windows and
-  linux or a light theme.
+  marks bigger pieces we'd love help with, like checking windows and
+  linux builds on real machines.
 - Questions, ideas and show-and-tell go to
   [Discussions](https://github.com/mollykitten/waveform/discussions).
 
@@ -58,15 +58,17 @@ flutter test      # must pass
 
 UI changes must follow the design contract:
 
-- Dark, quiet minimalism close to canonical soundcloud; brutalist 3px radii,
-  0.5px borders.
-- Palette lives in `lib/app/theme/colors.dart`: bg `#0A0A0A`, surface
-  `#111111`, surface2 `#1A1A1A`, border `#2A2A2A`, text `#F5F5F5` / `#888888`
-  / `#555555`.
-- **Inter** for text/headings, **JetBrains Mono** for every number, timecode,
-  and technical label (use the `AppTheme.mono()` helper).
-- Acid orange (`#FF5500`) only for active elements; lime (`#C6FF00`) only for
-  small labels and markers.
+- Neutral pages, one coloured side column. Dark and light are both first class:
+  check your change in both.
+- Take colours from `context.colors`, text styles from `context.type`, radii and
+  spacing from `WaveShape`, durations and curves from `WaveMotion`, icons from
+  `WaveIcons`. No colour literals in screens.
+- Build screens from the UI kit in `lib/shared/ui/`. If a part is missing, add it
+  there and to the `/kit` screen, not to one screen.
+- Orange only for what plays now, the main action, the active tab and keyboard
+  focus.
+
+The values are in [docs/design.md](docs/design.md).
 
 Include before/after screenshots for any UI change.
 
