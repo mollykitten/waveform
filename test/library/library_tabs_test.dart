@@ -198,13 +198,17 @@ void main() {
       otherApi: other,
     );
     final first = find.text(Mock.albums.first.title);
+    final count = find.textContaining(RegExp(r'^\d+ albums?$'));
     expect(first, findsOneWidget);
+    expect(count, findsOneWidget);
     stage.signInAs('other');
     await settleLibrary(tester);
     expect(first, findsNothing);
+    expect(count, findsNothing);
     other.gate!.complete();
     await settleLibrary(tester);
     expect(first, findsNothing);
+    expect(count, findsNothing);
     expect(find.text("Couldn't load your library"), findsOneWidget);
   });
 

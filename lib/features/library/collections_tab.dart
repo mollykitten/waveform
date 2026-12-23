@@ -28,8 +28,8 @@ class CollectionsHeading extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final library = ref.watch(libraryProvider).value;
-    final followed = ref.watch(railProvider).value?.me?.followingsCount ?? 0;
+    final library = _fresh(ref.watch(libraryProvider));
+    final followed = _fresh(ref.watch(railProvider))?.me?.followingsCount ?? 0;
     return PageHeading(
       title: tab.label,
       subtitle: switch (tab) {
@@ -41,6 +41,11 @@ class CollectionsHeading extends ConsumerWidget {
       },
     );
   }
+
+  /// While another account loads, or fails to, [AsyncValue.value] still holds
+  /// what the last one had.
+  T? _fresh<T>(AsyncValue<T> answer) =>
+      answer.isReloading || answer.hasError ? null : answer.value;
 
   String? _count(LibraryData library) {
     if (tab == LibraryTab.albums) {
