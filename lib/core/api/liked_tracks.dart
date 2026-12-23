@@ -117,10 +117,13 @@ class LikedTracksController extends Notifier<Set<String>> {
     final outcome = await ref
         .read(soundcloudApiProvider)
         .setLiked(trackId, like);
-    if (!ref.mounted || epoch != _epoch) return outcome;
+    if (!ref.mounted) return outcome;
+    // Read first: that lets a change of account through, and [_epoch] with it.
+    final ids = state;
+    if (epoch != _epoch) return outcome;
     if (outcome != LikeOutcome.ok) {
       _overlay?[trackId] = !like;
-      state = like ? ({...state}..remove(trackId)) : {...state, trackId};
+      state = like ? ({...ids}..remove(trackId)) : {...ids, trackId};
     } else if (ref.exists(meLikesPagedProvider)) {
       // Список library > likes держит свою копию страниц — правим её локально
       // (api-v2 может отдать список с задержкой, поэтому без refresh).
