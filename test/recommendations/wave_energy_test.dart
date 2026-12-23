@@ -318,40 +318,39 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
   });
-  testWidgets(
-    'LiveWaveform keeps fallback for loading, errors and stale URLs',
-    (tester) async {
-      final api = SamplesApi();
-      final container = ProviderContainer(
-        overrides: [soundcloudApiProvider.overrideWithValue(api)],
-      );
-      addTearDown(container.dispose);
-      Future<void> show(String? url) => tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            home: LiveWaveform(waveformUrl: url, fallbackBars: const [.3, .4]),
-          ),
+  testWidgets('LiveWaveform rests while loading and falls back on errors', (
+    tester,
+  ) async {
+    final api = SamplesApi();
+    final container = ProviderContainer(
+      overrides: [soundcloudApiProvider.overrideWithValue(api)],
+    );
+    addTearDown(container.dispose);
+    Future<void> show(String? url) => tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: LiveWaveform(waveformUrl: url, fallbackBars: const [.3, .4]),
         ),
-      );
-      List<double> bars() =>
-          tester.widget<WaveformView>(find.byType(WaveformView)).bars;
-      await show('old');
-      expect(bars(), [.3, .4]);
-      await show('current');
-      api.pending['old']!.complete([1, 1]);
-      await tester.pump();
-      expect(bars(), [.3, .4]);
-      api.pending['current']!.complete([.1, .9]);
-      await tester.pump();
-      expect(bars(), [.1, .9]);
-      await show('error');
-      api.pending['error']!.completeError(StateError('offline'));
-      await tester.pump();
-      expect(bars(), [.3, .4]);
-      await show(null);
-      expect(bars(), [.3, .4]);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    List<double> bars() =>
+        tester.widget<WaveformView>(find.byType(WaveformView)).bars;
+    await show('old');
+    expect(bars(), isEmpty);
+    await show('current');
+    api.pending['old']!.complete([1, 1]);
+    await tester.pump();
+    expect(bars(), isEmpty);
+    api.pending['current']!.complete([.1, .9]);
+    await tester.pump();
+    expect(bars(), [.1, .9]);
+    await show('error');
+    api.pending['error']!.completeError(StateError('offline'));
+    await tester.pump();
+    expect(bars(), [.3, .4]);
+    await show(null);
+    expect(bars(), [.3, .4]);
+    expect(tester.takeException(), isNull);
+  });
 }

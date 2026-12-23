@@ -272,6 +272,8 @@ void main() {
     expect(find.text("won't suggest this again"), findsOneWidget);
     expect(memory.kinds['t1'], SeenKind.disliked);
 
+    // The toast rises first.
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('undo'));
     await tester.pump();
     await tester.pump();

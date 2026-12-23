@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/wave_colors.dart';
 import '../../app/theme/wave_motion.dart';
 import '../../app/theme/wave_shape.dart';
@@ -12,8 +14,11 @@ import 'wave_button.dart';
 /// A button inside a toast, for example "Open in Waveform".
 typedef ToastAction = ({String label, VoidCallback onTap});
 
-/// A short notice that rises from the bottom and leaves the same way. A click
-/// dismisses it; hovering keeps it.
+/// A short notice that rises over the player and leaves the same way. A click
+/// or Esc dismisses it; hovering or focusing keeps it.
+///
+/// It lies outside the page, where Tab would never get, so the first Tab after
+/// a toast with an [action] goes to its button and the next one back.
 void showToast(
   BuildContext context,
   String message, {
@@ -77,7 +82,7 @@ class _ToastStack extends StatelessWidget {
   Widget build(BuildContext context) => Positioned(
     left: 16,
     right: 16,
-    bottom: 16,
+    bottom: AppTheme.playerHeight + 16,
     child: Material(
       type: MaterialType.transparency,
       child: ListenableBuilder(
@@ -114,11 +119,60 @@ class _ToastCardState extends State<_ToastCard>
   late final AnimationController _in = AnimationController(vsync: this);
   Timer? _timer;
   bool _leaving = false;
+  bool _hovered = false;
+
+  final _button = FocusNode(
+    debugLabel: 'Toast',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  FocusNode? _before;
+  bool _offered = false;
 
   @override
   void initState() {
     super.initState();
+    if (widget.toast.action != null) {
+      FocusManager.instance.addEarlyKeyEventHandler(_key);
+    }
     _wait();
+  }
+
+  KeyEventResult _key(KeyEvent event) {
+    if (event is! KeyDownEvent || _leaving) return KeyEventResult.ignored;
+    final inside = _button.hasFocus;
+    if (event.logicalKey == LogicalKeyboardKey.escape && inside) {
+      _leave();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey != LogicalKeyboardKey.tab) {
+      return KeyEventResult.ignored;
+    }
+    if (inside) {
+      _restoreFocus();
+      return KeyEventResult.handled;
+    }
+    final target = _button.descendants
+        .where((node) => node.canRequestFocus)
+        .firstOrNull;
+    if (_offered ||
+        target == null ||
+        HardwareKeyboard.instance.isShiftPressed) {
+      return KeyEventResult.ignored;
+    }
+    _offered = true;
+    _before = FocusManager.instance.primaryFocus;
+    target.requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  void _restoreFocus() {
+    final before = _before;
+    if (before?.context != null) {
+      before!.requestFocus();
+    } else {
+      _button.unfocus();
+    }
   }
 
   @override
@@ -131,12 +185,14 @@ class _ToastCardState extends State<_ToastCard>
 
   void _wait() {
     _timer?.cancel();
+    if (_hovered || _button.hasFocus) return;
     _timer = Timer(widget.toast.duration, _leave);
   }
 
   void _leave() {
     _timer?.cancel();
     if (_leaving) return;
+    if (_button.hasFocus) _restoreFocus();
     setState(() => _leaving = true);
     _in.animateTo(0, duration: WaveMotion.fade(context, WaveMotion.page)).then((
       _,
@@ -147,7 +203,9 @@ class _ToastCardState extends State<_ToastCard>
 
   @override
   void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_key);
     _timer?.cancel();
+    _button.dispose();
     _in.dispose();
     super.dispose();
   }
@@ -178,8 +236,14 @@ class _ToastCardState extends State<_ToastCard>
         onDismiss: _leave,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          onEnter: (_) => _timer?.cancel(),
-          onExit: (_) => _wait(),
+          onEnter: (_) {
+            _hovered = true;
+            _wait();
+          },
+          onExit: (_) {
+            _hovered = false;
+            _wait();
+          },
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _leave,
@@ -205,14 +269,18 @@ class _ToastCardState extends State<_ToastCard>
                     ),
                   ),
                   if (action != null)
-                    WaveButton(
-                      label: action.label,
-                      kind: WaveButtonKind.primary,
-                      height: 32,
-                      onTap: () {
-                        action.onTap();
-                        _leave();
-                      },
+                    Focus(
+                      focusNode: _button,
+                      onFocusChange: (_) => _wait(),
+                      child: WaveButton(
+                        label: action.label,
+                        kind: WaveButtonKind.primary,
+                        height: 32,
+                        onTap: () {
+                          action.onTap();
+                          _leave();
+                        },
+                      ),
                     ),
                 ],
               ),
