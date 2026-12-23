@@ -62,6 +62,9 @@ void main() {
   Future<void> load(WidgetTester tester) async {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+    // A page may ask for more once its first answer is in, like the artist of
+    // a track.
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
   }
 
@@ -70,6 +73,14 @@ void main() {
       .descendant(
         of: find.byType(PageFrameScope),
         matching: find.byType(Scrollable),
+      )
+      .first;
+
+  // The one of the page header; tiles further down have their own.
+  Finder pagePlayButton() => find
+      .descendant(
+        of: find.byType(PageFrameScope),
+        matching: find.byType(WavePlayButton),
       )
       .first;
 
@@ -128,11 +139,11 @@ void main() {
     await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
-    await tester.tap(find.byIcon(Icons.play_arrow).first);
+    await tester.tap(pagePlayButton());
     await tester.pump();
 
     expect(find.textContaining('Nothing playing.'), findsNothing);
-    final button = tester.widget<WavePlayButton>(find.byType(WavePlayButton));
+    final button = tester.widget<WavePlayButton>(pagePlayButton());
     expect(button.playing, isTrue);
   });
 
@@ -147,7 +158,7 @@ void main() {
 
     appRouter.go('/track/${likes[1].id}');
     await load(tester);
-    await tester.tap(find.byIcon(Icons.play_arrow).first);
+    await tester.tap(pagePlayButton());
     await tester.pump();
 
     expect(container.read(playerControllerProvider).track?.id, likes[1].id);
@@ -177,14 +188,14 @@ void main() {
     await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
-    expect(find.text('#downtempo'), findsOneWidget);
-    // «related tracks» может быть под фолдом — ListView ленивый. Скроллим.
+    expect(find.textContaining('Downtempo, posted'), findsOneWidget);
+    // «More like this» может быть под фолдом — ListView ленивый. Скроллим.
     await tester.scrollUntilVisible(
-      find.text('related tracks'),
+      find.text('More like this'),
       300,
       scrollable: pageScrollable(),
     );
-    expect(find.text('related tracks'), findsOneWidget);
+    expect(find.text('More like this'), findsOneWidget);
   });
 
   testWidgets('Tapping an artist opens the artist screen', (tester) async {
@@ -199,8 +210,8 @@ void main() {
     await tester.tap(find.text('proof.of.stake').first);
     await load(tester);
 
-    expect(find.text('popular tracks'), findsOneWidget);
-    expect(find.text('followers'), findsOneWidget);
+    expect(find.text('Popular'), findsOneWidget);
+    expect(find.textContaining('followers'), findsOneWidget);
   });
 
   testWidgets('Feed is gated behind login when anon', (tester) async {
