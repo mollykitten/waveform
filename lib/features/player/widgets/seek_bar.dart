@@ -31,7 +31,13 @@ class _SeekBarState extends ConsumerState<SeekBar> {
       LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowDown => -_step,
       _ => null,
     };
-    if (delta == null || HardwareKeyboard.instance.isMetaPressed) {
+    // With a modifier the arrows are shortcuts of the window.
+    final keyboard = HardwareKeyboard.instance;
+    if (delta == null ||
+        keyboard.isMetaPressed ||
+        keyboard.isShiftPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed) {
       return KeyEventResult.ignored;
     }
     if (event is! KeyUpEvent) _seekBy(delta);

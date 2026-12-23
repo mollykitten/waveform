@@ -228,6 +228,28 @@ void main() {
     expect(upcoming(c), ['4']);
   });
 
+  testWidgets('a click in a shuffled queue keeps its order and the way back', (
+    tester,
+  ) async {
+    final c = await pumpPanel(tester);
+    final player = c.read(playerControllerProvider.notifier);
+    player.toggleShuffle();
+    await tester.pumpAndSettle();
+    // The deal is random: ask again until something follows the first track.
+    do {
+      player.play(t('1'), queue: [for (var i = 1; i < 9; i++) t('$i')]);
+      await tester.pumpAndSettle();
+    } while (upcoming(c).length < 2);
+    final order = upcoming(c);
+    final picked = order.last;
+    await tester.tap(find.text('T$picked'));
+    await tester.pumpAndSettle();
+    expect(c.read(playerControllerProvider).track?.id, picked);
+    expect(upcoming(c), order.where((id) => id != picked));
+    player.previous();
+    expect(c.read(playerControllerProvider).track?.id, '1');
+  });
+
   testWidgets('wave tracks form their own group with the reason', (
     tester,
   ) async {

@@ -393,8 +393,8 @@ class _Empty extends ConsumerWidget {
           children: [
             Text(
               playing
-                  ? 'Nothing comes after this track. Add one with a right '
-                        'click, or let My wave pick.'
+                  ? 'Nothing else is queued. Add a track with a right click, '
+                        'or let My wave pick.'
                   : 'The queue is empty. Play something and what follows '
                         'shows up here.',
               style: context.type.body.copyWith(color: context.colors.textMid),
