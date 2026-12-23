@@ -6,31 +6,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:waveform_app/app/router.dart';
+import 'package:waveform_app/app/theme/app_theme.dart';
+import 'package:waveform_app/app/theme/theme_mode_provider.dart';
+import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/core/storage/prefs_store.dart';
 import 'package:waveform_app/features/onboarding/onboarding_gate.dart';
 import 'package:waveform_app/features/onboarding/onboarding_screen.dart';
+import 'package:waveform_app/features/recommendations/widgets/wave_ribbon.dart';
+import 'package:waveform_app/shared/ui/ui.dart';
 
-/// In-memory prefs: widget callbacks run in the fake-async zone, where the
-/// file-backed store's real IO would never complete.
-class _MemoryPrefs extends PrefsStore {
-  final values = <String, bool>{};
-
-  @override
-  Future<bool?> readBool(String key) async => values[key];
-
-  @override
-  Future<void> writeBool(String key, bool value) async => values[key] = value;
-}
+import '../support/memory_prefs.dart';
+import '../support/package_fonts.dart';
 
 void main() {
+  setUpAll(loadGeologica);
+
   late Directory dir;
   late PrefsStore store;
-  late _MemoryPrefs memory;
+  late MemoryPrefs memory;
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('onboarding_test');
     store = PrefsStore(directory: () async => dir);
-    memory = _MemoryPrefs();
+    memory = MemoryPrefs();
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
@@ -45,8 +43,10 @@ void main() {
     WidgetTester tester,
     OnboardingGate gate, {
     bool reduced = false,
+    Size size = const Size(1280, 800),
   }) async {
     useDesktopViewport(tester);
+    tester.view.physicalSize = size;
     final router = GoRouter(
       initialLocation: '/',
       refreshListenable: gate,
@@ -59,11 +59,15 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [onboardingGateProvider.overrideWithValue(gate)],
+        overrides: [
+          onboardingGateProvider.overrideWithValue(gate),
+          themePrefsStoreProvider.overrideWithValue(memory),
+        ],
         child: MaterialApp.router(
+          theme: AppTheme.dark,
           routerConfig: router,
           builder: (_, child) => MediaQuery(
-            data: MediaQueryData(disableAnimations: reduced),
+            data: MediaQueryData(size: size, disableAnimations: reduced),
             child: child!,
           ),
         ),
@@ -78,13 +82,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
+  /// The step whose bar is the current one, from 1.
+  int step(WidgetTester tester) {
+    final bar = tester
+        .widgetList<WavePressable>(find.byType(WavePressable))
+        .singleWhere(
+          (w) => (w.label ?? '').startsWith('Step ') && w.selected == true,
+        );
+    return int.parse(bar.label!.split(' ')[1]);
+  }
+
   testWidgets('first launch redirects to the onboarding', (tester) async {
     final gate = OnboardingGate(store: memory, seen: false);
     addTearDown(gate.dispose);
     await pumpTour(tester, gate);
 
     expect(find.byType(OnboardingScreen), findsOneWidget);
-    expect(find.text('01 / 05 · welcome'), findsOneWidget);
+    expect(step(tester), 1);
     expect(find.text('home'), findsNothing);
   });
 
@@ -111,46 +125,131 @@ void main() {
     expect(find.byType(OnboardingScreen), findsOneWidget);
   });
 
-  testWidgets('buttons, keys and dots walk the five steps', (tester) async {
+  testWidgets('buttons, keys and bars walk the five steps', (tester) async {
     final gate = OnboardingGate(store: memory, seen: false);
     addTearDown(gate.dispose);
     await pumpTour(tester, gate);
+    expect(find.text('Back'), findsNothing);
 
-    await tester.tap(find.text('get started'));
+    await tester.tap(find.text('Get started'));
     await settle(tester);
-    expect(find.text('02 / 05 · account'), findsOneWidget);
-    expect(find.text('back'), findsOneWidget);
-
-    await tester.tap(find.text('continue'));
+    expect(step(tester), 2);
+    await tester.tap(find.text('Browse without an account'));
     await settle(tester);
-    expect(find.text('03 / 05 · my wave'), findsOneWidget);
+    expect(step(tester), 3);
+    await tester.tap(find.text('Continue'));
+    await settle(tester);
+    expect(step(tester), 4);
+    await tester.tap(find.text('Back'));
+    await settle(tester);
+    expect(step(tester), 3);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await settle(tester);
-    expect(find.text('04 / 05 · shortcuts'), findsOneWidget);
-    expect(find.text('finish'), findsOneWidget);
+    expect(step(tester), 4);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await settle(tester);
+    expect(step(tester), 3);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(step(tester), 4);
+
+    await tester.tap(find.bySemanticsLabel('Step 5 of 5'));
+    await settle(tester);
+    expect(find.text('Start listening'), findsOneWidget);
+    expect(find.text('Skip'), findsNothing);
+    // Not the way out: the themes stand in a row here.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await settle(tester);
+    expect(step(tester), 5);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('a clicked step slides in 24 px, a key opens it at once', (
+    tester,
+  ) async {
+    final gate = OnboardingGate(store: memory, seen: false);
+    addTearDown(gate.dispose);
+    await pumpTour(tester, gate);
+    final title = find.text('Bring your SoundCloud with you');
+
+    await tester.tap(find.text('Get started'));
+    await tester.pump();
+    final start = tester.getTopLeft(title).dx;
+    await tester.pump(const Duration(milliseconds: 280));
+    await tester.pump();
+    final end = tester.getTopLeft(title).dx;
+    expect(start - end, closeTo(24, 0.5));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await settle(tester);
-    expect(find.text('03 / 05 · my wave'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(tester.getTopLeft(title).dx, end);
+  });
 
-    await tester.tap(find.bySemanticsLabel('go to ready'));
+  testWidgets('one wave flows from step 1 into the colours of step 3', (
+    tester,
+  ) async {
+    final gate = OnboardingGate(store: memory, seen: false);
+    addTearDown(gate.dispose);
+    await pumpTour(tester, gate);
+    final wave = tester.state(find.byType(WaveRibbon));
+    Color background() =>
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor!;
+    expect(background(), WaveColors.dark.bg);
+
+    await tester.tap(find.bySemanticsLabel('Step 3 of 5'));
     await settle(tester);
-    expect(find.text('05 / 05 · ready'), findsOneWidget);
-    expect(find.text('start listening'), findsOneWidget);
-    expect(find.text('back'), findsNothing);
+    expect(tester.state(find.byType(WaveRibbon)), same(wave));
+    expect(background(), isNot(WaveColors.dark.bg));
+
+    await tester.tap(find.text('Continue'));
+    await settle(tester);
+    expect(background(), WaveColors.dark.bg);
+  });
+
+  testWidgets('the last step sets the theme', (tester) async {
+    final gate = OnboardingGate(store: memory, seen: false);
+    addTearDown(gate.dispose);
+    await pumpTour(tester, gate);
+    await tester.tap(find.bySemanticsLabel('Step 5 of 5'));
+    await settle(tester);
+    await tester.tap(find.text('Light'));
+    await settle(tester);
+    expect(memory.values[themeModePrefsKey], 'light');
+    // Arrows on a chosen theme move between themes, not steps.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await settle(tester);
+    expect(step(tester), 5);
+    expect(memory.values[themeModePrefsKey], 'dark');
+  });
+
+  testWidgets('every step fits the smallest window', (tester) async {
+    final gate = OnboardingGate(store: memory, seen: false);
+    addTearDown(gate.dispose);
+    await pumpTour(tester, gate, size: const Size(960, 640));
+    for (var i = 1; i <= 5; i++) {
+      expect(step(tester), i);
+      expect(tester.takeException(), isNull, reason: 'step $i');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await settle(tester);
+    }
   });
 
   testWidgets('start listening stores the flag and opens /', (tester) async {
     final gate = OnboardingGate(store: memory, seen: false);
     addTearDown(gate.dispose);
     await pumpTour(tester, gate);
-    await tester.tap(find.text('get started'));
+    await tester.tap(find.text('Get started'));
     await settle(tester);
-    await tester.tap(find.bySemanticsLabel('go to ready'));
+    await tester.tap(find.bySemanticsLabel('Step 5 of 5'));
     await settle(tester);
 
-    await tester.tap(find.text('start listening'));
+    await tester.tap(find.text('Start listening'));
     await settle(tester);
 
     expect(find.text('home'), findsOneWidget);
@@ -203,13 +302,18 @@ void main() {
     addTearDown(gate.dispose);
     await pumpTour(tester, gate, reduced: true);
 
-    for (final step in ['get started', 'continue', 'continue', 'finish']) {
+    for (final step in [
+      'Get started',
+      'Browse without an account',
+      'Continue',
+      'Continue',
+    ]) {
       expect(find.text(step), findsOneWidget);
       await tester.tap(find.text(step));
       await tester.pump();
       expect(tester.takeException(), isNull);
     }
-    expect(find.text('start listening'), findsOneWidget);
+    expect(find.text('Start listening'), findsOneWidget);
     // Nothing is left animating: a settle must not time out.
     await tester.pumpAndSettle();
   });
