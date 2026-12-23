@@ -1,11 +1,16 @@
-import 'dart:ui';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/wave_colors.dart';
-import '../../app/theme/app_theme.dart';
+import '../../app/theme/wave_icons.dart';
+import '../../app/theme/wave_shape.dart';
+import '../../app/theme/wave_type.dart';
+import '../../shared/ui/ink.dart' show kFloatingShadow;
+import '../../shared/ui/ui.dart';
+import 'shortcut_list.dart';
 
 class ShortcutsOverlayOpen extends Notifier<bool> {
   @override
@@ -17,134 +22,132 @@ class ShortcutsOverlayOpen extends Notifier<bool> {
 final shortcutsOverlayOpenProvider =
     NotifierProvider<ShortcutsOverlayOpen, bool>(ShortcutsOverlayOpen.new);
 
-/// Канонический список — единственный источник правды для подсказки.
-const kShortcutRows = <(String, String)>[
-  ('space', 'play / pause'),
-  ('→ / ←', 'seek ±5s'),
-  ('shift + → / ←', 'next / previous track'),
-  ('shift + ↑ / ↓', 'volume up / down'),
-  ('M', 'mute'),
-  ('L', 'like playing track'),
-  ('shift + L', 'repeat'),
-  ('R', 'repost playing track'),
-  ('0 … 9', 'seek to position'),
-  ('P', 'go to playing track'),
-  ('S', 'search'),
-  ('shift + S', 'shuffle'),
-  ('Q', 'show queue'),
-  ('H', 'this help'),
-  (
-    'G then L / S / C / P / H',
-    'go to likes / feed / library / profile / history',
-  ),
-  ('⌘K', 'command palette'),
-  ('⌘L', 'go to likes'),
-  ('⌘,', 'settings'),
-  ('⌘⇧L', 'logs'),
-  ('⌘⇧C', 'copy link'),
-];
-
-/// Full-screen blur modal listing all keyboard shortcuts.
-/// Mirrors the visual idiom of the ⌘K omnibox overlay.
-class ShortcutsOverlay extends ConsumerWidget {
+/// Every shortcut over a dimmed window. Opened with `H`, so it does not
+/// animate; `H`, Esc or a click outside closes it.
+class ShortcutsOverlay extends ConsumerStatefulWidget {
   const ShortcutsOverlay({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    void close() => ref.read(shortcutsOverlayOpenProvider.notifier).close();
+  ConsumerState<ShortcutsOverlay> createState() => _ShortcutsOverlayState();
+}
 
-    return Focus(
-      autofocus: true,
-      onKeyEvent: (_, e) {
-        if (e is KeyDownEvent &&
-            (e.logicalKey == LogicalKeyboardKey.escape ||
-                e.logicalKey == LogicalKeyboardKey.keyH)) {
-          close();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Stack(
-        children: [
-          // Backdrop blur + dim scrim. Tap anywhere outside the card closes.
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: close,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: Container(
-                  color: context.colors.bg.withValues(alpha: 0.45),
-                ),
-              ),
-            ),
-          ),
-          // Centred card. GestureDetector absorbs taps so they don't bubble
-          // to the scrim and close the overlay.
-          Center(
-            child: GestureDetector(
-              onTap: () {},
-              behavior: HitTestBehavior.opaque,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: Container(
-                  margin: const EdgeInsets.all(24),
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: context.colors.surface,
-                    borderRadius: AppTheme.borderRadius,
-                    border: AppTheme.border(context.colors.line),
-                  ),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Keyboard shortcuts',
-                          style: TextStyle(
-                            color: context.colors.textHi,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        for (final (keys, label) in kShortcutRows)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width: 220,
-                                  child: Text(
-                                    keys,
-                                    style: AppTheme.mono(
-                                      size: 12,
-                                      color: context.colors.textHi,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    label,
-                                    style: TextStyle(
-                                      color: context.colors.textMid,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+class _ShortcutsOverlayState extends ConsumerState<ShortcutsOverlay> {
+  static const _line = 60.0;
+
+  final _focus = FocusNode(debugLabel: 'shortcuts-list', skipTraversal: true);
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    // The shell already holds the focus, so autofocus would do nothing.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _close() => ref.read(shortcutsOverlayOpenProvider.notifier).close();
+
+  void _scrollBy(double delta) {
+    final position = _scroll.position;
+    _scroll.jumpTo(
+      (position.pixels + delta).clamp(0.0, position.maxScrollExtent),
     );
   }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || WaveInput.modified) {
+      return KeyEventResult.ignored;
+    }
+    final page = _scroll.position.viewportDimension - _line;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.escape || LogicalKeyboardKey.keyH:
+        _close();
+      case LogicalKeyboardKey.arrowDown:
+        _scrollBy(_line);
+      case LogicalKeyboardKey.arrowUp:
+        _scrollBy(-_line);
+      case LogicalKeyboardKey.pageDown:
+        _scrollBy(page);
+      case LogicalKeyboardKey.pageUp:
+        _scrollBy(-page);
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => FocusScope(
+    onKeyEvent: _onKey,
+    child: Stack(
+      children: [
+        Positioned.fill(
+          child: ModalBarrier(
+            color: WaveColors.dark.bg.withValues(alpha: 0.6),
+            onDismiss: _close,
+            semanticsLabel: 'Close',
+          ),
+        ),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(WaveShape.pagePad),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Semantics(
+                scopesRoute: true,
+                explicitChildNodes: true,
+                label: 'Keyboard shortcuts',
+                child: Focus(focusNode: _focus, child: _panel(context)),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _panel(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: context.colors.bg,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: context.colors.line),
+      boxShadow: kFloatingShadow,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text('Keyboard shortcuts', style: context.type.section),
+              ),
+              WaveIconButton(
+                icon: WaveIcons.close,
+                label: 'Close',
+                onTap: _close,
+              ),
+            ],
+          ),
+        ),
+        Flexible(
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: ShortcutList(isMac: Platform.isMacOS),
+          ),
+        ),
+      ],
+    ),
+  );
 }
