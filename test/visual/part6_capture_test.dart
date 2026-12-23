@@ -177,6 +177,9 @@ void main() {
         appRouter.go('/feed');
         await settle();
         await shoot('feed-anon');
+        appRouter.go('/library');
+        await settle();
+        await shoot('library-anon');
         await tester.pumpWidget(const SizedBox());
         await settle();
       }, skip: !enabled);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/features/home/home_screen.dart';
@@ -101,18 +102,59 @@ void main() {
     expect(stage.place, '/recommendations');
   });
 
-  testWidgets('the wave button is there and names what it does', (
+  testWidgets('the wave button starts the wave', (tester) async {
+    final wave = WaveSpy();
+    final stage = await pumpHome(tester, const HomeScreen(), wave: wave);
+
+    await tester.tap(_play('Play My wave'));
+    await settle(tester);
+
+    expect(wave.starts, 1);
+    expect(stage.player.calls, isEmpty);
+    expect(stage.place, '/');
+  });
+
+  testWidgets('the wave button pauses a wave that plays', (tester) async {
+    final wave = WaveSpy(owned: 's0');
+    final stage = await pumpHome(
+      tester,
+      const HomeScreen(),
+      wave: wave,
+      player: PlayerState(track: songs[0], isPlaying: true),
+    );
+
+    await tester.tap(_play('Pause My wave'));
+    await settle(tester);
+
+    expect(stage.player.calls, ['toggle']);
+    expect(wave.starts, 0);
+  });
+
+  testWidgets('the keyboard reaches the tile, its button and the links', (
     tester,
   ) async {
-    await pumpHome(tester, const HomeScreen());
+    final wave = WaveSpy();
+    final stage = await pumpHome(tester, const HomeScreen(), wave: wave);
 
-    expect(
-      find.descendant(
-        of: find.byType(WaveTile),
-        matching: _play('Play My wave'),
-      ),
-      findsOneWidget,
-    );
+    final seen = <String>{};
+    for (var i = 0; i < 5; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      if (wave.starts > 0) seen.add('wave');
+      seen.add(stage.place);
+      if (stage.place != '/') {
+        stage.router.go('/');
+        await settle(tester);
+        for (var back = 0; back <= i; back++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        }
+        await tester.pump();
+      }
+    }
+
+    expect(seen, containsAll(['wave', '/recommendations', '/track/s0']));
   });
 
   testWidgets('news play with the stream as the queue', (tester) async {
