@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/soundcloud_api.dart';
 import '../../core/api/soundcloud_auth.dart';
@@ -27,9 +27,9 @@ class RightRail extends ConsumerWidget {
     final authed = ref.watch(authControllerProvider).isAuthenticated;
     return Container(
       width: 300,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(left: AppTheme.borderSideStatic),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: const Border(left: AppTheme.borderSideStatic),
       ),
       child: AsyncView<RailData>(
         value: rail,
@@ -56,16 +56,16 @@ class RightRail extends ConsumerWidget {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.bg,
+                    color: context.colors.bg,
                     borderRadius: AppTheme.borderRadius,
                     border: AppTheme.border(),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.bar_chart,
                         size: 14,
-                        color: AppColors.textMid,
+                        color: context.colors.textMid,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -73,12 +73,12 @@ class RightRail extends ConsumerWidget {
                           'view listening stats',
                           style: AppTheme.mono(
                             size: 11,
-                            color: AppColors.textHi,
+                            color: context.colors.textHi,
                             weight: FontWeight.w500,
                           ),
                         ),
                       ),
-                      const Text('→', style: TextStyle(color: AppColors.acid)),
+                      Text('→', style: TextStyle(color: context.colors.accent)),
                     ],
                   ),
                 ),
@@ -121,7 +121,7 @@ class _SectionHead extends StatelessWidget {
             label.toUpperCase(),
             style: AppTheme.mono(
               size: 10,
-              color: AppColors.textLow,
+              color: context.colors.textLow,
               weight: FontWeight.w600,
               letterSpacing: 1.4,
             ),
@@ -134,7 +134,7 @@ class _SectionHead extends StatelessWidget {
               'see all →',
               style: AppTheme.mono(
                 size: 10,
-                color: AppColors.acid,
+                color: context.colors.accent,
                 weight: FontWeight.w600,
               ),
             ),
@@ -161,14 +161,14 @@ class _Header extends StatelessWidget {
           children: [
             Text(
               'browsing anonymously',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              style: AppTheme.mono(size: 12, color: context.colors.textMid),
             ),
             const SizedBox(height: 6),
             Text(
               'log in for your stream →',
               style: AppTheme.mono(
                 size: 12,
-                color: AppColors.acid,
+                color: context.colors.accent,
                 weight: FontWeight.w600,
               ),
             ),
@@ -202,19 +202,19 @@ class _Header extends StatelessWidget {
                         me?.name ?? 'you',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textHi,
+                          color: context.colors.textHi,
                         ),
                       ),
                     ),
                     if (me?.verified ?? false) ...[
                       const SizedBox(width: 5),
-                      const Icon(
+                      Icon(
                         Icons.verified,
                         size: 13,
-                        color: AppColors.acid,
+                        color: context.colors.accent,
                       ),
                     ],
                   ],
@@ -224,16 +224,13 @@ class _Header extends StatelessWidget {
                   '@${me?.handle ?? 'me'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                  style: AppTheme.mono(size: 11, color: context.colors.textMid),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          const Text(
-            '◆',
-            style: TextStyle(color: AppColors.lime, fontSize: 11),
-          ),
+          Text('◆', style: TextStyle(color: context.colors.lime, fontSize: 11)),
         ],
       ),
     );
@@ -289,7 +286,7 @@ class _StatTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
           decoration: BoxDecoration(
-            color: AppColors.bg,
+            color: context.colors.bg,
             borderRadius: AppTheme.borderRadius,
             border: AppTheme.border(),
           ),
@@ -299,7 +296,7 @@ class _StatTile extends StatelessWidget {
                 Fmt.count(value),
                 style: AppTheme.mono(
                   size: 18,
-                  color: AppColors.textHi,
+                  color: context.colors.textHi,
                   weight: FontWeight.w600,
                 ),
               ),
@@ -308,7 +305,7 @@ class _StatTile extends StatelessWidget {
                 label.toUpperCase(),
                 style: AppTheme.mono(
                   size: 9,
-                  color: AppColors.textLow,
+                  color: context.colors.textLow,
                   letterSpacing: 1.0,
                 ),
               ),
@@ -344,10 +341,10 @@ class _TrackRow extends StatelessWidget {
                     track.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textHi,
+                      color: context.colors.textHi,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -355,7 +352,10 @@ class _TrackRow extends StatelessWidget {
                     track.artist,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.mono(size: 10, color: AppColors.textLow),
+                    style: AppTheme.mono(
+                      size: 10,
+                      color: context.colors.textLow,
+                    ),
                   ),
                 ],
               ),
@@ -364,7 +364,7 @@ class _TrackRow extends StatelessWidget {
             Icon(
               liked ? Icons.favorite : Icons.play_arrow,
               size: liked ? 12 : 13,
-              color: liked ? AppColors.acid : AppColors.textLow,
+              color: liked ? context.colors.accent : context.colors.textLow,
             ),
           ],
         ),

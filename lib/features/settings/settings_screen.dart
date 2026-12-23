@@ -390,24 +390,23 @@ class _LastfmSectionState extends ConsumerState<_LastfmSection> {
               width: AppTheme.borderWidth,
             ),
           ),
-          title: Text('connect last.fm', style: formHeadingStyle),
+          title: Text('connect last.fm', style: formHeadingStyle(context)),
           content: Text(
             'authorize Waveform in your browser, then click continue',
-            style: formTextStyle,
+            style: formTextStyle(context),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(c).pop(false),
-              child: Text('cancel', style: formTextStyle),
+              child: Text('cancel', style: formTextStyle(context)),
             ),
             TextButton(
               onPressed: () => Navigator.of(c).pop(true),
               child: Text(
                 'continue',
-                style: formTextStyle.copyWith(
-                  color: AppColors.acid,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: formTextStyle(
+                  context,
+                ).copyWith(color: AppColors.acid, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -440,7 +439,7 @@ class _LastfmSectionState extends ConsumerState<_LastfmSection> {
         title: 'last.fm',
         child: Text.rich(
           TextSpan(
-            style: formTextStyle,
+            style: formTextStyle(context),
             children: [
               const TextSpan(
                 text: 'Last.fm scrobbling is not configured.\nBuild with ',
@@ -466,7 +465,7 @@ class _LastfmSectionState extends ConsumerState<_LastfmSection> {
               session != null
                   ? 'connected as @${session.name}'
                   : 'scrobble plays to Last.fm',
-              style: formTextStyle,
+              style: formTextStyle(context),
             ),
           ),
           if (session != null)
@@ -557,12 +556,12 @@ class _LinksSection extends ConsumerWidget {
               children: [
                 Text(
                   'open SoundCloud links from clipboard',
-                  style: formTextStyle,
+                  style: formTextStyle(context),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   'copy a soundcloud.com link → offer to open it here',
-                  style: formTextStyle,
+                  style: formTextStyle(context),
                 ),
               ],
             ),
@@ -588,7 +587,10 @@ class _ViewSection extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text('library & search layout', style: formTextStyle),
+            child: Text(
+              'library & search layout',
+              style: formTextStyle(context),
+            ),
           ),
           const ViewToggle(),
         ],
@@ -625,7 +627,10 @@ class _CacheSectionState extends State<_CacheSection> {
       child: Row(
         children: [
           Expanded(
-            child: Text('clear downloaded cover art', style: formTextStyle),
+            child: Text(
+              'clear downloaded cover art',
+              style: formTextStyle(context),
+            ),
           ),
           _Button(label: _busy ? 'clearing…' : 'clear', onTap: _clear),
         ],
@@ -643,7 +648,10 @@ class _LogsSection extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text('in-app Talker log screen', style: formTextStyle),
+            child: Text(
+              'in-app Talker log screen',
+              style: formTextStyle(context),
+            ),
           ),
           _Button(label: 'open', onTap: () => context.push('/logs')),
         ],
@@ -692,7 +700,7 @@ class _AboutSection extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('version', style: formTextStyle)),
+              Expanded(child: Text('version', style: formTextStyle(context))),
               Text(
                 kAppVersion,
                 style: AppTheme.mono(
@@ -710,7 +718,9 @@ class _AboutSection extends ConsumerWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: Text('source code', style: formTextStyle)),
+              Expanded(
+                child: Text('source code', style: formTextStyle(context)),
+              ),
               _Button(label: 'open ↗', onTap: () => openExternalUrl(_kRepoUrl)),
             ],
           ),
@@ -765,7 +775,7 @@ class _UpdateRow extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('updates', style: formTextStyle),
+              Text('updates', style: formTextStyle(context)),
               const SizedBox(height: 2),
               Text(
                 _caption,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import 'section_header.dart';
 
 /// Горизонтальная карусель секции: заголовок + стрелки прокрутки (десктоп)
@@ -58,7 +58,7 @@ class _MediaCarouselState extends State<MediaCarousel> {
               if (widget.seeAll) ...[
                 Text(
                   'see all',
-                  style: AppTheme.mono(size: 11, color: AppColors.textLow),
+                  style: AppTheme.mono(size: 11, color: context.colors.textLow),
                 ),
                 const SizedBox(width: 14),
               ],
@@ -111,11 +111,11 @@ class _Arrow extends StatelessWidget {
           width: 26,
           height: 26,
           decoration: BoxDecoration(
-            color: AppColors.surface2,
+            color: context.colors.surface2,
             borderRadius: AppTheme.borderRadius,
             border: AppTheme.border(),
           ),
-          child: Icon(icon, size: 16, color: AppColors.textMid),
+          child: Icon(icon, size: 16, color: context.colors.textMid),
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/colors.dart';
 import '../onboarding_kit.dart';
@@ -46,6 +47,8 @@ class _WelcomeStepState extends State<WelcomeStep>
               child: RepaintBoundary(
                 child: CustomPaint(
                   painter: WaveBarsPainter(
+                    accent: context.colors.accent,
+                    idle: context.colors.waveLow,
                     entrance: clock,
                     loop: _motion.loop,
                     count: 224,

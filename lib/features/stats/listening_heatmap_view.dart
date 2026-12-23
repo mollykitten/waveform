@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/listening_heatmap.dart';
 
 const _shortDays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -25,11 +25,11 @@ const _tooltipHeight = 26.0;
 
 /// Цвет ячейки: пустая — `surface2`, самая горячая — acid. Нижняя ступенька
 /// приподнята, чтобы одно прослушивание отличалось от нуля.
-Color heatColor(int count, int max) {
-  if (count <= 0 || max <= 0) return AppColors.surface2;
+Color heatColor(int count, int max, WaveColors colors) {
+  if (count <= 0 || max <= 0) return colors.surface2;
   const floor = 0.22;
   final heat = floor + (1 - floor) * (count / max).clamp(0.0, 1.0);
-  return Color.lerp(AppColors.surface2, AppColors.acid, heat)!;
+  return Color.lerp(colors.surface2, colors.accent, heat)!;
 }
 
 String _hourLabel(int hour) => '${'$hour'.padLeft(2, '0')}:00';
@@ -54,13 +54,16 @@ class ListeningHeatmapView extends StatelessWidget {
     if (heatmap.total == 0) {
       return Text(
         'no timestamps in this sample, nothing to map',
-        style: AppTheme.mono(size: 11, color: AppColors.textLow),
+        style: AppTheme.mono(size: 11, color: context.colors.textLow),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(_note(), style: AppTheme.mono(size: 11, color: AppColors.textLow)),
+        Text(
+          _note(),
+          style: AppTheme.mono(size: 11, color: context.colors.textLow),
+        ),
         const SizedBox(height: 12),
         Semantics(
           container: true,
@@ -144,7 +147,7 @@ class _ChartState extends State<_Chart> {
     child: CustomPaint(
       key: const ValueKey('listening-heatmap-grid'),
       size: Size(width, _gridHeight),
-      painter: _HeatmapPainter(widget.heatmap, _hovered),
+      painter: _HeatmapPainter(widget.heatmap, _hovered, context.colors),
     ),
   );
 
@@ -185,14 +188,14 @@ class _Tooltip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.colors.surface,
           borderRadius: AppTheme.borderRadius,
           border: AppTheme.border(),
         ),
         child: Text(
           text,
           maxLines: 1,
-          style: AppTheme.mono(size: 11, color: AppColors.textHi),
+          style: AppTheme.mono(size: 11, color: context.colors.textHi),
         ),
       ),
     );
@@ -246,10 +249,11 @@ class _HourLabels extends StatelessWidget {
 }
 
 class _HeatmapPainter extends CustomPainter {
-  const _HeatmapPainter(this.heatmap, this.hovered);
+  const _HeatmapPainter(this.heatmap, this.hovered, this.colors);
 
   final ListeningHeatmap heatmap;
   final _Cell? hovered;
+  final WaveColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -258,7 +262,7 @@ class _HeatmapPainter extends CustomPainter {
     final fill = Paint();
     for (var day = 1; day <= ListeningHeatmap.days; day++) {
       for (var hour = 0; hour < ListeningHeatmap.hours; hour++) {
-        fill.color = heatColor(heatmap.countAt(day, hour), max);
+        fill.color = heatColor(heatmap.countAt(day, hour), max, colors);
         canvas.drawRRect(_rect(day, hour, slot), fill);
       }
     }
@@ -269,7 +273,7 @@ class _HeatmapPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = AppColors.textHi,
+        ..color = colors.textHi,
     );
   }
 
@@ -285,5 +289,5 @@ class _HeatmapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HeatmapPainter old) =>
-      old.heatmap != heatmap || old.hovered != hovered;
+      old.heatmap != heatmap || old.hovered != hovered || old.colors != colors;
 }

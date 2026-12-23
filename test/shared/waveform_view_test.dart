@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/shared/widgets/waveform_view.dart';
 
 void main() {
@@ -41,5 +42,24 @@ void main() {
     await tester.pump();
     expect(seeks, hasLength(1));
     expect(seeks.single, closeTo(0.25, 0.01));
+  });
+
+  testWidgets('waveform repaints with the new accent when the theme changes', (
+    tester,
+  ) async {
+    const green = Color(0xFF00FF00);
+    const blue = Color(0xFF0000FF);
+    Widget app(Color accent) => MaterialApp(
+      theme: ThemeData(extensions: [WaveColors.dark.copyWith(accent: accent)]),
+      home: const Center(child: WaveformView(bars: [1, 1, 1], progress: 1)),
+    );
+    final waveform = find.byType(WaveformView);
+
+    await tester.pumpWidget(app(green));
+    expect(waveform, paints..rect(color: green));
+
+    await tester.pumpWidget(app(blue));
+    await tester.pumpAndSettle();
+    expect(waveform, paints..rect(color: blue));
   });
 }

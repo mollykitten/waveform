@@ -222,7 +222,7 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
                   ),
                   const SizedBox(height: 12),
                   if (sameReason != null) ...[
-                    Text(sameReason, style: formTextStyle),
+                    Text(sameReason, style: formTextStyle(context)),
                     const SizedBox(height: 8),
                   ],
                   for (final track in queue)

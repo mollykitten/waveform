@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import 'pressable.dart';
 
 /// Кнопка-действие внутри тоста (например «open in Waveform» / «verify»).
@@ -166,7 +166,7 @@ class _ToastCardState extends State<_ToastCard>
           constraints: const BoxConstraints(maxWidth: 340),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: AppColors.surface2,
+            color: context.colors.surface2,
             borderRadius: AppTheme.borderRadius,
             border: AppTheme.border(),
             boxShadow: [
@@ -183,7 +183,7 @@ class _ToastCardState extends State<_ToastCard>
               Flexible(
                 child: Text(
                   entry.message,
-                  style: AppTheme.mono(size: 12, color: AppColors.textHi),
+                  style: AppTheme.mono(size: 12, color: context.colors.textHi),
                 ),
               ),
               if (entry.action != null) ...[
@@ -197,7 +197,7 @@ class _ToastCardState extends State<_ToastCard>
                     entry.action!.label,
                     style: AppTheme.mono(
                       size: 12,
-                      color: AppColors.acid,
+                      color: context.colors.accent,
                       weight: FontWeight.w600,
                     ),
                   ),

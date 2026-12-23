@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import 'pressable.dart';
 
 /// The compact typography used by ordinary form labels and supporting copy.
-const formTextStyle = TextStyle(
-  fontSize: 12,
-  height: 1.5,
-  color: AppColors.textMid,
-);
-const formHeadingStyle = TextStyle(
+TextStyle formTextStyle(BuildContext context) =>
+    TextStyle(fontSize: 12, height: 1.5, color: context.colors.textMid);
+TextStyle formHeadingStyle(BuildContext context) => TextStyle(
   fontSize: 14,
   height: 1.5,
   fontWeight: FontWeight.w600,
-  color: AppColors.textHi,
+  color: context.colors.textHi,
 );
 
 /// Visual priority of an action within a form group.
@@ -52,10 +49,10 @@ class FormAction extends StatelessWidget {
     final quiet = kind == FormActionKind.quiet;
     final active = onTap != null && !busy;
     final color = primary
-        ? AppColors.bg
+        ? context.colors.bg
         : active || busy
-        ? (quiet ? AppColors.textMid : AppColors.textHi)
-        : AppColors.textLow;
+        ? (quiet ? context.colors.textMid : context.colors.textHi)
+        : context.colors.textLow;
     Widget content(String text, {bool loading = false}) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -94,19 +91,19 @@ class FormAction extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             color: primary
-                ? AppColors.acid
+                ? context.colors.accent
                 : quiet
                 ? Colors.transparent
-                : AppColors.surface2,
+                : context.colors.surface2,
             borderRadius: AppTheme.borderRadius,
             border: quiet
                 ? null
                 : AppTheme.border(
                     selected || primary
-                        ? AppColors.acid
+                        ? context.colors.accent
                         : active
-                        ? AppColors.waveDim
-                        : AppColors.borderDim,
+                        ? context.colors.waveLow
+                        : context.colors.lineDim,
                   ),
           ),
           child: busy
@@ -141,7 +138,7 @@ class FormFieldLabel extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(label, style: formTextStyle),
+      Text(label, style: formTextStyle(context)),
       const SizedBox(height: 8),
       Semantics(label: label, child: child),
     ],
@@ -149,21 +146,21 @@ class FormFieldLabel extends StatelessWidget {
 }
 
 /// Consistent decoration for multiline and technical form inputs.
-InputDecoration formInputDecoration({String? hint}) {
+InputDecoration formInputDecoration(BuildContext context, {String? hint}) {
   const border = OutlineInputBorder(
     borderRadius: AppTheme.borderRadius,
     borderSide: AppTheme.borderSideStatic,
   );
   return InputDecoration(
     hintText: hint,
-    hintStyle: const TextStyle(
+    hintStyle: TextStyle(
       fontSize: 13,
       height: 1.5,
-      color: AppColors.textMid,
+      color: context.colors.textMid,
     ),
     counterText: '',
     filled: true,
-    fillColor: AppColors.bg,
+    fillColor: context.colors.bg,
     isDense: true,
     constraints: const BoxConstraints(minHeight: 40),
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -171,7 +168,7 @@ InputDecoration formInputDecoration({String? hint}) {
     enabledBorder: border,
     disabledBorder: border,
     focusedBorder: border.copyWith(
-      borderSide: const BorderSide(color: AppColors.acid, width: .5),
+      borderSide: BorderSide(color: context.colors.accent, width: .5),
     ),
   );
 }

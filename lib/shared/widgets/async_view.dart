@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 
 /// Рендер `AsyncValue`: единый стиль загрузки и ошибки (retry).
 /// На загрузку — `skeleton` (рекомендуется, рисует layout-плейсхолдер сразу)
@@ -29,13 +29,13 @@ class AsyncView<T> extends StatelessWidget {
       data: data,
       loading: () => skeleton != null
           ? skeleton!(context)
-          : const Center(
+          : Center(
               child: SizedBox(
                 width: 26,
                 height: 26,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.acid,
+                  color: context.colors.accent,
                 ),
               ),
             ),
@@ -43,11 +43,11 @@ class AsyncView<T> extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 28, color: AppColors.textLow),
+            Icon(Icons.cloud_off, size: 28, color: context.colors.textLow),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               "couldn't load",
-              style: TextStyle(fontSize: 14, color: AppColors.textMid),
+              style: TextStyle(fontSize: 14, color: context.colors.textMid),
             ),
             const SizedBox(height: 6),
             ConstrainedBox(
@@ -57,7 +57,7 @@ class AsyncView<T> extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: AppTheme.mono(size: 10, color: AppColors.textLow),
+                style: AppTheme.mono(size: 10, color: context.colors.textLow),
               ),
             ),
             if (onRetry != null) ...[
@@ -89,7 +89,7 @@ class _RetryButton extends StatelessWidget {
           ),
           child: Text(
             'retry',
-            style: AppTheme.mono(size: 12, color: AppColors.textHi),
+            style: AppTheme.mono(size: 12, color: context.colors.textHi),
           ),
         ),
       ),

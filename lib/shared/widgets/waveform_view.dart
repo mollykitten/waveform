@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme/colors.dart';
+import '../../app/theme/wave_colors.dart';
 
 /// Waveform во всю ширину: прослушанная часть — acid orange, буферизированная
 /// (но ещё не сыгранная) — приглушённый acid, остальная — waveDim.
@@ -43,6 +43,7 @@ class _WaveformViewState extends State<WaveformView> {
   @override
   Widget build(BuildContext context) {
     final onSeek = widget.onSeek;
+    final colors = context.colors;
     return SizedBox(
       height: widget.height,
       child: LayoutBuilder(
@@ -85,6 +86,9 @@ class _WaveformViewState extends State<WaveformView> {
                 progress: _dragFraction ?? widget.progress,
                 buffered: widget.buffered,
                 markers: widget.markers,
+                accent: colors.accent,
+                unplayed: colors.waveLow,
+                marker: colors.lime,
               ),
             ),
           );
@@ -98,6 +102,9 @@ class _WaveformPainter extends CustomPainter {
   _WaveformPainter({
     required this.bars,
     required this.progress,
+    required this.accent,
+    required this.unplayed,
+    required this.marker,
     this.buffered = 0,
     this.markers = const [],
   });
@@ -106,6 +113,9 @@ class _WaveformPainter extends CustomPainter {
   final double progress;
   final double buffered;
   final List<double> markers;
+  final Color accent;
+  final Color unplayed;
+  final Color marker;
 
   static const double _gap = 1.5;
   static const double _minBar = 2;
@@ -128,11 +138,10 @@ class _WaveformPainter extends CustomPainter {
     // при seek в неисчисленные секунды воспроизведения).
     final bufferedX = size.width * buffered.clamp(progress, 1.0);
 
-    final played = Paint()..color = AppColors.acid;
+    final played = Paint()..color = accent;
     // Третий тиер: приглушённый acid между played и unplayed.
-    final bufferedPaint = Paint()
-      ..color = AppColors.acid.withValues(alpha: 0.35);
-    final dim = Paint()..color = AppColors.waveDim;
+    final bufferedPaint = Paint()..color = accent.withValues(alpha: 0.35);
+    final dim = Paint()..color = unplayed;
 
     for (var i = 0; i < maxBars; i++) {
       final amp = bars[(i * step).floor()];
@@ -152,9 +161,9 @@ class _WaveformPainter extends CustomPainter {
     }
 
     // Маркеры комментариев — маленькие lime-точки над дорожкой.
-    final marker = Paint()..color = AppColors.lime;
+    final dot = Paint()..color = marker;
     for (final f in markers) {
-      canvas.drawCircle(Offset(size.width * f, 3), 2.2, marker);
+      canvas.drawCircle(Offset(size.width * f, 3), 2.2, dot);
     }
   }
 
@@ -163,5 +172,8 @@ class _WaveformPainter extends CustomPainter {
       old.progress != progress ||
       old.buffered != buffered ||
       old.bars != bars ||
-      old.markers != markers;
+      old.markers != markers ||
+      old.accent != accent ||
+      old.unplayed != unplayed ||
+      old.marker != marker;
 }

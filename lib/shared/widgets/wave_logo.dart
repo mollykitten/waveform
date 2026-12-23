@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme/colors.dart';
+import '../../app/theme/wave_colors.dart';
 
 /// Лого Waveform: 5 вертикальных оранжевых баров разной высоты.
 class WaveLogo extends StatelessWidget {
-  const WaveLogo({super.key, this.size = 18, this.color = AppColors.acid});
+  const WaveLogo({super.key, this.size = 18, this.color});
 
   final double size;
-  final Color color;
+
+  /// `null` — акцент темы.
+  final Color? color;
 
   // Относительные высоты баров (0..1).
   static const _heights = [0.5, 1.0, 0.35, 0.8, 0.6];
@@ -15,6 +17,7 @@ class WaveLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final barWidth = size / 9;
+    final barColor = color ?? context.colors.accent;
     return SizedBox(
       width: size,
       height: size,
@@ -23,7 +26,7 @@ class WaveLogo extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           for (final h in _heights)
-            Container(width: barWidth, height: size * h, color: color),
+            Container(width: barWidth, height: size * h, color: barColor),
         ],
       ),
     );

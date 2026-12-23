@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app/theme/colors.dart';
+import '../../app/theme/wave_colors.dart';
 
 /// Keeps an action group together, moving it below the information when needed.
 class WaveControlRow extends StatelessWidget {
@@ -72,7 +72,11 @@ class _WaveProgressRailState extends State<WaveProgressRail>
     child: AnimatedBuilder(
       animation: _controller,
       builder: (context, _) => CustomPaint(
-        painter: _RailPainter(_controller.value),
+        painter: _RailPainter(
+          _controller.value,
+          accent: context.colors.accent,
+          track: context.colors.waveLow,
+        ),
         size: const Size.fromHeight(2),
       ),
     ),
@@ -80,14 +84,16 @@ class _WaveProgressRailState extends State<WaveProgressRail>
 }
 
 class _RailPainter extends CustomPainter {
-  _RailPainter(this.t);
+  _RailPainter(this.t, {required this.accent, required this.track});
   final double t;
+  final Color accent;
+  final Color track;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = AppColors.waveDim.withValues(alpha: .6),
+      Paint()..color = track.withValues(alpha: .6),
     );
     final eased = Curves.easeInOut.transform(t);
     final width = size.width * .28;
@@ -96,11 +102,12 @@ class _RailPainter extends CustomPainter {
     canvas.clipRect(Offset.zero & size);
     canvas.drawRect(
       Rect.fromLTWH(left, 0, width, size.height),
-      Paint()..color = AppColors.acid,
+      Paint()..color = accent,
     );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_RailPainter old) => old.t != t;
+  bool shouldRepaint(_RailPainter old) =>
+      old.t != t || old.accent != accent || old.track != track;
 }

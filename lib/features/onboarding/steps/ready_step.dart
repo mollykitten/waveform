@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/colors.dart';
 import '../onboarding_kit.dart';
@@ -182,6 +183,8 @@ class _MiniPlayer extends StatelessWidget {
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: WaveBarsPainter(
+                  accent: context.colors.accent,
+                  idle: context.colors.waveLow,
                   entrance: motion.entrance,
                   loop: motion.loop,
                   count: 300,

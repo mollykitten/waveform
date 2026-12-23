@@ -3,11 +3,11 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../app/theme/colors.dart';
+import '../../app/theme/wave_colors.dart';
 import '../../core/cache/image_cache.dart';
 
 /// Полноширинный hero-баннер с **обложкой как фоном**: cover растянутая на
-/// весь экран, сильно blur + dim, снизу плавно сходит в `AppColors.bg`.
+/// весь экран, сильно blur + dim, снизу плавно сходит в `context.colors.bg`.
 ///
 /// Это просто визуальный слой — без child. Кладётся в Stack страницы как
 /// Positioned(top:0, left:0, right:0), контент рендерится поверх.
@@ -72,8 +72,8 @@ class AmbientBackdrop extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        AppColors.bg.withValues(alpha: 0.5),
-                        AppColors.bg,
+                        context.colors.bg.withValues(alpha: 0.5),
+                        context.colors.bg,
                       ],
                       stops: const [0.0, 0.65, 1.0],
                     ),

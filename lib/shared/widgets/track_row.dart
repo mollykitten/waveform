@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/liked_tracks.dart';
 import '../../features/player/player_controller.dart';
 import '../action_feedback.dart';
@@ -55,10 +55,10 @@ class TrackRow extends ConsumerWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: isCurrent ? AppColors.surface2 : AppColors.surface,
+          color: isCurrent ? context.colors.surface2 : context.colors.surface,
           borderRadius: AppTheme.borderRadius,
           border: AppTheme.border(
-            isCurrent ? AppColors.border : AppColors.borderDim,
+            isCurrent ? context.colors.line : context.colors.lineDim,
           ),
         ),
         child: Row(
@@ -69,7 +69,7 @@ class TrackRow extends ConsumerWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.acid,
+                  color: context.colors.accent,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -77,7 +77,7 @@ class TrackRow extends ConsumerWidget {
                   semanticLabel: isPlaying
                       ? 'pause ${track.title}'
                       : 'play ${track.title}',
-                  color: AppColors.bg,
+                  color: context.colors.bg,
                   size: 20,
                 ),
               ),
@@ -110,10 +110,10 @@ class TrackRow extends ConsumerWidget {
                             track.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textHi,
+                              color: context.colors.textHi,
                             ),
                           ),
                         ),
@@ -133,7 +133,10 @@ class TrackRow extends ConsumerWidget {
                       track.artist,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.mono(size: 11, color: AppColors.textMid),
+                      style: AppTheme.mono(
+                        size: 11,
+                        color: context.colors.textMid,
+                      ),
                     ),
                   ),
                 ],
@@ -152,7 +155,7 @@ class TrackRow extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 16),
-            const Icon(Icons.play_arrow, size: 12, color: AppColors.textLow),
+            Icon(Icons.play_arrow, size: 12, color: context.colors.textLow),
             const SizedBox(width: 4),
             Text(Fmt.count(track.plays), style: AppTheme.mono(size: 11)),
             const SizedBox(width: 16),
@@ -167,7 +170,7 @@ class TrackRow extends ConsumerWidget {
                     ? 'unlike ${track.title}'
                     : 'like ${track.title}',
                 size: 15,
-                color: liked ? AppColors.acid : AppColors.textLow,
+                color: liked ? context.colors.accent : context.colors.textLow,
               ),
             ),
             const SizedBox(width: 16),

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/wave_colors.dart';
 import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
 import '../../core/api/liked_tracks.dart';
 import '../../core/api/reposted_tracks.dart';
 import '../../features/player/player_controller.dart';
@@ -37,13 +37,10 @@ Future<void> showTrackContextMenu({
       Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 0, 0),
       Offset.zero & overlay.size,
     ),
-    color: AppColors.surface,
+    color: context.colors.surface,
     shape: RoundedRectangleBorder(
       borderRadius: AppTheme.borderRadius,
-      side: const BorderSide(
-        color: AppColors.border,
-        width: AppTheme.borderWidth,
-      ),
+      side: BorderSide(color: context.colors.line, width: AppTheme.borderWidth),
     ),
     items: items,
   );
@@ -61,14 +58,14 @@ Future<void> showTrackContextMenu({
         Icon(
           icon,
           size: 14,
-          color: danger ? AppColors.acid : AppColors.textMid,
+          color: danger ? context.colors.accent : context.colors.textMid,
         ),
         const SizedBox(width: 10),
         Text(
           label,
           style: AppTheme.mono(
             size: 12,
-            color: danger ? AppColors.acid : AppColors.textHi,
+            color: danger ? context.colors.accent : context.colors.textHi,
           ),
         ),
       ],
