@@ -1,22 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/theme/wave_colors.dart';
+import '../../app/shell/page_frame.dart';
 import '../../app/theme/app_theme.dart';
+import '../../app/theme/wave_colors.dart';
+import '../../app/theme/wave_icons.dart';
+import '../../app/theme/wave_type.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../core/recommendations/co_likers_job.dart';
+import '../../core/recommendations/models.dart';
 import '../../core/recommendations/providers.dart';
 import '../../shared/models/track.dart';
-import '../../shared/widgets/form_controls.dart';
-import '../../shared/widgets/track_row.dart';
+import '../../shared/ui/ui.dart';
+import '../../shared/widgets/cover_tone.dart';
 import '../auth/login_dialog.dart';
 import '../player/player_controller.dart';
 import 'wave_controller.dart';
-import 'wave_controls.dart';
-import 'widgets/wave_hero.dart';
+import 'widgets/wave_footer.dart';
+import 'widgets/wave_ribbon.dart';
 
+/// "My wave": one button in the middle of the wave and the track under it, all
+/// in the colours of the cover.
 class RecommendationsScreen extends ConsumerStatefulWidget {
   const RecommendationsScreen({super.key});
+
   @override
   ConsumerState<RecommendationsScreen> createState() =>
       _RecommendationsScreenState();
@@ -24,31 +31,26 @@ class RecommendationsScreen extends ConsumerStatefulWidget {
 
 class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
   bool _starting = false;
-  final _scroll = ScrollController();
-  bool _heroVisible = true;
   int _epoch = 0;
 
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_visibilityChanged);
     ref.read(coLikersJobProvider).start();
-  }
-
-  void _visibilityChanged() {
-    final visible = _scroll.offset < AppTheme.topBarHeight + 424;
-    if (visible != _heroVisible) setState(() => _heroVisible = visible);
   }
 
   @override
   void dispose() {
     _epoch++;
-    _scroll.dispose();
     super.dispose();
   }
 
-  Future<void> _startWave() async {
-    if (_starting || ref.read(recommendationsProvider).busy) return;
+  Future<void> _start() async {
+    if (_starting ||
+        ref.read(waveControllerProvider).discovering ||
+        ref.read(recommendationsProvider).busy) {
+      return;
+    }
     if (!ref.read(authControllerProvider).isAuthenticated) return;
     final epoch = ++_epoch;
     setState(() => _starting = true);
@@ -65,209 +67,286 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
     setState(() => _starting = false);
   }
 
+  _WaveView _view() {
+    final result = ref.watch(recommendationsProvider);
+    final wave = ref.watch(waveControllerProvider);
+    final authed = ref.watch(
+      authControllerProvider.select((auth) => auth.isAuthenticated),
+    );
+    final (track, playing) = ref.watch(
+      playerControllerProvider.select((p) => (p.track, p.isPlaying)),
+    );
+    final item = result.items
+        .where((item) => item.track.id == track?.id)
+        .firstOrNull;
+    // A wave that ran out of candidates is over, but its track plays on.
+    if (track != null &&
+        item != null &&
+        (wave.active || result.error != null)) {
+      return _OnAir(
+        track: track,
+        playing: playing,
+        source: item.source,
+        failure: wave.discovering ? null : result.error,
+      );
+    }
+    if (_starting || wave.discovering || result.busy) return const _Searching();
+    if (!authed) return const _SignedOut();
+    if (result.error case final failure?) return _Failed(failure);
+    return const _Ready();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final result = ref.watch(recommendationsProvider);
-    final authed = ref.watch(authControllerProvider).isAuthenticated;
-    final wave = ref.watch(waveControllerProvider);
-    final busy = _starting || wave.discovering || result.busy;
-    final playback = ref.watch(
-      playerControllerProvider.select(
-        (state) => (
-          track: state.track,
-          playing: state.isPlaying,
-          shuffle: state.shuffle,
-          queueVersion: state.queueVersion,
+    final view = _view();
+    return PageFrame(
+      child: CoverTone(
+        child: _WaveStage(
+          view: view,
+          onPlay: switch (view) {
+            _OnAir() => ref.read(playerControllerProvider.notifier).toggle,
+            // While searching a press changes nothing, yet the button stays lit.
+            _Ready() || _Failed() || _Searching() => _start,
+            _SignedOut() => null,
+          },
+          onRetry: _start,
+          onCancel: _cancel,
         ),
       ),
-    );
-    final player = ref.read(playerControllerProvider.notifier);
-    final ownsPlayback =
-        wave.active &&
-        playback.track != null &&
-        result.items.any((item) => item.track.id == playback.track!.id);
-    final picked = {for (final item in result.items) item.track.id};
-    // Played tracks drop off even when the wave gave up refilling and is no
-    // longer active: as long as the player is inside this result, show only
-    // what is playing and what is still ahead.
-    final queue = picked.contains(playback.track?.id)
-        ? [
-            playback.track!,
-            ...player.upcomingTracks.where((t) => picked.contains(t.id)),
-          ]
-        : result.items.map((item) => item.track).toList();
-    final reasons = {
-      for (final item in result.items) item.track.id: item.reason,
-    };
-    final sameReason =
-        queue.isNotEmpty &&
-            queue.every(
-              (track) =>
-                  reasons[track.id] != null &&
-                  reasons[track.id] == reasons[queue.first.id],
-            )
-        ? reasons[queue.first.id]
-        : null;
-    final failure = busy ? null : result.error;
-    final stopWave = queue.isEmpty && wave.active && !busy
-        ? FormAction(
-            label: 'stop my wave',
-            kind: FormActionKind.quiet,
-            onTap: _cancel,
-          )
-        : null;
-    final actions = <Widget>[
-      if (busy) ...[
-        if (result.busy || _starting)
-          FormAction(
-            label: 'cancel',
-            kind: FormActionKind.quiet,
-            onTap: _cancel,
-          ),
-      ] else if (failure != null)
-        FormAction(
-          label: 'try again',
-          icon: Icons.refresh,
-          onTap: authed ? _startWave : null,
-        )
-      else if (!authed)
-        FormAction(
-          label: 'sign in to SoundCloud',
-          onTap: () => showLoginDialog(context),
-        ),
-      ?stopWave,
-    ];
-    return ListView(
-      controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(
-        AppTheme.pagePad,
-        AppTheme.topBarHeight + 24,
-        AppTheme.pagePad,
-        AppTheme.playerHeight + 32,
-      ),
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 880),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                WaveHero(
-                  active: _heroVisible,
-                  description: busy
-                      ? 'finding your next tracks…'
-                      : failure != null
-                      ? failure.message
-                      : !authed
-                      ? 'sign in to SoundCloud to build your wave from your likes.'
-                      : wave.active
-                      ? 'your wave keeps playing. follow where it goes.'
-                      : 'a fresh queue from your likes and recent listening.',
-                  actionLabel: ownsPlayback
-                      ? playback.playing
-                            ? 'pause my wave'
-                            : 'resume my wave'
-                      : 'play my wave',
-                  playing: ownsPlayback && playback.playing,
-                  energyEnabled: ownsPlayback,
-                  busy: !ownsPlayback && busy,
-                  enabled: ownsPlayback || authed && !busy,
-                  onPlay: ownsPlayback ? player.toggle : _startWave,
-                ),
-                if (busy || actions.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 584),
-                        child: Column(
-                          key: const ValueKey('wave-toolbar'),
-                          children: [
-                            if (busy) ...[
-                              const SizedBox(
-                                width: 240,
-                                child: WaveProgressRail(),
-                              ),
-                              const SizedBox(height: 8),
-                            ],
-                            if (actions.isNotEmpty)
-                              Wrap(
-                                key: const ValueKey('wave-toolbar-actions'),
-                                alignment: WrapAlignment.center,
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: actions,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                if (queue.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  WaveControlRow(
-                    information: Text(
-                      ownsPlayback
-                          ? 'playing next in your wave'
-                          : 'picked for your wave',
-                      style: AppTheme.mono(
-                        size: 11,
-                        color: context.colors.textMid,
-                      ),
-                    ),
-                    actions: wave.active && !wave.discovering
-                        ? FormAction(
-                            label: 'stop my wave',
-                            kind: FormActionKind.quiet,
-                            onTap: _cancel,
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  if (sameReason != null) ...[
-                    Text(sameReason, style: formTextStyle(context)),
-                    const SizedBox(height: 8),
-                  ],
-                  for (final track in queue)
-                    WaveQueueRow(
-                      track: track,
-                      queue: queue,
-                      reason: sameReason == null ? reasons[track.id] : null,
-                    ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
 
-/// Standard track controls with optional individual recommendation context.
-class WaveQueueRow extends StatelessWidget {
-  const WaveQueueRow({
-    super.key,
+/// What the screen is showing.
+sealed class _WaveView {
+  const _WaveView();
+}
+
+class _Ready extends _WaveView {
+  const _Ready();
+}
+
+class _Searching extends _WaveView {
+  const _Searching();
+}
+
+class _SignedOut extends _WaveView {
+  const _SignedOut();
+}
+
+class _Failed extends _WaveView {
+  const _Failed(this.failure);
+  final WaveFailure failure;
+}
+
+/// A track of the wave is in the player.
+class _OnAir extends _WaveView {
+  const _OnAir({
     required this.track,
-    required this.queue,
-    this.reason,
+    required this.playing,
+    required this.source,
+    this.failure,
   });
+
   final Track track;
-  final List<Track> queue;
-  final String? reason;
+  final bool playing;
+  final WaveSource source;
+
+  /// Set once the wave found nothing to go on with.
+  final WaveFailure? failure;
+}
+
+class _WaveStage extends StatelessWidget {
+  const _WaveStage({
+    required this.view,
+    required this.onPlay,
+    required this.onRetry,
+    required this.onCancel,
+  });
+
+  static const _button = 92.0;
+
+  /// Space under the track, as a share of the height.
+  static const _margin = 0.07;
+
+  final _WaveView view;
+  final VoidCallback? onPlay;
+  final VoidCallback onRetry;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
-    final row = TrackRow(track: track, queue: queue);
-    // The reason stays one hover away so the list reads as plain tracks.
-    return KeyedSubtree(
-      key: ValueKey('wave-row-${track.id}'),
-      child: reason == null
-          ? row
-          : Tooltip(
-              message: reason!,
-              waitDuration: const Duration(milliseconds: 700),
-              child: row,
+    final view = this.view;
+    final playing = view is _OnAir && view.playing;
+    return ColoredBox(
+      color: context.colors.bg,
+      child: Padding(
+        // Both are zero once the bars stop covering the page.
+        padding: const EdgeInsets.only(
+          top: AppTheme.topBarHeight,
+          bottom: AppTheme.playerHeight,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final height = constraints.maxHeight;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: WaveRibbon(
+                    open: view is _OnAir || view is _Searching,
+                    playing: playing,
+                  ),
+                ),
+                Positioned(
+                  top: height * ribbonCentre - _button / 2,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: WavePlayButton(
+                      key: const ValueKey('wave-primary'),
+                      playing: playing,
+                      loading: view is _Searching,
+                      size: _button,
+                      label: playing ? 'Pause My wave' : 'Play My wave',
+                      onTap: onPlay,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 24,
+                  right: 24,
+                  bottom: height * _margin,
+                  child: _Footer(
+                    view: view,
+                    onRetry: onRetry,
+                    onCancel: onCancel,
+                  ),
+                ),
+                // Below the track, so that it never lifts the title.
+                Positioned(
+                  left: 24,
+                  right: 24,
+                  top: height * (1 - _margin) + 4,
+                  child: Center(
+                    child: _Reason(view: view, onRetry: onRetry),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer({
+    required this.view,
+    required this.onRetry,
+    required this.onCancel,
+  });
+
+  /// Height of the track, kept by every state so that the title stays put.
+  static const _row = 49.0;
+
+  final _WaveView view;
+  final VoidCallback onRetry;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 18,
+    children: [
+      Semantics(
+        header: true,
+        child: Text('My wave', style: context.type.display),
+      ),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _row),
+        child: Center(
+          heightFactor: 1,
+          child: WaveSwap(
+            id: view.runtimeType,
+            alignment: Alignment.center,
+            child: switch (view) {
+              _OnAir(:final track) => WaveNowPlaying(track: track),
+              _Ready() => const WaveNotice(
+                text: 'Starts from your likes and recent plays',
+              ),
+              _Searching() => WaveNotice(
+                text: 'Finding your next tracks…',
+                action: WaveButton(label: 'Cancel', onTap: onCancel),
+              ),
+              _SignedOut() => WaveNotice(
+                text: 'Sign in to build your wave from your likes',
+                action: WaveButton(
+                  label: 'Sign in',
+                  kind: WaveButtonKind.primary,
+                  onTap: () => showLoginDialog(context),
+                ),
+              ),
+              _Failed(:final failure) => WaveNotice(
+                text: waveFailureText(failure),
+                action: WaveButton(
+                  label: 'Try again',
+                  icon: WaveIcons.refresh,
+                  onTap: onRetry,
+                ),
+              ),
+            },
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Why this track, or that the wave has nothing after it.
+class _Reason extends StatelessWidget {
+  const _Reason({required this.view, required this.onRetry});
+
+  final _WaveView view;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final view = this.view;
+    if (view is! _OnAir) return const SizedBox.shrink();
+    final failure = view.failure;
+    final type = context.type;
+    return WaveSwap(
+      id: failure ?? view.source,
+      alignment: Alignment.topCenter,
+      child: failure == null
+          ? Text(
+              waveReason(view.source),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: type.small,
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Flexible(
+                  child: Text(
+                    waveFailureText(failure),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.small,
+                  ),
+                ),
+                WavePressable(
+                  label: 'Try again',
+                  onTap: onRetry,
+                  builder: (context, states) => Text(
+                    'Try again',
+                    style: type.small.copyWith(color: context.colors.textHi),
+                  ),
+                ),
+              ],
             ),
     );
   }
