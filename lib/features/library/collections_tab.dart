@@ -10,9 +10,7 @@ import '../../shared/models/collection.dart';
 import '../../shared/ui/ui.dart';
 import '../../shared/view_mode.dart';
 import '../../shared/widgets/collection_card.dart';
-import '../../shared/widgets/track_row.dart';
 import 'library_tab.dart';
-import 'likes_query.dart';
 import 'widgets/collection_line.dart';
 import 'widgets/cover_tiles.dart';
 import 'widgets/filter_bar.dart';
@@ -62,7 +60,7 @@ class CollectionsHeading extends ConsumerWidget {
   }
 }
 
-/// Playlists, albums, artists or the history, as slivers of the library page.
+/// Playlists, albums or artists, as slivers of the library page.
 class CollectionsTab extends ConsumerStatefulWidget {
   const CollectionsTab({super.key, required this.tab});
 
@@ -76,7 +74,6 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
   final _query = TextEditingController();
 
   LibraryTab get _tab => widget.tab;
-  bool get _isHistory => _tab == LibraryTab.history;
 
   @override
   void didUpdateWidget(CollectionsTab old) {
@@ -123,9 +120,6 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
   }
 
   Widget _skeleton() {
-    if (_isHistory) {
-      return const SliverToBoxAdapter(child: RowSkeletons(count: 8));
-    }
     final round = _tab == LibraryTab.following;
     return ref.watch(viewModeProvider) == ViewMode.tiles
         ? SliverCoverTiles(
@@ -144,7 +138,6 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
   }
 
   Widget _content(LibraryData library) {
-    if (_isHistory) return _history(library);
     final sections = switch (_tab) {
       LibraryTab.playlists => [
         (title: 'Made by you', items: _withCounts(library.playlists)),
@@ -193,28 +186,6 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
               CollectionLine(key: ValueKey(items[i].id), item: items[i]),
         );
 
-  Widget _history(LibraryData library) {
-    if (library.history.isEmpty) return _nothing();
-    final tracks = [
-      for (final track in library.history)
-        if (trackMatches(track, _query.text)) track,
-    ];
-    return SliverMainAxisGroup(
-      slivers: [
-        SliverToBoxAdapter(child: _bar(const [])),
-        if (tracks.isEmpty)
-          _notFound()
-        else
-          SliverRows(
-            itemExtent: trackRowExtent(context),
-            count: tracks.length,
-            builder: (_, i) =>
-                TrackRow(track: tracks[i], queue: tracks, showPlays: true),
-          ),
-      ],
-    );
-  }
-
   Widget _bar(List<Widget> trailing) => FilterBar(
     controller: _query,
     hint: 'Filter ${_tab.label.toLowerCase()}',
@@ -238,15 +209,10 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
         'No albums yet',
         'Albums you like are kept here.',
       ),
-      LibraryTab.following => (
+      _ => (
         WaveIcons.users,
         'You follow no one yet',
         'Follow artists to find them here.',
-      ),
-      _ => (
-        WaveIcons.history,
-        'No history yet',
-        'Tracks you play appear here.',
       ),
     };
     return SliverToBoxAdapter(

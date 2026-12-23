@@ -161,6 +161,16 @@ class MockSoundcloudApi implements SoundcloudApi {
   Future<List<Track>> historyPage({int limit = 50, int offset = 0}) async =>
       Mock.listeningHistory.skip(offset).take(limit).toList();
 
+  /// What [library] lists, so that a test overriding it gets the same here.
+  @override
+  Future<List<TimedPlay>> recentPlaysPage({
+    int limit = 50,
+    int offset = 0,
+  }) async => [
+    for (final track in (await library()).history.skip(offset).take(limit))
+      (track: track, playedAt: null),
+  ];
+
   /// Для карты «когда слушаю» мок повторяет те же треки по правдоподобному
   /// расписанию. Даты фиксированы, чтобы скриншоты и тесты не зависели от «сейчас».
   @override

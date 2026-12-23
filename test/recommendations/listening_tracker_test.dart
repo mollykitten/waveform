@@ -21,6 +21,35 @@ void main() {
     }
   }
 
+  group('a play for the history', () {
+    late List<String> listened;
+    setUp(() {
+      listened = [];
+      tracker = ListeningTracker(
+        monotonicMs: () => now,
+        onEvent: events.add,
+        onListened: (_, identity, track, _) => listened.add('$identity:$track'),
+      )..setIdentity('123');
+    });
+    void play(String id, {int durationMs = 100000}) => tracker
+      ..start(trackId: id, durationMs: durationMs)
+      ..setPlaying(true);
+
+    test('is told once, when enough was heard', () {
+      play('1');
+      hear(historyMinHeardMs ~/ 1000 - 1);
+      expect(listened, isEmpty);
+      hear(5, start: historyMinHeardMs - 1000);
+      expect(listened, ['123:1']);
+    });
+
+    test('a short track counts from its half', () {
+      play('1', durationMs: 8000);
+      hear(4);
+      expect(listened, ['123:1']);
+    });
+  });
+
   test('30 seconds of advancing audio produces 30 seconds heard', () {
     hear(30);
     tracker.finish(ListeningTransitionCause.manualNext);

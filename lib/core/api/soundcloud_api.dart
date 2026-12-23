@@ -136,6 +136,10 @@ abstract interface class SoundcloudApi {
   /// Та же страница play-history, но со временем прослушивания.
   Future<List<TimedPlay>> historyPageWithTime({int limit = 50, int offset = 0});
 
+  /// [historyPageWithTime] for a list on screen: a failure is thrown, as an
+  /// empty page would read as "nothing was played".
+  Future<List<TimedPlay>> recentPlaysPage({int limit = 50, int offset = 0});
+
   /// Страница personal лайков. **Cursor-пагинация**: SC api-v2 не принимает
   /// числовой offset, только курсор формата `timestamp,type,id` из
   /// `next_href` предыдущего ответа. На первой странице [nextHref] = null.

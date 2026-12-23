@@ -50,6 +50,35 @@ class _Offline extends MockSoundcloudApi {
 }
 
 void main() {
+  group('the play history', () {
+    const path = '/me/play-history/tracks';
+
+    test('says that it could not be read', () async {
+      final api = fakeApi(FakeHttp({path: 503}), authed: true);
+
+      await expectLater(api.recentPlaysPage(), throwsA(isA<Exception>()));
+      expect(await api.historyPageWithTime(), isEmpty);
+    });
+
+    test('comes with the time of every play', () async {
+      final api = fakeApi(
+        FakeHttp({
+          path: {
+            'collection': [
+              {'played_at': 1000, 'track': trackJson(1)},
+            ],
+          },
+        }),
+        authed: true,
+      );
+
+      final plays = await api.recentPlaysPage();
+
+      expect(plays.single.track.id, '1');
+      expect(plays.single.playedAt?.millisecondsSinceEpoch, 1000);
+    });
+  });
+
   group('a long playlist', () {
     test('asks again for a batch that failed', () async {
       final http = FakeHttp(_playlist(_after(1, _rest)));

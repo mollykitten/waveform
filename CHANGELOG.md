@@ -6,6 +6,13 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### fixed
+- history shows what you actually listened to: plays in waveform join the ones
+  from soundcloud's own apps, newest first, and appear without a restart. a
+  track counts after 10 seconds (half of a shorter one). the list loads older
+  plays as you scroll instead of stopping at twelve, and the home page recents
+  follow it. your plays in waveform stay on this computer.
+
 ## [0.6.0] — 2026-12-23
 
 a new design with a light theme, media keys and now-playing on windows and

@@ -398,25 +398,33 @@ class HttpSoundcloudApi implements SoundcloudApi {
     int offset = 0,
   }) async {
     return _tryAuthed(
-      () async {
-        final data = await _get('/me/play-history/tracks', {
-          'limit': limit,
-          'offset': offset,
-        }, true);
-        return _page(
-          data,
-          (j) => (
-            track: TrackDto.fromJson(asMap(j['track'] ?? j)),
-            playedAt: asEpochMs(j['played_at']),
-          ),
-        ).mapList((p) => (track: p.track.toDomain(), playedAt: p.playedAt));
-      },
+      () => recentPlaysPage(limit: limit, offset: offset),
       () async {
         // Empty would read as "nothing was ever played".
         if (_expired) throw const SessionExpiredException();
         return const <TimedPlay>[];
       },
     );
+  }
+
+  @override
+  Future<List<TimedPlay>> recentPlaysPage({
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    if (_expired) throw const SessionExpiredException();
+    if (!_authed) return const <TimedPlay>[];
+    final data = await _get('/me/play-history/tracks', {
+      'limit': limit,
+      'offset': offset,
+    }, true);
+    return _page(
+      data,
+      (j) => (
+        track: TrackDto.fromJson(asMap(j['track'] ?? j)),
+        playedAt: asEpochMs(j['played_at']),
+      ),
+    ).mapList((p) => (track: p.track.toDomain(), playedAt: p.playedAt));
   }
 
   @override

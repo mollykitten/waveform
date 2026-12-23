@@ -20,6 +20,17 @@ enum ListeningTransitionCause {
 
 enum ListeningEvidence { positive, negative, neutral }
 
+/// Heard audio from which a track counts as played in the history. Less is a
+/// skip. A track shorter than twice this counts from its half.
+const historyMinHeardMs = 10000;
+
+/// Whether [heardMs] of a track of [durationMs] is a play for the history.
+bool countsAsPlayed(int heardMs, int durationMs) =>
+    heardMs >=
+    (durationMs > 0 && durationMs < historyMinHeardMs * 2
+        ? durationMs ~/ 2
+        : historyMinHeardMs);
+
 /// Validated local partition names contain neither credentials nor token hashes.
 bool validListeningIdentity(String value) =>
     value == 'anonymous' || RegExp(r'^[1-9][0-9]{0,19}$').hasMatch(value);
