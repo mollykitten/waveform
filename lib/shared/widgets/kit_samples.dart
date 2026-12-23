@@ -5,7 +5,11 @@ import '../models/collection.dart';
 import '../models/track.dart';
 import '../ui/ui.dart';
 import 'collection_card.dart';
+import 'collection_row.dart';
+import 'media_carousel.dart';
 import 'track_row.dart';
+import 'view_toggle.dart';
+import 'waveform_view.dart';
 
 Track _track(
   String id,
@@ -117,6 +121,34 @@ class TrackSamples extends StatelessWidget {
         ),
       ),
       const SizedBox(height: WaveShape.headerGap),
+      const SectionHeader(title: 'Waveforms', trailing: ViewToggle()),
+      const SizedBox(height: WaveShape.headerGap),
+      WaveformView(
+        bars: kitTracks.first.waveform,
+        progress: 0.39,
+        buffered: 0.7,
+        height: 136,
+        mirrored: true,
+        duration: kitTracks.first.duration,
+        onSeek: (_) {},
+        comments: const [
+          WaveformComment(fraction: 0.055, name: 'Марта'),
+          WaveformComment(fraction: 0.15, name: 'Jon'),
+          WaveformComment(fraction: 0.28, name: 'Sasha'),
+          WaveformComment(fraction: 0.52, name: 'Basement Tariq'),
+          WaveformComment(fraction: 0.805, name: 'Ines Okafor'),
+        ],
+      ),
+      WaveformView(
+        bars: kitTracks[1].waveform,
+        progress: 0.3,
+        buffered: 0.6,
+        height: 28,
+        duration: kitTracks[1].duration,
+        onSeek: (_) {},
+      ),
+      const SizedBox(height: 28, child: WaveformView(bars: [])),
+      const SizedBox(height: WaveShape.headerGap),
       const SectionHeader(title: 'Tiles'),
       CoverGrid(
         children: [
@@ -127,6 +159,22 @@ class TrackSamples extends StatelessWidget {
           ),
         ],
       ),
+      const SizedBox(height: WaveShape.headerGap),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: 620,
+          child: MediaCarousel(
+            title: 'Carousel',
+            height: 206,
+            onSeeAll: () {},
+            children: [
+              for (final item in _collections) CollectionCard(item: item),
+            ],
+          ),
+        ),
+      ),
+      for (final item in _collections.take(3)) CollectionRow(item: item),
     ],
   );
 }

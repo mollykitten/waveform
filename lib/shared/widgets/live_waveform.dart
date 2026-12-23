@@ -4,10 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/waveform_samples.dart';
 import 'waveform_view.dart';
 
-/// [WaveformView], который лениво подгружает РЕАЛЬНУЮ форму трека из
-/// `waveformUrl` (с общим кэшем) и рисует её вместо процедурной заглушки.
-/// Пока грузится / если не удалось — показывает [fallbackBars]. Убирает
-/// расхождение «в списках/плеере одна форма, на странице трека другая».
+/// [WaveformView] that loads the shape of the track from [waveformUrl]; the
+/// cache is shared. A resting line while it loads, [fallbackBars] when there is
+/// nothing to load or it failed.
 class LiveWaveform extends ConsumerWidget {
   const LiveWaveform({
     super.key,
@@ -17,6 +16,9 @@ class LiveWaveform extends ConsumerWidget {
     this.buffered = 0,
     this.onSeek,
     this.height = 64,
+    this.duration,
+    this.mirrored = false,
+    this.comments = const [],
     this.markers = const [],
   });
 
@@ -26,20 +28,32 @@ class LiveWaveform extends ConsumerWidget {
   final double buffered;
   final ValueChanged<double>? onSeek;
   final double height;
+  final Duration? duration;
+  final bool mirrored;
+  final List<WaveformComment> comments;
   final List<double> markers;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final url = waveformUrl;
-    final real = url == null || url.isEmpty
-        ? null
-        : ref.watch(waveformSamplesProvider(url)).asData?.value;
+    final bars = url == null || url.isEmpty
+        ? fallbackBars
+        : ref
+              .watch(waveformSamplesProvider(url))
+              .when(
+                data: (samples) => samples ?? fallbackBars,
+                error: (_, _) => fallbackBars,
+                loading: () => const <double>[],
+              );
     return WaveformView(
-      bars: real ?? fallbackBars,
+      bars: bars,
       progress: progress,
       buffered: buffered,
       onSeek: onSeek,
       height: height,
+      duration: duration,
+      mirrored: mirrored,
+      comments: comments,
       markers: markers,
     );
   }
