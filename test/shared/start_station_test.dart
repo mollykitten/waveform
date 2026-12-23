@@ -39,6 +39,7 @@ class _Harness {
   final WidgetTester tester;
   final api = _Api();
   late final ProviderContainer container;
+  final navigator = GlobalKey<NavigatorState>();
   late Future<void> Function() start;
 
   Future<void> pump() async {
@@ -54,6 +55,7 @@ class _Harness {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
+          navigatorKey: navigator,
           home: Consumer(
             builder: (context, ref, _) {
               start = () => startStation(context, ref, trackStationId('9'));
@@ -69,6 +71,7 @@ class _Harness {
 
   PlayerController get player =>
       container.read(playerControllerProvider.notifier);
+  int get version => container.read(playerControllerProvider).sessionVersion;
   String? get current => container.read(playerControllerProvider).track?.id;
 
   Future<void> answer(List<Track> tracks) async {
@@ -135,6 +138,38 @@ void main() {
     h.api.answer = Completer();
     unawaited(h.start());
     await h.answer(station);
+    expect(h.current, 's1');
+    await h.drain();
+  });
+
+  testWidgets('a failure is reported after the caller is gone', (t) async {
+    final h = _Harness(t);
+    await h.pump();
+
+    unawaited(h.start());
+    h.navigator.currentState!.pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+    );
+    await t.pumpAndSettle();
+    await h.answer(const []);
+
+    expect(find.text(_failed), findsOneWidget);
+    await h.drain();
+  });
+
+  testWidgets('restarting the same track does not cancel', (t) async {
+    final h = _Harness(t);
+    await h.pump();
+    h.player.seekBy(const Duration(seconds: 10));
+    await t.pump();
+    final before = h.version;
+
+    unawaited(h.start());
+    h.player.previous();
+    await t.pump();
+    expect(h.version, greaterThan(before));
+    await h.answer(station);
+
     expect(h.current, 's1');
     await h.drain();
   });

@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:developer';
 
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/log/talker.dart';
 import '../../core/storage/prefs_store.dart';
 
 const themeModePrefsKey = 'themeMode';
@@ -42,7 +42,7 @@ class ThemeModeController extends Notifier<ThemeMode> {
           .read(themePrefsStoreProvider)
           .writeString(themeModePrefsKey, mode.name);
     } catch (error, stack) {
-      log('theme mode not saved', error: error, stackTrace: stack);
+      ref.read(talkerProvider).warning('theme mode not saved', error, stack);
     }
   }
 }

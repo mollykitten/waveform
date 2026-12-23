@@ -20,11 +20,12 @@ class _Loading {
 
 final _loadingProvider = Provider<_Loading>((_) => _Loading());
 
-/// Transitions the player makes by itself; any other one is the user's pick.
-const _automatic = {
+/// Transitions that do not mean the user picked another track.
+const _notAPick = {
   ListeningTransitionCause.naturalCompletion,
   ListeningTransitionCause.crossfadeCompletion,
   ListeningTransitionCause.unplayable,
+  ListeningTransitionCause.manualRestart,
 };
 
 /// Loads the station and plays it from the top. One load at a time. A track the
@@ -37,6 +38,7 @@ Future<void> startStation(
 ) async {
   // Read everything up front: the caller's widget may be gone after the load.
   final container = ProviderScope.containerOf(context, listen: false);
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
   final loading = container.read(_loadingProvider);
   if (loading.busy) return;
   loading.busy = true;
@@ -44,7 +46,7 @@ Future<void> startStation(
   var userPicked = false;
   final watch = container.listen(playerControllerProvider, (previous, next) {
     if (previous?.sessionVersion != next.sessionVersion &&
-        !_automatic.contains(next.transitionCause)) {
+        !_notAPick.contains(next.transitionCause)) {
       userPicked = true;
     }
   });
@@ -53,7 +55,7 @@ Future<void> startStation(
     final tracks = await api.allPlaylistTracks(stationId);
     if (userPicked) return;
     if (tracks.isEmpty) {
-      if (context.mounted) _failed(context);
+      _failed(overlay);
       return;
     }
     container
@@ -61,12 +63,13 @@ Future<void> startStation(
         .play(tracks.first, queue: tracks);
   } catch (e, st) {
     container.read(talkerProvider).warning('station $stationId failed', e, st);
-    if (context.mounted) _failed(context);
+    _failed(overlay);
   } finally {
     watch.close();
     loading.busy = false;
   }
 }
 
-void _failed(BuildContext context) =>
-    showToast(context, "couldn't start the station");
+void _failed(OverlayState? overlay) {
+  if (overlay != null) showToastOn(overlay, "couldn't start the station");
+}

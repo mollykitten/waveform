@@ -20,6 +20,18 @@ void showToast(
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
+  showToastOn(overlay, message, action: action, duration: duration);
+}
+
+/// [showToast] for callers whose own widget may be gone by now: take the root
+/// overlay before the wait and show on it afterwards.
+void showToastOn(
+  OverlayState overlay,
+  String message, {
+  ToastAction? action,
+  Duration duration = const Duration(seconds: 4),
+}) {
+  if (!overlay.mounted) return;
   _ToastManager.instance.show(overlay, message, action, duration);
 }
 

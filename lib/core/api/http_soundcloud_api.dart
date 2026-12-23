@@ -361,7 +361,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
   Future<List<Collection>> _meAlbums() async {
     final id = await _meId();
     if (id == null) return const [];
-    return _userPlaylists(int.parse(id), albums: true);
+    return _userPlaylists(int.parse(id), albums: true, limit: 100);
   }
 
   /// [first] then [then], each id once.
@@ -503,13 +503,14 @@ class HttpSoundcloudApi implements SoundcloudApi {
   Future<List<Collection>> _userPlaylists(
     int userId, {
     bool albums = false,
+    int limit = 20,
   }) async {
     final path = albums
         ? '/users/$userId/albums'
         : '/users/$userId/playlists_without_albums';
     try {
       return _page(
-        await _get(path, {'limit': 20}),
+        await _get(path, {'limit': limit}),
         (j) => PlaylistDto.fromJson(asMap(j['playlist'] ?? j)),
       ).mapList((d) => d.toDomain());
     } catch (e, st) {
