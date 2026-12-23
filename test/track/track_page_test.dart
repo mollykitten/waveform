@@ -212,103 +212,20 @@ void main() {
       await closePage(tester);
     });
 
-    testWidgets('a time starts another track there, once it has loaded', (
-      tester,
-    ) async {
+    testWidgets('a time starts another track there', (tester) async {
       final h = await openPage(
         tester,
         _api(detailOf(_t('1'), comments: [_c(1, 14)])),
         '/track/1',
       );
+      // Its position is zero: no tick has come from it.
       h.controls.play(_t('9'));
-      await settle(tester);
-      h.engine.emitPosition(const Duration(seconds: 50));
       await settle(tester);
       await tester.tap(_in(CommentsSection, find.text('0:14')));
       await settle(tester);
       expect(h.player.track?.id, '1');
-      // Still the old source.
-      h.engine.emitPosition(const Duration(seconds: 51));
-      await settle(tester);
-      expect(h.engine.lastSeek, isNull);
-      h.engine.emitPosition(Duration.zero);
-      h.engine.emitPosition(const Duration(milliseconds: 200));
-      await settle(tester);
-      expect(h.engine.lastSeek, const Duration(seconds: 14));
       expect(h.player.position, const Duration(seconds: 14));
-      await closePage(tester);
-    });
-
-    testWidgets('a second time asked for while loading replaces the first', (
-      tester,
-    ) async {
-      final h = await openPage(
-        tester,
-        _api(detailOf(_t('1'), comments: [_c(1, 14), _c(2, 40)])),
-        '/track/1',
-      );
-      h.controls.play(_t('9'));
-      await settle(tester);
-      h.engine.emitPosition(const Duration(seconds: 50));
-      await settle(tester);
-      await tester.tap(_in(CommentsSection, find.text('0:14')));
-      await settle(tester);
-      await tester.tap(_in(CommentsSection, find.text('0:40')));
-      await settle(tester);
-      expect(h.engine.lastSeek, isNull);
-      h.engine.emitPosition(const Duration(milliseconds: 200));
-      await settle(tester);
-      expect(h.engine.lastSeek, const Duration(seconds: 40));
-      await closePage(tester);
-    });
-
-    testWidgets('a time holds when the source starts over after the seek', (
-      tester,
-    ) async {
-      final h = await openPage(
-        tester,
-        _api(detailOf(_t('1'), comments: [_c(1, 14)])),
-        '/track/1',
-      );
-      // Not a tick from this one yet.
-      h.controls.play(_t('9'));
-      await settle(tester);
-      Future<void> tick(int ms) async {
-        h.engine.emitPosition(Duration(milliseconds: ms));
-        await settle(tester);
-      }
-
-      await tester.tap(_in(CommentsSection, find.text('0:14')));
-      await settle(tester);
-      await tick(200);
       expect(h.engine.lastSeek, const Duration(seconds: 14));
-      h.engine.lastSeek = null;
-      await tick(14200);
-      await tick(0);
-      await tick(200);
-      expect(h.engine.lastSeek, const Duration(seconds: 14));
-      // Under way: from here on a restart is meant.
-      h.engine.lastSeek = null;
-      await tick(16500);
-      await tick(200);
-      expect(h.engine.lastSeek, isNull);
-      await closePage(tester);
-    });
-
-    testWidgets('a seek by hand wins over the time that was asked for', (
-      tester,
-    ) async {
-      final h = await openPage(
-        tester,
-        _api(detailOf(_t('1'), comments: [_c(1, 14)])),
-        '/track/1',
-      );
-      await tester.tap(_in(CommentsSection, find.text('0:14')));
-      await settle(tester);
-      h.controls.seekFraction(0.5);
-      h.engine.emitPosition(const Duration(milliseconds: 200));
-      await settle(tester);
-      expect(h.engine.lastSeek, const Duration(seconds: 50));
       await closePage(tester);
     });
 

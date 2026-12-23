@@ -33,7 +33,11 @@ class _PlaybackSpy extends PlayerController {
   }
 
   @override
-  void play(Track track, {List<Track>? queue}) {
+  void play(
+    Track track, {
+    List<Track>? queue,
+    Duration start = Duration.zero,
+  }) {
     playedQueue = queue == null ? null : List.of(queue);
     final index = queue?.indexWhere((item) => item.id == track.id) ?? -1;
     _upcoming = index < 0 ? [] : queue!.skip(index + 1).toList();

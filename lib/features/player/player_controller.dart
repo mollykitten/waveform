@@ -155,6 +155,14 @@ class PlayerController extends Notifier<PlayerState> {
   int? _readySourceToken;
   bool get _sourceReady => _readySourceToken == _loadToken;
 
+  /// Where the loading track is to begin, asked for before its source was
+  /// ready. Until it is reached, position ticks belong to the old source.
+  Duration? _start;
+
+  /// The load on its way; null once it has succeeded or failed.
+  int? _loadingToken;
+  bool get _loading => _loadingToken == _loadToken;
+
   /// Когда реально начали играть текущий источник — для защиты от
   /// «мгновенного completed» (битый HLS), который иначе устраивал skip-storm.
   DateTime? _startedAt;
@@ -175,7 +183,7 @@ class PlayerController extends Notifier<PlayerState> {
 
     _subs.add(
       engine.positionStream.listen((p) {
-        if (state.track == null) return;
+        if (state.track == null || _start != null) return;
         // Защита от «протухшего» события позиции, доставленного из broadcast-
         // пайпа старого плеера сразу после смены трека: позиция длиннее нового
         // трека к нему относиться не может — игнорим (иначе прогресс «прилипал»
@@ -307,7 +315,8 @@ class PlayerController extends Notifier<PlayerState> {
   /// выбрал трек/очередь в UI) — он сбрасывает контекст: новую очередь, свежий
   /// shuffle-порядок и историю из одного трека. Навигация next/previous НЕ
   /// проходит сюда (иначе сбрасывала бы шафл на каждый шаг — старый баг).
-  void play(Track track, {List<Track>? queue}) {
+  /// The track begins at [start] as soon as its source is ready.
+  void play(Track track, {List<Track>? queue, Duration start = Duration.zero}) {
     // Wave sources belong to the queue the wave started: a play from anywhere
     // else must not inherit them through a shared track id.
     final waveSources = ref.read(waveSourcesProvider.notifier);
@@ -321,12 +330,23 @@ class PlayerController extends Notifier<PlayerState> {
     _forgotten.remove(track.id);
     _purgeForgotten();
     _recomputeFrontierNext();
-    _activate(track, reason: ListeningTransitionCause.directSelection);
+    _activate(
+      track,
+      reason: ListeningTransitionCause.directSelection,
+      start: start,
+    );
   }
 
   /// Загрузить трек как текущий БЕЗ изменения очереди/истории (история и
   /// shuffle-порядок ведутся вызывающим). Общий путь для play/next/previous.
-  void _activate(Track track, {required ListeningTransitionCause reason}) {
+  void _activate(
+    Track track, {
+    required ListeningTransitionCause reason,
+    Duration start = Duration.zero,
+  }) {
+    final length = Duration(milliseconds: track.durationMs);
+    final from = length > Duration.zero && start > length ? length : start;
+    _start = from > Duration.zero ? from : null;
     _readySourceToken = null;
     _preloadedTrackId = null;
     ++_preloadToken;
@@ -338,13 +358,13 @@ class PlayerController extends Notifier<PlayerState> {
       unawaited(_engine.stop());
     }
     _listening.finish(reason);
-    _startListening(track);
+    _startListening(track, positionMs: from.inMilliseconds);
     _startedAt = null;
     _maxPosMs = 0;
     state = state.copyWith(
       track: track,
       isPlaying: true,
-      position: Duration.zero,
+      position: from,
       buffered: Duration.zero,
       // Подсветка лайка — из реального множества лайков (а не сброс в false).
       liked: ref.read(likedTracksProvider).contains(track.id),
@@ -414,6 +434,23 @@ class PlayerController extends Notifier<PlayerState> {
     _queue.removeWhere((t) => t.id == trackId);
     if (_order.isNotEmpty) _order.removeWhere((t) => t.id == trackId);
     if (_queue.length == n) return;
+    _recomputeFrontierNext();
+    _refreshPreload();
+    state = state.copyWith(queueVersion: state.queueVersion + 1);
+  }
+
+  /// End the queue at the playing track: nothing follows it, neither what was
+  /// queued nor, by wrapping round, what came before. The way back stays.
+  void clearUpcoming() {
+    final current = state.track;
+    if (current == null) return;
+    _queue
+      ..clear()
+      ..add(current);
+    _order.clear();
+    if (_histIdx >= 0 && _histIdx < _history.length - 1) {
+      _history.removeRange(_histIdx + 1, _history.length);
+    }
     _recomputeFrontierNext();
     _refreshPreload();
     state = state.copyWith(queueVersion: state.queueVersion + 1);
@@ -525,7 +562,10 @@ class PlayerController extends Notifier<PlayerState> {
     // UI уже показывает новый трек. Если резолв стрима затянулся (таймауты
     // сети), старый звук глушим, иначе он играет под чужой обложкой. На
     // быстрой загрузке таймер не успевает — паузы между треками нет.
+    // Once the engine loads, it has replaced the old source itself, and a stop
+    // would cancel the new one: see [_loadInto].
     _staleAudioMute?.cancel();
+    _loadingToken = token;
     final mute = _staleAudioMute = Timer(_staleAudioMuteDelay, () {
       if (token == _loadToken && !_sourceReady && !_swapping) {
         unawaited(_engine.stop());
@@ -535,6 +575,45 @@ class PlayerController extends Notifier<PlayerState> {
       await _loadSources(track, token, candidates, api);
     } finally {
       mute.cancel();
+      if (_loadingToken == token) _loadingToken = null;
+    }
+  }
+
+  /// Hands [url] to the engine and makes it the source of [track],
+  /// unless another track was chosen meanwhile.
+  Future<void> _loadInto(Track track, int token, String url) async {
+    _staleAudioMute?.cancel();
+    await _engine.load(url);
+    if (token != _loadToken) return;
+    _startedAt = DateTime.now();
+    _loadingToken = null;
+    _markSourceReady(token, positionMs: _start?.inMilliseconds ?? 0);
+    // успешная загрузка сбрасывает счётчик мёртвых
+    _deadStreak = 0;
+    unawaited(_seekToStart(token));
+    // Фоном prepare'им next — для gapless/crossfade swap'а.
+    unawaited(_preloadAfter(track));
+  }
+
+  Future<void> _seekToStart(int token) async {
+    final start = _start;
+    if (start == null) return;
+    try {
+      await _engine.seek(start);
+    } catch (e, st) {
+      if (!ref.mounted) return;
+      ref.read(talkerProvider).warning('start position failed', e, st);
+    } finally {
+      if (token == _loadToken) _start = null;
+    }
+  }
+
+  /// Moves the playing source, or notes [position] for the one still loading.
+  void _seekTo(Duration position) {
+    if (_loading) {
+      _start = position;
+    } else {
+      _engine.seek(position);
     }
   }
 
@@ -549,14 +628,8 @@ class PlayerController extends Notifier<PlayerState> {
         final url = await api.resolveStreamUrl(candidate);
         if (token != _loadToken) return; // пользователь уже переключил трек
         if (url == null) continue; // транскодинг протух — следующий кандидат
-        await _engine.load(url);
-        if (token != _loadToken) return;
-        _startedAt = DateTime.now();
-        _markSourceReady(token);
-        _deadStreak = 0; // успешная загрузка сбрасывает счётчик мёртвых
-        // Фоном prepare'им next — для gapless/crossfade swap'а.
-        unawaited(_preloadAfter(track));
-        return; // успех
+        await _loadInto(track, token, url);
+        return;
       } catch (e, st) {
         if (token != _loadToken) return;
         ref
@@ -573,12 +646,7 @@ class PlayerController extends Notifier<PlayerState> {
         final uri = await ref.read(drmStreamServiceProvider).prepare(track);
         if (token != _loadToken) return;
         if (uri != null) {
-          await _engine.load(uri);
-          if (token != _loadToken) return;
-          _startedAt = DateTime.now();
-          _markSourceReady(token);
-          _deadStreak = 0;
-          unawaited(_preloadAfter(track));
+          await _loadInto(track, token, uri);
           return;
         }
       } catch (e, st) {
@@ -701,6 +769,7 @@ class PlayerController extends Notifier<PlayerState> {
     _readySourceToken = null;
     _preloadedTrackId = null;
     _swapping = true;
+    _start = null;
     final crossfade = _crossfade;
     // Бамп _loadToken — старые in-flight кандидаты-резолвы устаревают.
     final token = ++_loadToken;
@@ -867,7 +936,7 @@ class PlayerController extends Notifier<PlayerState> {
   void previous() {
     if (state.position.inSeconds > 3) {
       _restartListening(ListeningTransitionCause.manualRestart);
-      _engine.seek(Duration.zero);
+      _seekTo(Duration.zero);
       state = state.copyWith(position: Duration.zero);
       return;
     }
@@ -979,7 +1048,7 @@ class PlayerController extends Notifier<PlayerState> {
       milliseconds: (fraction.clamp(0.0, 1.0) * total).round(),
     );
     _listening.seek(pos.inMilliseconds);
-    _engine.seek(pos);
+    _seekTo(pos);
     state = state.copyWith(position: pos, seekVersion: state.seekVersion + 1);
   }
 
@@ -991,7 +1060,7 @@ class PlayerController extends Notifier<PlayerState> {
     final ms = (state.position + delta).inMilliseconds.clamp(0, total);
     final pos = Duration(milliseconds: ms);
     _listening.seek(pos.inMilliseconds);
-    _engine.seek(pos);
+    _seekTo(pos);
     state = state.copyWith(position: pos, seekVersion: state.seekVersion + 1);
   }
 

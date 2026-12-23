@@ -45,7 +45,11 @@ class PlayerSpy extends PlayerController {
   PlayerState build() => initial;
 
   @override
-  void play(Track track, {List<Track>? queue}) {
+  void play(
+    Track track, {
+    List<Track>? queue,
+    Duration start = Duration.zero,
+  }) {
     calls.add('play ${track.id}');
     this.queue = queue;
     state = state.copyWith(
