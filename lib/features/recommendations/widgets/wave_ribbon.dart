@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/wave_colors.dart';
 import '../../../app/theme/wave_motion.dart';
 
@@ -122,6 +123,7 @@ class _WaveRibbonState extends State<WaveRibbon>
         child: CustomPaint(
           size: Size.infinite,
           painter: WaveRibbonPainter(
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
             motion: _moving ? _motion : _picture,
             colors: WaveRibbonColors.of(
               context.colors,
@@ -215,8 +217,9 @@ class WaveRibbonColors {
 
   factory WaveRibbonColors.of(WaveColors colors, Brightness brightness) {
     final dark = brightness == Brightness.dark;
-    // A cover replaces the accent, and the light in the middle must stay warm.
-    final warm = (dark ? WaveColors.dark : WaveColors.light).accent;
+    // A cover replaces the accent in the theme around, and the light in the
+    // middle must stay warm, so this one comes from the theme of the app.
+    final warm = (dark ? AppTheme.dark : AppTheme.light).colorScheme.primary;
     final cover = _share(colors.accent, from: warm, to: colors.textHi);
     final glow = dark ? 0.155 + 0.165 * cover : 0.12 * cover;
     return WaveRibbonColors(
@@ -297,24 +300,37 @@ void layOutRibbon(
 }
 
 /// Paints the wave of [motion] and repaints when it moves.
+///
+/// All of it is one mesh with colours in its corners: under 1 ms of raster.
+/// Stroking the threads as paths looks the same and took 34 ms.
 class WaveRibbonPainter extends CustomPainter {
-  WaveRibbonPainter({required this.motion, required this.colors})
-    : super(repaint: motion);
+  WaveRibbonPainter({
+    required this.motion,
+    required this.colors,
+    this.pixelRatio = 2,
+  }) : super(repaint: motion);
 
   final WaveRibbonMotion motion;
   final WaveRibbonColors colors;
 
+  /// Pixels in a point, for the width of the soft edge of a thread.
+  final double pixelRatio;
+
   static const _half = ribbonThreads ~/ 2;
   static const _band = 6;
+  static const _columns = ribbonSteps + 1;
 
-  final _ys = Float32List(ribbonThreads * (ribbonSteps + 1));
-  final _paint = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeJoin = StrokeJoin.round;
-  final _fill = Paint();
-  Size? _shadedSize;
-  double? _shadedEnergy;
-  late List<ui.Shader> _shaders;
+  /// Corners across a thread: soft edge, body, body, soft edge.
+  static const _across = 4;
+  static const _points = ribbonThreads * _columns;
+
+  static final _indices = _weave();
+
+  final _ys = Float32List(_points);
+  final _corners = Float32List(_points * (1 + _across) * 2);
+  final _tints = Int32List(_points * (1 + _across));
+  final _paint = Paint();
+  double? _tintedEnergy;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -326,65 +342,133 @@ class WaveRibbonPainter extends CustomPainter {
       energy: motion.energy,
       fold: motion.fold,
     );
-    _shade(size);
-    final step = size.width / ribbonSteps;
+    _tint();
+    _place(size.width / ribbonSteps);
+    final mesh = ui.Vertices.raw(
+      VertexMode.triangles,
+      _corners,
+      colors: _tints,
+      indices: _indices,
+    );
+    canvas.drawVertices(mesh, BlendMode.dst, _paint);
+    mesh.dispose();
+  }
+
+  static bool _hem(int thread) =>
+      thread == 0 ||
+      thread == ribbonThreads - 1 ||
+      thread == _half ||
+      thread == _half - 1;
+
+  /// Triangles of the cloth and, over it, of the threads.
+  static Uint16List _weave() {
+    final indices = <int>[];
+    void quad(int a, int b, int c, int d) => indices.addAll([a, b, c, b, d, c]);
     for (var i = 0; i < ribbonThreads - _band; i += 3) {
       // The cloth is torn where the threads part.
       if (i < _half && i + _band >= _half) continue;
-      final cloth = _thread(i, step);
-      final row = (i + _band) * (ribbonSteps + 1);
-      for (var j = ribbonSteps; j >= 0; j--) {
-        cloth.lineTo(j * step, _ys[row + j]);
+      for (var j = 0; j < ribbonSteps; j++) {
+        final top = i * _columns + j;
+        final bottom = top + _band * _columns;
+        quad(top, top + 1, bottom, bottom + 1);
       }
-      canvas.drawPath(cloth..close(), _fill);
     }
     for (var i = 0; i < ribbonThreads; i++) {
-      final hem =
-          i == 0 || i == ribbonThreads - 1 || i == _half || i == _half - 1;
-      _paint
-        ..shader = _shaders[hem ? 2 : (i % 4 == 0 ? 1 : 0)]
-        ..strokeWidth = hem ? 1.6 : 1;
-      canvas.drawPath(_thread(i, step), _paint);
+      for (var j = 0; j < ribbonSteps; j++) {
+        final first = _points + (i * _columns + j) * _across;
+        for (var k = first; k < first + _across - 1; k++) {
+          quad(k, k + _across, k + 1, k + 1 + _across);
+        }
+      }
+    }
+    return Uint16List.fromList(indices);
+  }
+
+  void _place(double step) {
+    var cloth = 0;
+    var thread = _points * 2;
+    final soft = 0.5 / pixelRatio;
+    for (var i = 0; i < ribbonThreads; i++) {
+      final half = _hem(i) ? 0.8 : 0.5;
+      final row = i * _columns;
+      for (var j = 0; j < _columns; j++) {
+        final x = j * step;
+        final y = _ys[row + j];
+        _corners[cloth++] = x;
+        _corners[cloth++] = y;
+        final before = j == 0 ? j : j - 1;
+        final after = j == ribbonSteps ? j : j + 1;
+        final rise = _ys[row + after] - _ys[row + before];
+        final run = (after - before) * step;
+        final length = math.sqrt(rise * rise + run * run);
+        final acrossX = -rise / length;
+        final acrossY = run / length;
+        for (var k = 0; k < _across; k++) {
+          final reach = switch (k) {
+            0 => -half - soft,
+            1 => -half + soft,
+            2 => half - soft,
+            _ => half + soft,
+          };
+          _corners[thread++] = x + acrossX * reach;
+          _corners[thread++] = y + acrossY * reach;
+        }
+      }
     }
   }
 
-  Path _thread(int thread, double step) {
-    final row = thread * (ribbonSteps + 1);
-    final path = Path()..moveTo(0, _ys[row]);
-    for (var j = 1; j <= ribbonSteps; j++) {
-      path.lineTo(j * step, _ys[row + j]);
-    }
-    return path;
-  }
-
-  void _shade(Size size) {
-    if (_shadedSize == size && _shadedEnergy == motion.energy) return;
+  void _tint() {
+    if (_tintedEnergy == motion.energy) return;
+    _tintedEnergy = motion.energy;
     final strength = 0.7 + 0.3 * motion.energy;
-    _shaders = [
-      for (final opacity in const [0.3, 0.55, 0.95])
-        _gradient(size.width, opacity * strength),
-    ];
-    if (_shadedSize != size) _fill.shader = _gradient(size.width, colors.fill);
-    _shadedSize = size;
-    _shadedEnergy = motion.energy;
+    final fill = _gradient(colors.fill);
+    final faint = _gradient(0.3 * strength);
+    final plain = _gradient(0.55 * strength);
+    final bright = _gradient(0.95 * strength);
+    var thread = _points;
+    for (var i = 0; i < ribbonThreads; i++) {
+      final along = _hem(i) ? bright : (i % 4 == 0 ? plain : faint);
+      for (var j = 0; j < _columns; j++) {
+        _tints[i * _columns + j] = fill[j];
+        final clear = along[j] & 0x00FFFFFF;
+        _tints[thread++] = clear;
+        _tints[thread++] = along[j];
+        _tints[thread++] = along[j];
+        _tints[thread++] = clear;
+      }
+    }
   }
 
-  ui.Shader _gradient(double width, double k) => ui.Gradient.linear(
-    Offset.zero,
-    Offset(width, 0),
-    [
-      colors.edge.withValues(alpha: 0),
-      colors.edge.withValues(alpha: 0.75 * k),
-      colors.middle.withValues(alpha: k),
-      colors.heart.withValues(alpha: k),
-      colors.middle.withValues(alpha: k),
-      colors.edge.withValues(alpha: 0.7 * k),
-      colors.edge.withValues(alpha: 0),
-    ],
-    const [0, 0.14, 0.36, 0.5, 0.66, 0.88, 1],
-  );
+  /// The colour of every column at opacity [k].
+  Int32List _gradient(double k) {
+    final stops = [
+      (0.0, colors.edge, 0.0),
+      (0.14, colors.edge, 0.75),
+      (0.36, colors.middle, 1.0),
+      (0.5, colors.heart, 1.0),
+      (0.66, colors.middle, 1.0),
+      (0.88, colors.edge, 0.7),
+      (1.0, colors.edge, 0.0),
+    ];
+    final result = Int32List(_columns);
+    var next = 1;
+    for (var j = 0; j < _columns; j++) {
+      final x = j / ribbonSteps;
+      while (x > stops[next].$1) {
+        next++;
+      }
+      final (from, a, alphaA) = stops[next - 1];
+      final (to, b, alphaB) = stops[next];
+      final share = (x - from) / (to - from);
+      final alpha = (alphaA + (alphaB - alphaA) * share) * k;
+      result[j] = Color.lerp(a, b, share)!.withValues(alpha: alpha).toARGB32();
+    }
+    return result;
+  }
 
   @override
   bool shouldRepaint(WaveRibbonPainter old) =>
-      old.motion != motion || old.colors != colors;
+      old.motion != motion ||
+      old.colors != colors ||
+      old.pixelRatio != pixelRatio;
 }

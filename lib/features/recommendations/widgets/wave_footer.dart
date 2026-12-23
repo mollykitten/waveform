@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,7 +71,17 @@ class WaveNowPlaying extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: 340),
             child: WaveTrackSlide(
               id: track.id,
-              child: _TrackNames(track: track),
+              child: _TrackNames(
+                track: track,
+                // From here, for a menu can outlive the names it came from.
+                onMenu: (position) => showTrackContextMenu(
+                  context: context,
+                  ref: ref,
+                  track: track,
+                  queue: null,
+                  globalPosition: position,
+                ),
+              ),
             ),
           ),
         ),
@@ -117,75 +128,38 @@ class WaveNowPlaying extends ConsumerWidget {
 }
 
 /// Title and artist, each a link. A right click opens the track's menu.
-class _TrackNames extends ConsumerWidget {
-  const _TrackNames({required this.track});
+class _TrackNames extends StatelessWidget {
+  const _TrackNames({required this.track, required this.onMenu});
 
   final Track track;
+  final ValueChanged<Offset> onMenu;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final type = context.type;
-    final colors = context.colors;
-    void menu(Offset position) => showTrackContextMenu(
-      context: context,
-      ref: ref,
-      track: track,
-      queue: null,
-      globalPosition: position,
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _NameLink(
-          text: track.title,
-          style: type.section,
-          hovered: colors.textMid,
-          onTap: () => context.push('/track/${track.id}'),
-          onSecondaryTap: menu,
-        ),
-        _NameLink(
-          text: track.artist,
-          style: type.body.copyWith(color: colors.textMid),
-          hovered: colors.textHi,
-          onTap: track.artistHandle.isEmpty
-              ? null
-              : () => context.push('/artist/${track.artistHandle}'),
-          onSecondaryTap: menu,
-        ),
-      ],
+    return Listener(
+      onPointerDown: (event) {
+        if (event.buttons & kSecondaryButton != 0) onMenu(event.position);
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          WaveLink(
+            text: track.title,
+            style: type.section,
+            onTap: () => context.push('/track/${track.id}'),
+          ),
+          WaveLink(
+            text: track.artist,
+            style: type.body.copyWith(color: context.colors.textMid),
+            onTap: track.artistHandle.isEmpty
+                ? null
+                : () => context.push('/artist/${track.artistHandle}'),
+          ),
+        ],
+      ),
     );
   }
-}
-
-class _NameLink extends StatelessWidget {
-  const _NameLink({
-    required this.text,
-    required this.style,
-    required this.hovered,
-    required this.onTap,
-    required this.onSecondaryTap,
-  });
-
-  final String text;
-  final TextStyle style;
-
-  /// Colour under the pointer.
-  final Color hovered;
-  final VoidCallback? onTap;
-  final ValueChanged<Offset> onSecondaryTap;
-
-  @override
-  Widget build(BuildContext context) => WavePressable(
-    label: text,
-    onTap: onTap,
-    onSecondaryTap: onSecondaryTap,
-    builder: (context, states) => Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: states.hovered ? style.copyWith(color: hovered) : style,
-    ),
-  );
 }
 
 /// Why a track is here, in the words of the interface.

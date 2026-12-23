@@ -141,18 +141,26 @@ class AnchoredRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) => themes.wrap(
-    CustomSingleChildLayout(
-      delegate: AnchorLayout(anchor),
-      child: Semantics(
-        scopesRoute: true,
-        explicitChildNodes: true,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Builder(builder: builder),
+    _CloseOnResize(
+      close: _dismiss,
+      child: CustomSingleChildLayout(
+        delegate: AnchorLayout(anchor),
+        child: Semantics(
+          scopesRoute: true,
+          explicitChildNodes: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Builder(builder: builder),
+          ),
         ),
       ),
     ),
   );
+
+  void _dismiss() {
+    if (!isActive) return;
+    isCurrent ? navigator?.pop() : navigator?.removeRoute(this);
+  }
 
   @override
   Widget buildTransitions(
@@ -161,6 +169,37 @@ class AnchoredRoute<T> extends PopupRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) => GrowFrom(animation: animation, origin: anchor.center, child: child);
+}
+
+/// The anchor is measured once, so a layer would hang in the wrong place after
+/// the window changes its size.
+class _CloseOnResize extends StatefulWidget {
+  const _CloseOnResize({required this.close, required this.child});
+
+  final VoidCallback close;
+  final Widget child;
+
+  @override
+  State<_CloseOnResize> createState() => _CloseOnResizeState();
+}
+
+class _CloseOnResizeState extends State<_CloseOnResize> {
+  Size? _size;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    if (_size != null && _size != size) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.close();
+      });
+    }
+    _size = size;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Opens [builder] next to the widget of [context], or at [position].

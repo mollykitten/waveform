@@ -8,19 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// Files that have not been redone yet. Remove a file once it is clean: the
 /// test fails on an entry that no longer breaks a rule. Do not add to it.
 const _notRedone = <String>{
-  'lib/features/artist/artist_screen.dart',
-  'lib/features/library/library_screen.dart',
-  'lib/features/onboarding/onboarding_kit.dart',
-  'lib/features/onboarding/onboarding_screen.dart',
-  'lib/features/onboarding/steps/ready_step.dart',
-  'lib/features/onboarding/steps/shortcuts_step.dart',
-  'lib/features/onboarding/steps/step_layout.dart',
-  'lib/features/onboarding/steps/wave_step.dart',
-  'lib/features/onboarding/steps/welcome_step.dart',
   'lib/features/playlist/playlist_screen.dart',
   'lib/features/search/search_screen.dart',
   'lib/features/stats/stats_screen.dart',
-  'lib/features/track/track_screen.dart',
 };
 
 /// Painters that draw data and may use the canvas as they like.

@@ -66,6 +66,15 @@ void main() {
     });
   }
 
+  testWidgets('holding H does not close it', (tester) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyH);
+    final container = await open(tester);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyH);
+    await tester.pump();
+    expect(container.read(shortcutsOverlayOpenProvider), isTrue);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyH);
+  });
+
   testWidgets('a click outside closes it, a click inside does not', (
     tester,
   ) async {

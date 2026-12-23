@@ -221,18 +221,8 @@ void main() {
         await shoot(tester, 'shortcuts-overlay');
         container.read(shortcutsOverlayOpenProvider.notifier).close();
 
-        await open('/track/${mockTracks.first.id}');
-        for (var i = 0; i < 20; i++) {
-          if (find.byType(TrackRow).evaluate().isNotEmpty) break;
-          await tester.drag(
-            find.byType(Scrollable).first,
-            const Offset(0, -200),
-          );
-          await settle();
-        }
+        await open('/artist/test');
         final row = find.byType(TrackRow).first;
-        await tester.ensureVisible(row);
-        await settle();
         await tester.tap(row, buttons: kSecondaryButton);
         await settle();
         await shoot(tester, 'context-menu');
