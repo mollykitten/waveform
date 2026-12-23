@@ -41,4 +41,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('page home'), findsOneWidget);
   });
+
+  testWidgets('the header has room for the first filter to appear', (
+    tester,
+  ) async {
+    // A record without a key brings no filter, the next one does.
+    final talker = Talker()..logCustom(TalkerLog('plain'));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [talkerProvider.overrideWithValue(talker)],
+        child: MaterialApp(theme: AppTheme.dark, home: const LogsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    talker.info('GET /me');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('GET /me'), findsOneWidget);
+  });
 }

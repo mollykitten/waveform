@@ -214,6 +214,8 @@ void main() {
     addTearDown(gate.dispose);
     await pumpTour(tester, gate);
     final wave = tester.state(find.byType(WaveRibbon));
+    // The rippling wave of the design, not the calm one of a paused track.
+    expect(tester.widget<WaveRibbon>(find.byType(WaveRibbon)).playing, isTrue);
     Color background() =>
         tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor!;
     expect(background(), WaveColors.dark.bg);

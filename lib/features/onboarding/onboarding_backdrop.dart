@@ -80,7 +80,7 @@ class OnboardingWave extends StatelessWidget {
                     left: 0,
                     right: 0,
                     height: height,
-                    child: WaveRibbon(open: visible),
+                    child: WaveRibbon(open: visible, playing: true),
                   ),
                   Positioned(
                     top: height * ribbonCentre - _play / 2,

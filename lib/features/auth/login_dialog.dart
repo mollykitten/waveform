@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +14,12 @@ import '../../core/api/webview_login.dart';
 import '../../core/log/talker.dart';
 import '../../shared/ui/ui.dart';
 import '../../shared/url_share.dart';
+
+/// Whether this computer can show the sign-in window.
+final webviewAvailableProvider = Provider((_) => WebviewLogin.available);
+
+/// Opens the sign-in window and waits for its outcome.
+final webviewSignInProvider = Provider((_) => WebviewLogin.signIn);
 
 Future<void> showLoginDialog(BuildContext context) => showWaveDialog<void>(
   context,
@@ -47,7 +55,13 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
 
   void _done(String token, String userId) {
     ref.read(authControllerProvider.notifier).signIn(token, userId: userId);
-    Navigator.of(context).pop();
+    _close();
+  }
+
+  /// Does nothing when the dialog is already closing: a second pop would take
+  /// the page below with it.
+  void _close() {
+    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop();
   }
 
   /// A pasted value is checked with `/me` before anything is stored.
@@ -75,13 +89,19 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
     }
   }
 
+  /// The dialog can be closed while the window is open. Signing in there still
+  /// counts, so what that needs is taken before the first wait; everything
+  /// else is for the dialog alone and ends with it.
   Future<void> _webviewLogin() async {
+    final auth = ref.read(authControllerProvider.notifier);
     setState(() {
       _busy = true;
       _hint = null;
     });
     try {
-      if (!await WebviewLogin.available()) {
+      final available = await ref.read(webviewAvailableProvider)();
+      if (!mounted) return;
+      if (!available) {
         setState(() => _hint = 'webview unavailable — paste token below');
         return;
       }
@@ -91,19 +111,21 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
         if (!mounted) return;
       }
       final log = ref.read(talkerProvider);
-      final found = await WebviewLogin.signIn(
+      final found = await ref.read(webviewSignInProvider)(
         check: ref.read(tokenVerifierProvider).check,
         onCounts: (cookies, candidates) => log.info(
           'login: $cookies cookie(s), $candidates token candidate(s)',
         ),
       );
-      if (!mounted) return;
       if (found != null) {
-        _done(found.token, found.userId);
+        unawaited(auth.signIn(found.token, userId: found.userId));
+        if (mounted) _close();
         return;
       }
+      if (!mounted) return;
       setState(() => _hint = "couldn't read token — paste it below");
     } catch (e) {
+      if (!mounted) return;
       setState(() => _hint = 'login failed — paste token below');
     } finally {
       if (mounted) setState(() => _busy = false);
