@@ -8,6 +8,7 @@ import 'package:waveform_app/core/api/liked_tracks.dart';
 import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/api/soundcloud_api.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
+import 'package:waveform_app/core/recommendations/listening_event.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/shared/models/track.dart';
 import 'package:waveform_app/shared/ui/ui.dart';
@@ -25,6 +26,13 @@ class PagePlayer extends support.PlayerSpy {
   @override
   void setShuffle(bool on) => shuffled = on;
 
+  /// As when the user starts [track] from somewhere else.
+  void pick(Track track) => state = state.copyWith(
+    track: track,
+    transitionCause: ListeningTransitionCause.directSelection,
+    sessionVersion: state.sessionVersion + 1,
+  );
+
   @override
   void addToQueue(Track track) => added.add(track);
 
@@ -35,19 +43,26 @@ class PagePlayer extends support.PlayerSpy {
   List<Track> get upcomingTracks => added;
 }
 
-class _Auth extends AuthController {
-  _Auth(this.signedIn);
+class StageAuth extends AuthController {
+  StageAuth(this.signedIn);
   final bool signedIn;
 
   @override
   SoundcloudAuth build() =>
       SoundcloudAuth(clientId: 'cid', userToken: signedIn ? 'tok' : null);
+
+  void signInAs(String? token) =>
+      state = SoundcloudAuth(clientId: 'cid', userToken: token);
 }
 
 class PageStage {
-  PageStage(this.player, this.router);
+  PageStage(this.player, this.router, this.auth);
+  final StageAuth auth;
   final PagePlayer player;
   final GoRouter router;
+
+  /// Null signs out; 'other' is served by the `otherApi` of the stage.
+  void signInAs(String? account) => auth.signInAs(account);
 
   String get address =>
       router.routerDelegate.currentConfiguration.last.matchedLocation;
@@ -61,6 +76,7 @@ Future<PageStage> pumpPage(
   required String path,
   required Widget Function(GoRouterState state) build,
   required SoundcloudApi api,
+  SoundcloudApi? otherApi,
   Size size = const Size(1440, 900),
   bool signedIn = true,
   List<Override> overrides = const [],
@@ -71,6 +87,7 @@ Future<PageStage> pumpPage(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final player = PagePlayer();
+  final auth = StageAuth(signedIn);
   Widget stub(String name) => Scaffold(body: Text('$name page'));
   final router = GoRouter(
     initialLocation: location,
@@ -93,8 +110,13 @@ Future<PageStage> pumpPage(
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
-        soundcloudApiProvider.overrideWithValue(api),
-        authControllerProvider.overrideWith(() => _Auth(signedIn)),
+        soundcloudApiProvider.overrideWith((ref) {
+          final account = ref.watch(
+            authControllerProvider.select((auth) => auth.accountKey),
+          );
+          return account == 'other' ? otherApi ?? api : api;
+        }),
+        authControllerProvider.overrideWith(() => auth),
         likedTracksProvider.overrideWith(() => StubLikedTracks()),
         playerControllerProvider.overrideWith(() => player),
         ...overrides,
@@ -103,7 +125,7 @@ Future<PageStage> pumpPage(
     ),
   );
   if (settle) await settlePage(tester);
-  return PageStage(player, router);
+  return PageStage(player, router, auth);
 }
 
 /// Lets loads and fades end without waiting for spinners.

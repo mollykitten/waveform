@@ -7,10 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// Files that have not been redone yet. Remove a file once it is clean: the
 /// test fails on an entry that no longer breaks a rule. Do not add to it.
-const _notRedone = <String>{
-  'lib/features/search/search_screen.dart',
-  'lib/features/stats/stats_screen.dart',
-};
+const _notRedone = <String>{};
 
 /// Painters that draw data and may use the canvas as they like.
 final _dataPainter = RegExp(

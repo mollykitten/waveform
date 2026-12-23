@@ -142,17 +142,20 @@ class StatusLine extends StatelessWidget {
 }
 
 /// In place of what could not be loaded. Riverpod tries again by itself every
-/// now and then: the error stays put meanwhile, and only a click shows work.
+/// now and then: the error stays put meanwhile, and only a click shows work,
+/// until that try has failed too.
 class LoadFailed extends StatefulWidget {
   const LoadFailed({
     super.key,
     required this.title,
-    required this.loading,
+    required this.state,
     required this.onRetry,
   });
 
   final String title;
-  final bool loading;
+
+  /// Of the provider that failed.
+  final AsyncValue<Object?> state;
   final VoidCallback onRetry;
 
   @override
@@ -165,7 +168,11 @@ class _LoadFailedState extends State<LoadFailed> {
   @override
   void didUpdateWidget(LoadFailed old) {
     super.didUpdateWidget(old);
-    if (old.loading && !widget.loading) _asked = false;
+    // With tries of its own still to come, Riverpod reports loading all the
+    // way through: a new error is what tells that this one is over.
+    final failedAgain = !identical(old.state.error, widget.state.error);
+    final settled = old.state.isLoading && !widget.state.isLoading;
+    if (failedAgain || settled) _asked = false;
   }
 
   @override

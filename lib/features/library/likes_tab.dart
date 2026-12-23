@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +16,7 @@ import '../auth/login_dialog.dart';
 import '../player/player_controller.dart';
 import 'likes_providers.dart';
 import 'likes_query.dart';
+import 'play_shuffled.dart';
 import 'widgets/cover_tiles.dart';
 import 'widgets/filter_bar.dart';
 import 'widgets/like_tile.dart';
@@ -100,22 +99,16 @@ class _ShuffleAll extends ConsumerStatefulWidget {
 }
 
 class _ShuffleAllState extends ConsumerState<_ShuffleAll> {
-  static final _random = Random();
   bool _busy = false;
 
   Future<void> _run() async {
     setState(() => _busy = true);
     final container = ProviderScope.containerOf(context, listen: false);
-    // After a failure what is there still plays; the status line tells.
-    await container.read(likesLoadProvider.notifier).loadAll();
-    final all = [...container.read(meLikesPagedProvider).tracks]
-      ..shuffle(_random);
-    if (all.isNotEmpty) {
-      container.read(playerControllerProvider.notifier)
-        // Before the play, so that next and previous follow the new order.
-        ..setShuffle(true)
-        ..play(all.first, queue: all);
-    }
+    await playShuffled(container, () async {
+      // After a failure what is there still plays; the status line tells.
+      await container.read(likesLoadProvider.notifier).loadAll();
+      return container.read(meLikesPagedProvider).tracks;
+    });
     if (mounted) setState(() => _busy = false);
   }
 

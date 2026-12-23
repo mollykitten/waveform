@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:waveform_app/app/router.dart';
-import 'package:waveform_app/app/shell/page_frame.dart';
 import 'package:waveform_app/app/shell/shell_layout.dart';
 import 'package:waveform_app/app/shell/sidebar.dart';
 import 'package:waveform_app/app/theme/wave_colors.dart';
@@ -20,6 +19,8 @@ import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/features/player/widgets/sidebar_player.dart';
 import 'package:waveform_app/features/queue/queue_panel.dart';
 import 'package:waveform_app/features/queue/queue_visibility.dart';
+import 'package:waveform_app/features/stats/listening_heatmap_view.dart';
+import 'package:waveform_app/features/stats/stats_screen.dart';
 import 'package:waveform_app/shared/ui/ui.dart';
 import 'package:waveform_app/shared/widgets/top_bar.dart';
 
@@ -118,7 +119,7 @@ void main() {
     }
   }
 
-  testWidgets('a wide page without a frame makes room for the queue', (
+  testWidgets('a wide page without a rail makes room for the queue', (
     tester,
   ) async {
     final c = await pumpShell(tester);
@@ -127,10 +128,14 @@ void main() {
     c.read(queueVisibleProvider.notifier).show();
     await settle(tester);
     expect(find.byType(QueuePanel), findsOne);
-    expect(
-      tester.getRect(find.byType(PageFrameScope)).right,
-      tester.getRect(find.byType(QueuePanel)).left - 1,
+    final page = find.descendant(
+      of: find.byType(StatsScreen),
+      matching: find.byType(ListeningHeatmapView),
     );
+    final gap =
+        tester.getRect(find.byType(QueuePanel)).left -
+        tester.getRect(page).right;
+    expect(gap, inInclusiveRange(0, 40));
     await close(tester);
   });
 

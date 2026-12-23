@@ -1,42 +1,43 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../app/theme/wave_colors.dart';
-import '../../app/theme/app_theme.dart';
+import '../../app/theme/wave_shape.dart';
+import '../../app/theme/wave_type.dart';
 import '../../core/api/listening_heatmap.dart';
 
-const _shortDays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-const _longDays = [
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-  'sunday',
+const _days = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
 ];
 
-const _dayLabelWidth = 34.0;
-const _rowHeight = 22.0;
-const _gridHeight = _rowHeight * ListeningHeatmap.days;
-const _cellGap = 3.0;
-const _tooltipHeight = 26.0;
+const _labelWidth = 40.0;
+const _gap = 3.0;
 
-/// Цвет ячейки: пустая — `surface2`, самая горячая — acid. Нижняя ступенька
-/// приподнята, чтобы одно прослушивание отличалось от нуля.
+/// Width of a cell to its height.
+const _aspect = 1.25;
+
+/// An empty cell is a surface, the busiest one the accent. The first step is
+/// raised, so that a single play differs from none.
 Color heatColor(int count, int max, WaveColors colors) {
-  if (count <= 0 || max <= 0) return colors.surface2;
+  if (count <= 0 || max <= 0) return colors.surface;
   const floor = 0.22;
   final heat = floor + (1 - floor) * (count / max).clamp(0.0, 1.0);
-  return Color.lerp(colors.surface2, colors.accent, heat)!;
+  return Color.lerp(colors.surface, colors.accent, heat)!;
 }
 
-String _hourLabel(int hour) => '${'$hour'.padLeft(2, '0')}:00';
+String _shortDay(int weekday) => _days[weekday - 1].substring(0, 3);
+
+String _time(int hour) => '${'$hour'.padLeft(2, '0')}:00';
 
 String _plays(int count) => count == 1 ? '1 play' : '$count plays';
 
-/// Карта «когда я слушаю»: 7 дней × 24 часа с подсказкой по наведению.
+/// The map of listening: 7 days by 24 hours, with the numbers under the
+/// pointer.
 class ListeningHeatmapView extends StatelessWidget {
   const ListeningHeatmapView({
     super.key,
@@ -46,58 +47,80 @@ class ListeningHeatmapView extends StatelessWidget {
 
   final ListeningHeatmap heatmap;
 
-  /// Сколько всего записей истории в выборке (со временем и без).
+  /// How many plays there are, with a time or without.
   final int sampled;
 
   @override
   Widget build(BuildContext context) {
     if (heatmap.total == 0) {
       return Text(
-        'no timestamps in this sample, nothing to map',
-        style: AppTheme.mono(size: 11, color: context.colors.textLow),
+        'SoundCloud gave no times for these plays.',
+        style: context.type.small,
       );
     }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
       children: [
-        Text(
-          _note(),
-          style: AppTheme.mono(size: 11, color: context.colors.textLow),
-        ),
-        const SizedBox(height: 12),
         Semantics(
           container: true,
           label: _description(),
           child: ExcludeSemantics(child: _Chart(heatmap: heatmap)),
         ),
+        Text(_note(), style: context.type.small),
       ],
     );
   }
 
   String _note() {
-    final timed = heatmap.total;
-    final base = timed == sampled
-        ? '${_plays(timed)} from the same sample'
-        : '$timed of $sampled sampled plays have a timestamp';
-    return '$base · local time';
+    const local = 'Shown in your local time.';
+    return heatmap.total == sampled
+        ? local
+        : '${heatmap.total} of these $sampled plays have a time. $local';
   }
 
   String _description() {
     final top = heatmap.busiest!;
     final perDay = [
       for (var day = 1; day <= ListeningHeatmap.days; day++)
-        '${_longDays[day - 1]} ${heatmap.dayTotal(day)}',
+        '${_days[day - 1]} ${heatmap.dayTotal(day)}',
     ].join(', ');
-    return 'listening by day of week and hour, local time, '
-        '${_plays(heatmap.total)}. busiest: ${_longDays[top.weekday - 1]} '
-        '${_hourLabel(top.hour)}, ${_plays(top.count)}. $perDay.';
+    return 'Listening by day of week and hour, local time, '
+        '${_plays(heatmap.total)}. Busiest: ${_days[top.weekday - 1]} '
+        '${_time(top.hour)}, ${_plays(top.count)}. $perDay.';
   }
 }
 
 typedef _Cell = ({int weekday, int hour});
 
+/// Where the cells are, for a grid of this width. The gap after the last cell
+/// is left out.
+class _Grid {
+  _Grid(double width)
+    : column = (width + _gap) / ListeningHeatmap.hours,
+      row = ((width + _gap) / ListeningHeatmap.hours - _gap) / _aspect + _gap;
+
+  final double column;
+  final double row;
+
+  double get height => row * ListeningHeatmap.days - _gap;
+
+  Rect rect(int weekday, int hour) => Rect.fromLTWH(
+    hour * column,
+    (weekday - 1) * row,
+    column - _gap,
+    row - _gap,
+  );
+
+  _Cell at(Offset position) => (
+    weekday: (position.dy ~/ row).clamp(0, ListeningHeatmap.days - 1) + 1,
+    hour: (position.dx ~/ column).clamp(0, ListeningHeatmap.hours - 1),
+  );
+}
+
 class _Chart extends StatefulWidget {
   const _Chart({required this.heatmap});
+
   final ListeningHeatmap heatmap;
 
   @override
@@ -107,95 +130,80 @@ class _Chart extends StatefulWidget {
 class _ChartState extends State<_Chart> {
   _Cell? _hovered;
 
-  void _hover(Offset position, double width) {
-    final cell = (
-      weekday: (position.dy ~/ _rowHeight).clamp(0, 6) + 1,
-      hour: (position.dx * ListeningHeatmap.hours ~/ width).clamp(0, 23),
-    );
+  void _hover(_Cell? cell) {
     if (cell != _hovered) setState(() => _hovered = cell);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth - _dayLabelWidth;
-        final hovered = _hovered;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Column(
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [const _DayLabels(), _grid(width)],
-                ),
-                const SizedBox(height: 6),
-                _HourLabels(width: width),
-              ],
-            ),
-            if (hovered != null) _tooltip(hovered, width),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _grid(double width) => MouseRegion(
-    onHover: (event) => _hover(event.localPosition, width),
-    onExit: (_) => setState(() => _hovered = null),
-    child: CustomPaint(
-      key: const ValueKey('listening-heatmap-grid'),
-      size: Size(width, _gridHeight),
-      painter: _HeatmapPainter(widget.heatmap, _hovered, context.colors),
-    ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth - _labelWidth;
+      final grid = _Grid(width);
+      final hovered = _hovered;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Row(
+                children: [
+                  _DayLabels(row: grid.row, height: grid.height),
+                  MouseRegion(
+                    onHover: (event) => _hover(grid.at(event.localPosition)),
+                    onExit: (_) => _hover(null),
+                    child: CustomPaint(
+                      key: const ValueKey('listening-heatmap-grid'),
+                      size: Size(width, grid.height),
+                      painter: _HeatmapPainter(
+                        widget.heatmap,
+                        hovered,
+                        context.colors,
+                        grid,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (hovered != null) _label(hovered, grid, constraints.maxWidth),
+            ],
+          ),
+          _HourLabels(column: grid.column),
+        ],
+      );
+    },
   );
 
-  /// Над ячейкой, а для верхнего ряда — под ней; по краям прижимается внутрь.
-  Widget _tooltip(_Cell cell, double width) {
-    const tooltipWidth = 168.0;
-    final slot = width / ListeningHeatmap.hours;
-    final centre = _dayLabelWidth + (cell.hour + 0.5) * slot;
-    final rowTop = (cell.weekday - 1) * _rowHeight;
+  /// Above the cell, below it in the first row, and never past the sides.
+  Widget _label(_Cell cell, _Grid grid, double width) {
+    const labelWidth = 170.0;
+    final rect = grid.rect(cell.weekday, cell.hour);
+    final left = _labelWidth + rect.center.dx - labelWidth / 2;
+    final below = cell.weekday == 1;
     final count = widget.heatmap.countAt(cell.weekday, cell.hour);
     return Positioned(
-      left: math.max(
-        0,
-        math.min(centre - tooltipWidth / 2, width + _dayLabelWidth - 168),
-      ),
-      top: cell.weekday == 1
-          ? rowTop + _rowHeight + 2
-          : rowTop - _tooltipHeight - 2,
-      width: tooltipWidth,
-      height: _tooltipHeight,
+      left: left.clamp(0, width - labelWidth),
+      top: below ? rect.bottom + 4 : null,
+      bottom: below ? null : grid.height - rect.top + 4,
+      width: labelWidth,
       child: IgnorePointer(
-        child: _Tooltip(
-          '${_shortDays[cell.weekday - 1]} ${_hourLabel(cell.hour)} · '
-          '${_plays(count)}',
-        ),
-      ),
-    );
-  }
-}
-
-class _Tooltip extends StatelessWidget {
-  const _Tooltip(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: context.colors.surface,
-          borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(context.colors.line),
-        ),
-        child: Text(
-          text,
-          maxLines: 1,
-          style: AppTheme.mono(size: 11, color: context.colors.textHi),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: context.colors.surface2,
+              borderRadius: BorderRadius.circular(WaveShape.radiusThumb),
+            ),
+            child: Text(
+              '${_shortDay(cell.weekday)} ${_time(cell.hour)}, '
+              '${_plays(count)}',
+              maxLines: 1,
+              style: context.type.numbers.copyWith(
+                color: context.colors.textHi,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -203,92 +211,87 @@ class _Tooltip extends StatelessWidget {
 }
 
 class _DayLabels extends StatelessWidget {
-  const _DayLabels();
+  const _DayLabels({required this.row, required this.height});
+
+  final double row;
+  final double height;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _dayLabelWidth,
-      child: Column(
-        children: [
-          for (final day in _shortDays)
-            SizedBox(
-              height: _rowHeight,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  day,
-                  style: AppTheme.mono(color: context.colors.textMid, size: 10),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Подписи каждые три часа, выровнены по левому краю своей колонки.
-class _HourLabels extends StatelessWidget {
-  const _HourLabels({required this.width});
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
+  Widget build(BuildContext context) => SizedBox(
+    width: _labelWidth,
+    height: height,
+    child: Stack(
+      clipBehavior: Clip.none,
       children: [
-        const SizedBox(width: _dayLabelWidth),
-        for (var hour = 0; hour < ListeningHeatmap.hours; hour += 3)
-          SizedBox(
-            width: width / 8,
-            child: Text(
-              '$hour'.padLeft(2, '0'),
-              style: AppTheme.mono(color: context.colors.textMid, size: 10),
+        for (var day = 1; day <= ListeningHeatmap.days; day++)
+          // Centred on its row, which may be lower than the text.
+          Positioned(
+            top: (day - 1) * row + (row - _gap) / 2,
+            child: FractionalTranslation(
+              translation: const Offset(0, -0.5),
+              child: Text(_shortDay(day), style: context.type.small),
             ),
           ),
       ],
-    );
-  }
+    ),
+  );
+}
+
+/// Every third hour, each at the left edge of its column.
+class _HourLabels extends StatelessWidget {
+  const _HourLabels({required this.column});
+
+  static const _step = 3;
+
+  final double column;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: _labelWidth),
+    child: Row(
+      children: [
+        for (var hour = 0; hour < ListeningHeatmap.hours; hour += _step)
+          SizedBox(
+            // The last column has no gap after it.
+            width: column * _step - (hour == 21 ? _gap : 0),
+            child: Text('$hour', maxLines: 1, style: context.type.numbers),
+          ),
+      ],
+    ),
+  );
 }
 
 class _HeatmapPainter extends CustomPainter {
-  const _HeatmapPainter(this.heatmap, this.hovered, this.colors);
+  const _HeatmapPainter(this.heatmap, this.hovered, this.colors, this.grid);
 
   final ListeningHeatmap heatmap;
   final _Cell? hovered;
   final WaveColors colors;
+  final _Grid grid;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final slot = size.width / ListeningHeatmap.hours;
     final max = heatmap.maxCount;
     final fill = Paint();
     for (var day = 1; day <= ListeningHeatmap.days; day++) {
       for (var hour = 0; hour < ListeningHeatmap.hours; hour++) {
         fill.color = heatColor(heatmap.countAt(day, hour), max, colors);
-        canvas.drawRRect(_rect(day, hour, slot), fill);
+        canvas.drawRRect(_cell(day, hour), fill);
       }
     }
     final cell = hovered;
     if (cell == null) return;
     canvas.drawRRect(
-      _rect(cell.weekday, cell.hour, slot),
+      _cell(cell.weekday, cell.hour),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
+        ..strokeWidth = 1.5
         ..color = colors.textHi,
     );
   }
 
-  RRect _rect(int day, int hour, double slot) => RRect.fromRectAndRadius(
-    Rect.fromLTWH(
-      hour * slot,
-      (day - 1) * _rowHeight,
-      slot - _cellGap,
-      _rowHeight - _cellGap,
-    ),
-    const Radius.circular(AppTheme.radius),
-  );
+  RRect _cell(int day, int hour) =>
+      RRect.fromRectAndRadius(grid.rect(day, hour), const Radius.circular(3));
 
   @override
   bool shouldRepaint(_HeatmapPainter old) =>

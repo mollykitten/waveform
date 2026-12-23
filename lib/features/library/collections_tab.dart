@@ -97,7 +97,9 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
   @override
   Widget build(BuildContext context) {
     final library = ref.watch(libraryProvider);
-    final data = library.value;
+    // After a change of account the old value is somebody else's.
+    final stale = library.isReloading || library.hasError;
+    final data = stale ? null : library.value;
     final waiting = data == null && !library.hasError;
     return SliverSwap(
       id: (_tab, data != null, waiting),
@@ -108,7 +110,7 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
           : SliverToBoxAdapter(
               child: LoadFailed(
                 title: "Couldn't load your library",
-                loading: library.isLoading,
+                state: library,
                 onRetry: () => ref.invalidate(libraryProvider),
               ),
             ),

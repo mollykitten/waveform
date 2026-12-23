@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/theme/wave_colors.dart';
-import '../../app/theme/app_theme.dart';
+import '../../app/theme/wave_shape.dart';
+import '../../app/theme/wave_type.dart';
 import '../../core/recommendations/listening_event.dart';
 import '../../core/recommendations/listening_store_provider.dart';
 import '../../core/recommendations/models.dart';
 import '../../core/recommendations/providers.dart';
-import '../../shared/widgets/section_header.dart';
+import '../../shared/ui/ui.dart';
 
 typedef SourceTally = ({int listened, int skipped});
 
@@ -38,7 +38,8 @@ final waveSourceSummaryProvider =
       return tally;
     });
 
-/// One mono line per source; hidden until my wave has produced any facts.
+/// How the tracks of each source of my wave went down; hidden until my wave has
+/// produced any facts.
 class WaveSourceSummary extends ConsumerWidget {
   const WaveSourceSummary({super.key});
 
@@ -47,18 +48,31 @@ class WaveSourceSummary extends ConsumerWidget {
     final tally = ref.watch(waveSourceSummaryProvider).value ?? const {};
     if (tally.isEmpty) return const SizedBox.shrink();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 28),
-        const SectionHeader(title: 'my wave · listened / skipped'),
-        const SizedBox(height: AppTheme.headerGap),
-        for (final entry in tally.entries)
-          Text(
-            '${entry.key.name}  '
-            '${entry.value.listened} / ${entry.value.skipped}',
-            style: AppTheme.mono(size: 11, color: context.colors.textHi),
+        const SectionHeader(title: 'My wave'),
+        const SizedBox(height: WaveShape.headerGap),
+        for (final MapEntry(key: source, value: count) in tally.entries)
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 32),
+            child: Row(
+              spacing: 12,
+              children: [
+                Expanded(child: Text(_label(source), style: context.type.body)),
+                Text(
+                  '${count.listened} listened, ${count.skipped} skipped',
+                  style: context.type.numbers,
+                ),
+              ],
+            ),
           ),
       ],
     );
   }
+
+  String _label(WaveSource source) => switch (source) {
+    WaveSource.related => 'Related tracks',
+    WaveSource.stream => 'Your stream',
+    WaveSource.coLikers => 'People with similar likes',
+  };
 }

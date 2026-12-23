@@ -172,6 +172,42 @@ void main() {
     expect(find.text(Mock.albums.first.title), findsOneWidget);
   });
 
+  testWidgets('a retry that failed is over, though Riverpod goes on', (
+    tester,
+  ) async {
+    final api = LibraryApi([])..libraryError = Exception('offline');
+    await pumpLibrary(tester, api, tab: 'albums', retries: true);
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.byType(WaveSpinner), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('another account never sees the sets of the last one', (
+    tester,
+  ) async {
+    final other = LibraryApi([])
+      ..gate = Completer()
+      ..libraryError = StateError('offline');
+    final stage = await pumpLibrary(
+      tester,
+      LibraryApi([]),
+      tab: 'albums',
+      otherApi: other,
+    );
+    final first = find.text(Mock.albums.first.title);
+    expect(first, findsOneWidget);
+    stage.signInAs('other');
+    await settleLibrary(tester);
+    expect(first, findsNothing);
+    other.gate!.complete();
+    await settleLibrary(tester);
+    expect(first, findsNothing);
+    expect(find.text("Couldn't load your library"), findsOneWidget);
+  });
+
   testWidgets('skeletons while loading', (tester) async {
     final api = LibraryApi([])..gate = Completer();
     await pumpLibrary(tester, api, tab: 'albums', mode: ViewMode.tiles);
