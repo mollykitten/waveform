@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -14,6 +15,7 @@ import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/stats/stats_screen.dart';
 import '../features/track/track_screen.dart';
+import '../shared/ui/kit_screen.dart';
 import 'app_shell.dart';
 
 /// Мягкий переход экрана: fade + лёгкий подъём (apple-like).
@@ -166,5 +168,6 @@ final appRouter = GoRouter(
     ),
     // Экран логов — вне shell (на весь экран, без TopBar/плеера).
     GoRoute(path: '/logs', builder: (c, s) => const LogsScreen()),
+    if (kDebugMode) GoRoute(path: '/kit', builder: (c, s) => const KitScreen()),
   ],
 );
