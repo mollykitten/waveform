@@ -321,6 +321,7 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown> {
           decoration: BoxDecoration(
             color: colors.bg,
             borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: colors.line),
             boxShadow: kFloatingShadow,
           ),
           child: Column(

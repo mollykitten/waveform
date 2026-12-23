@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -16,6 +17,7 @@ import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
 import 'package:waveform_app/core/log/talker.dart';
+import 'package:waveform_app/features/auth/login_dialog.dart';
 import 'package:waveform_app/features/debug/logs_screen.dart';
 import 'package:waveform_app/features/omnibox/omnibox_dropdown.dart';
 import 'package:waveform_app/features/omnibox/omnibox_providers.dart';
@@ -178,6 +180,25 @@ void main() {
       capture('logs', (tester) async {
         await show(tester, const LogsScreen(), whole: true);
         await shoot(tester, 'logs');
+      });
+
+      capture('sign-in', (tester) async {
+        await show(
+          tester,
+          const Scaffold(body: SizedBox.expand()),
+          whole: true,
+        );
+        final context = tester.element(find.byType(SizedBox).last);
+        unawaited(showLoginDialog(context));
+        await tester.pumpAndSettle();
+        await shoot(tester, 'sign-in');
+        await tester.enterText(find.byType(TextField), 'hello');
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pump();
+        await tester.tap(find.text('Token help'));
+        await tester.pumpAndSettle();
+        await shoot(tester, 'sign-in-help');
       });
 
       capture('onboarding', (tester) async {
