@@ -54,29 +54,57 @@ class MainFlutterWindow: NSWindow {
     placeWindowButtons()
   }
 
+  /// A new title, which every track brings, lays the title bar out again.
+  override var title: String {
+    didSet { placeWindowButtons() }
+  }
+
+  /// Runs after every event, for whatever else moves them.
+  override func update() {
+    super.update()
+    placeWindowButtons()
+  }
+
   @objc private func placeWindowButtons() {
     // In full screen the system shows them in a bar of its own.
-    guard !isPlacingButtons, !styleMask.contains(.fullScreen),
-      let close = standardWindowButton(.closeButton),
+    guard !isPlacingButtons, !styleMask.contains(.fullScreen) else { return }
+    isPlacingButtons = true
+    defer { isPlacingButtons = false }
+    // AppKit may answer a move with a layout of its own, which undoes it. The
+    // next pass finds the bar at its height already and stays.
+    for _ in 0..<3 {
+      if moveWindowButtons() { break }
+    }
+  }
+
+  /// Returns whether everything was in place already.
+  private func moveWindowButtons() -> Bool {
+    guard let close = standardWindowButton(.closeButton),
       let minimize = standardWindowButton(.miniaturizeButton),
       let zoom = standardWindowButton(.zoomButton),
       let container = close.superview?.superview
-    else { return }
-    isPlacingButtons = true
-    defer { isPlacingButtons = false }
+    else { return true }
+    var placed = true
 
     let height = Self.headerHeight
     var bar = container.frame
     bar.size.height = height
     bar.origin.y = frame.height - height
-    container.frame = bar
+    if container.frame != bar {
+      container.frame = bar
+      placed = false
+    }
 
     let step = minimize.frame.minX - close.frame.minX
     for (index, button) in [close, minimize, zoom].enumerated() {
-      button.setFrameOrigin(
-        NSPoint(
-          x: Self.buttonsInset + CGFloat(index) * step,
-          y: (height - button.frame.height) / 2))
+      let origin = NSPoint(
+        x: Self.buttonsInset + CGFloat(index) * step,
+        y: (height - button.frame.height) / 2)
+      if button.frame.origin != origin {
+        button.setFrameOrigin(origin)
+        placed = false
+      }
     }
+    return placed
   }
 }
