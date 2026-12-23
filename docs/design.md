@@ -1,15 +1,40 @@
 # design
 
-dark by default, light theme later. 3 px radii, 0.5 px borders, orange only on what's active
+quiet neutral pages, one coloured column. the side column takes its colour from the cover of the playing track, everything else stays put. dark and light, follows the system unless you pick one in settings
 
-| token | value | for |
-|---|---|---|
-| `bg` / `surface` / `surface2` | `#0A0A0A` / `#111111` / `#1A1A1A` | backgrounds |
-| `textHi` / `textMid` / `textLow` | `#F5F5F5` / `#888888` / `#555555` | text |
-| `acid` | `#FF5500` | active stuff only |
-| `lime` | `#C6FF00` | secondary accent: markers and labels |
+## colour
 
-inter for text, jetbrains mono for every number, timecode and technical label. every number goes through `AppTheme.mono()`
+read colours through `context.colors` ([`wave_colors.dart`](../lib/app/theme/wave_colors.dart)), never as literals
+
+| role | dark | light | for |
+|---|---|---|---|
+| `bg` | `#1B1D1F` | `#FFFFFF` | page |
+| `surface` | `#25282B` | `#F1F2F4` | fields, panels, the playing row |
+| `surface2` | `#30343A` | `#E3E6E9` | hovered, selected, menus |
+| `line` | `#373B40` | `#DFE2E5` | dividers between large areas |
+| `textHi` / `textMid` | `#F2F3F4` / `#A9AFB5` | `#17191B` / `#5B6269` | text |
+| `wave` / `waveLow` | `#6D747B` / `#4A5056` | `#818A93` / `#CFD4D9` | waveforms: buffered / not loaded or just a picture |
+| `accent` | `#FF5500` | `#F04E00` | playing now, the main action, the active tab, keyboard focus |
+
+**cover colour.** [`lib/core/cover/`](../lib/core/cover/) takes the hue of the cover and sets lightness and chroma itself in oklch, so contrast doesn't depend on the picture. wrap a part of the app in `CoverTone` and the same roles inside it come out in the cover's colours. only the side column, my wave and onboarding do that. pages don't change colour
+
+## type
+
+geologica, bundled, one variable file. styles come from `context.type`: `display` 46, `title` 30, `section` 18, `body` and `bodyStrong` 14, `small` and `numbers` 13. nothing below 13. `numbers` has tabular figures, use it for timers, counts and columns
+
+## shape and spacing
+
+[`WaveShape`](../lib/app/theme/wave_shape.dart): radius 3 small cover, 5 cover in a grid, 6 control or row, 8 panel. round things are avatars and play buttons. 24 page padding, 28 between sections
+
+icons are phosphor, through `WaveIcons`
+
+## motion
+
+every duration and curve is in [`WaveMotion`](../lib/app/theme/wave_motion.dart): 120 ms press and hover, 140 to 280 for things that open or swap, 400 for colour. enter with `easeOut`, move with `easeInOut`. between screens the old one leaves before the new one shows, because pages have no background of their own. things you trigger from the keyboard don't animate. with reduced motion on, movement goes away and fades stay short
+
+## ui kit
+
+buttons, chips, menus, tabs, rows, dialogs, empty states, skeletons and toasts live in [`lib/shared/ui/`](../lib/shared/ui/), import `ui.dart`. screens put these together and don't draw their own. a test fails on raw gestures, inks, material buttons and colour literals in screens. see every part in every state at `/kit` in a debug build
 
 ## logo
 

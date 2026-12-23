@@ -9,14 +9,19 @@ import '../../shared/models/track.dart';
 /// Полка главной: заголовок (реальный, от SoundCloud) + карточки.
 typedef Shelf = ({String title, List<Collection> items});
 
-typedef HomeData = ({List<Track> stream, List<Shelf> shelves});
+/// [trending] is SoundCloud's chart, filled only when signed out.
+typedef HomeData = ({
+  List<Track> stream,
+  List<Shelf> shelves,
+  List<Track> trending,
+});
 
 typedef LibraryData = ({
   List<Collection> recentlyPlayed,
   List<Collection> likes,
   List<Collection> playlists,
+  List<Collection> likedPlaylists,
   List<Collection> albums,
-  List<Collection> stations,
   List<Collection> following,
   List<Track> history,
 });
@@ -25,13 +30,23 @@ typedef TrackDetail = ({
   Track track,
   List<Comment> comments,
   List<Track> related,
+  // Public albums, then playlists, that contain the track.
+  List<Collection> inPlaylists,
 });
 
+/// A link from the artist's page; [url] is always `http` or `https`.
+typedef ArtistLink = ({String title, String url});
+
+/// [popular] (ten at most), [similar] and [links] are optional sections: empty
+/// when SoundCloud does not answer for them.
 typedef ArtistProfile = ({
   Artist artist,
   List<Track> tracks,
   List<Collection> albums,
   List<Collection> playlists,
+  List<Track> popular,
+  List<Artist> similar,
+  List<ArtistLink> links,
 });
 
 typedef RailData = ({
@@ -44,6 +59,7 @@ typedef SearchResults = ({
   List<Track> tracks,
   List<Artist> artists,
   List<Collection> playlists,
+  List<Collection> albums,
 });
 
 /// Плейлист/альбом + его треки.
@@ -71,6 +87,14 @@ abstract interface class SoundcloudApi {
   Future<List<Track>> relatedTracks(String id);
 
   Future<ArtistProfile> artistProfile(String handle);
+
+  /// Who is behind [handle], without what [artistProfile] adds.
+  Future<Artist> artistByHandle(String handle);
+
+  /// The most popular tracks of the user [artistId], ten at most; the latest
+  /// ones when SoundCloud names none.
+  Future<List<Track>> artistTracks(String artistId);
+
   Future<SearchResults> search(String query);
   Future<PlaylistDetail> playlist(String id);
 

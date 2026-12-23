@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:waveform_app/app/router.dart';
+import 'package:waveform_app/app/theme/wave_motion.dart';
 
 void main() {
   testWidgets('enabling reduced motion settles a route and its dismissal', (
@@ -119,11 +120,8 @@ void main() {
         expect(page.reverseTransitionDuration, Duration.zero);
         expect(tester.widget<FadeTransition>(fades.first).opacity.value, 1);
       } else {
-        expect(page.transitionDuration, const Duration(milliseconds: 240));
-        expect(
-          page.reverseTransitionDuration,
-          const Duration(milliseconds: 160),
-        );
+        expect(page.transitionDuration, WaveMotion.page);
+        expect(page.reverseTransitionDuration, WaveMotion.page);
         expect(tester.widget<FadeTransition>(fades.first).opacity.value, 0);
         await tester.pump(const Duration(milliseconds: 80));
         expect(

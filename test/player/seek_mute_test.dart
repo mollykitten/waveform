@@ -9,14 +9,22 @@ import '../support/fake_audio_engine.dart';
 import '../support/stub_liked_tracks.dart';
 
 Track t(String id, {int durMs = 100000}) => Track(
-  id: id, title: 'T', artist: 'A', durationMs: durMs,
-  likes: 0, reposts: 0, plays: 0, waveform: const <double>[],
+  id: id,
+  title: 'T',
+  artist: 'A',
+  durationMs: durMs,
+  likes: 0,
+  reposts: 0,
+  plays: 0,
+  waveform: const <double>[],
 );
 
-ProviderContainer harness(FakeAudioEngine e) => ProviderContainer(overrides: [
-  audioEngineProvider.overrideWithValue(e),
-  likedTracksProvider.overrideWith(StubLikedTracks.new),
-]);
+ProviderContainer harness(FakeAudioEngine e) => ProviderContainer(
+  overrides: [
+    audioEngineProvider.overrideWithValue(e),
+    likedTracksProvider.overrideWith(StubLikedTracks.new),
+  ],
+);
 
 void main() {
   test('seekBy adds delta and clamps to [0, duration]', () {

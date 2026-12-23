@@ -1,24 +1,30 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
+import '../../app/shell/page_frame.dart';
+import '../../app/shell/up_next_section.dart';
+import '../../app/theme/wave_colors.dart';
+import '../../app/theme/wave_icons.dart';
+import '../../app/theme/wave_shape.dart';
+import '../../app/theme/wave_type.dart';
 import '../../core/api/feeds.dart';
-import '../../core/api/providers.dart';
 import '../../core/api/soundcloud_api.dart';
-import '../../core/log/talker.dart';
+import '../../shared/models/collection.dart';
 import '../../shared/models/track.dart';
-import '../../shared/widgets/ambient_backdrop.dart';
-import '../../shared/widgets/async_view.dart';
+import '../../shared/ui/ui.dart';
 import '../../shared/widgets/cover_art.dart';
-import '../../shared/widgets/pressable.dart';
-import '../../shared/widgets/section_header.dart';
+import '../../shared/widgets/cover_hero.dart';
 import '../../shared/widgets/track_row.dart';
+import '../library/widgets/growing_slivers.dart';
+import '../library/widgets/page_parts.dart';
+import '../library/widgets/row_skeleton.dart';
 import '../player/player_controller.dart';
+import '../library/play_shuffled.dart';
+import 'playlist_providers.dart';
+import 'would_fit_section.dart';
 
+/// `/playlist/:id`: a playlist or an album and its tracks.
 class PlaylistScreen extends ConsumerWidget {
   const PlaylistScreen({super.key, required this.id});
 
@@ -27,251 +33,277 @@ class PlaylistScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(playlistProvider(id));
-    final coverUrl = detail.asData?.value.playlist.coverUrl;
-    return Stack(
-      children: [
-        if (coverUrl != null)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: AmbientBackdrop(imageUrl: coverUrl, height: 440),
-          ),
-        Positioned.fill(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 940),
-              child: AsyncView<PlaylistDetail>(
-                value: detail,
-                onRetry: () => ref.invalidate(playlistProvider(id)),
-                data: (d) => _Body(detail: d),
-              ),
-            ),
-          ),
-        ),
-      ],
+    final data = detail.value;
+    return PageFrame(
+      rail: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const UpNextSection(),
+          WouldFitSection(id: id),
+        ],
+      ),
+      child: data == null && detail.hasError
+          ? LoadFailed(
+              title: "Couldn't load this playlist",
+              state: detail,
+              onRetry: () => ref.invalidate(playlistProvider(id)),
+            )
+          : _Page(id: id, detail: data),
     );
   }
 }
 
-class _Body extends ConsumerWidget {
-  const _Body({required this.detail});
-  final PlaylistDetail detail;
+class _Page extends ConsumerWidget {
+  const _Page({required this.id, required this.detail});
+
+  final String id;
+
+  /// Null while it loads: the cover is there already, as it may be flying in.
+  final PlaylistDetail? detail;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = detail.playlist;
-    final tracks = detail.tracks;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppTheme.pagePad,
-        AppTheme.topBarHeight + 20,
-        AppTheme.pagePad,
-        AppTheme.playerHeight + 32,
-      ),
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Pressable(
-            onTap: () => context.canPop() ? context.pop() : context.go('/'),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.chevron_left,
-                  size: 18,
-                  color: AppColors.textMid,
+    final detail = this.detail;
+    final whole = detail == null ? null : ref.watch(playlistTracksProvider(id));
+    final tracks = whole?.value ?? detail?.tracks ?? const <Track>[];
+    // An empty answer is not "still coming".
+    final incomplete = whole != null && !whole.hasValue;
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            WaveShape.pagePad,
+            pageTop,
+            WaveShape.pagePad,
+            pageBottom,
+          ),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(
+                child: _Header(
+                  id: id,
+                  playlist: detail?.playlist,
+                  tracks: tracks,
+                  complete: !incomplete,
                 ),
-                Text(
-                  'back',
-                  style: AppTheme.mono(size: 12, color: AppColors.textMid),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              SliverSwap(
+                id: detail == null,
+                sliver: detail == null
+                    ? const SliverToBoxAdapter(child: RowSkeletons(count: 10))
+                    : tracks.isEmpty && !incomplete
+                    ? SliverToBoxAdapter(child: _empty(context))
+                    : SliverRows(
+                        itemExtent: trackRowExtent(context),
+                        count: tracks.length,
+                        builder: (_, i) => TrackRow(
+                          key: ValueKey((tracks[i].id, i)),
+                          track: tracks[i],
+                          queue: tracks,
+                          index: i + 1,
+                        ),
+                      ),
+              ),
+              if (incomplete)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: whole.isLoading
+                        ? const StatusLine(text: 'Loading the other tracks')
+                        : StatusLine(
+                            text: "Couldn't load the other tracks.",
+                            onRetry: () =>
+                                ref.invalidate(playlistTracksProvider(id)),
+                          ),
+                  ),
                 ),
-              ],
-            ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Hero(
-              tag: 'cover-playlist-${p.id}',
-              child: CoverArt(seed: p.id, imageUrl: p.coverUrl, size: 180),
-            ),
-            const SizedBox(width: 24),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    p.kind.name.toUpperCase(),
-                    style: AppTheme.mono(size: 11, color: AppColors.acid),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    p.title,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textHi,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'by ${p.subtitle}',
-                    style: AppTheme.mono(size: 12, color: AppColors.textMid),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${tracks.length} of ${p.trackCount} tracks',
-                    style: AppTheme.mono(size: 11, color: AppColors.textLow),
-                  ),
-                  const SizedBox(height: 16),
-                  if (tracks.isNotEmpty)
-                    Row(
-                      children: [
-                        _PlayAll(tracks: tracks),
-                        const SizedBox(width: 10),
-                        _ShuffleAll(
-                          playlistId: p.id,
-                          loadedTracks: tracks,
-                          totalCount: p.trackCount,
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ],
+      ],
+    );
+  }
+
+  Widget _empty(BuildContext context) => EmptyState(
+    icon: WaveIcons.playlist,
+    title: 'No tracks to play here',
+    subtitle: 'SoundCloud gives no tracks for this playlist.',
+    actionLabel: 'Go explore',
+    onAction: () => context.go('/'),
+  );
+}
+
+class _Header extends ConsumerWidget {
+  const _Header({
+    required this.id,
+    required this.playlist,
+    required this.tracks,
+    required this.complete,
+  });
+
+  final String id;
+  final Collection? playlist;
+  final List<Track> tracks;
+
+  /// Whether [tracks] are all there is.
+  final bool complete;
+
+  String _origin(Collection playlist, String? me) {
+    final kind = switch (playlist.kind) {
+      CollectionKind.album => 'Album',
+      CollectionKind.station => 'Station',
+      CollectionKind.mix || CollectionKind.autoMix => 'Mix',
+      CollectionKind.playlist => 'Playlist',
+    };
+    final owner = playlist.subtitle;
+    if (owner.isEmpty) return kind;
+    return '$kind by ${owner == me ? 'you' : owner}';
+  }
+
+  String _size(Collection playlist) {
+    final all = playlist.trackCount;
+    final count = tracks.length < all
+        ? '${tracks.length} of ${countOf(all, 'track')}'
+        : countOf(tracks.length, 'track');
+    if (!complete || tracks.isEmpty) return count;
+    final length = tracks.fold(
+      Duration.zero,
+      (sum, track) => sum + track.duration,
+    );
+    return '$count, ${lengthInWords(length)}';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final playlist = this.playlist;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: 26,
+      children: [
+        CoverHero(
+          tag: 'cover-playlist-$id',
+          page: true,
+          child: CoverArt(seed: id, imageUrl: playlist?.coverUrl, size: 208),
         ),
-        const SizedBox(height: 28),
-        const SectionHeader(title: 'tracks'),
-        const SizedBox(height: AppTheme.headerGap),
-        if (tracks.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text(
-              'tracks aren’t available for this set',
-              style: AppTheme.mono(size: 12, color: AppColors.textLow),
-            ),
-          )
-        else
-          for (final t in tracks) TrackRow(track: t, queue: tracks),
+        Expanded(
+          child: playlist == null
+              ? const _HeaderSkeleton()
+              : _about(context, ref, playlist),
+        ),
+      ],
+    );
+  }
+
+  Widget _about(BuildContext context, WidgetRef ref, Collection playlist) {
+    final me = ref.watch(railProvider).value?.me?.name;
+    final muted = context.type.body.copyWith(color: context.colors.textMid);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _origin(playlist, me),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: muted,
+        ),
+        const SizedBox(height: 4),
+        Semantics(
+          header: true,
+          child: Text(
+            playlist.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.type.display,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(_size(playlist), style: muted),
+        if (tracks.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Row(
+            spacing: 8,
+            children: [
+              WaveButton(
+                label: 'Play',
+                icon: WaveIcons.play,
+                kind: WaveButtonKind.primary,
+                onTap: () => ref
+                    .read(playerControllerProvider.notifier)
+                    .play(tracks.first, queue: tracks),
+              ),
+              _Shuffle(id: id, loaded: tracks),
+            ],
+          ),
+        ],
       ],
     );
   }
 }
 
-/// Shuffle-all: при необходимости догружает весь сет плейлиста через
-/// `allPlaylistTracks` (батчевый `/tracks?ids=…`), перемешивает и запускает.
-/// Решает проблему web-SoundCloud, где shuffle охватывает только подгруженное.
-class _ShuffleAll extends ConsumerStatefulWidget {
-  const _ShuffleAll({
-    required this.playlistId,
-    required this.loadedTracks,
-    required this.totalCount,
-  });
-
-  final String playlistId;
-  final List<Track> loadedTracks;
-  final int totalCount;
+class _HeaderSkeleton extends StatelessWidget {
+  const _HeaderSkeleton();
 
   @override
-  ConsumerState<_ShuffleAll> createState() => _ShuffleAllState();
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      WaveSkeleton(width: 120, height: 14),
+      SizedBox(height: 14),
+      WaveSkeleton(width: 280, height: 38),
+      SizedBox(height: 14),
+      WaveSkeleton(width: 190, height: 14),
+      SizedBox(height: 18),
+      WaveSkeleton(width: 190, height: 36),
+    ],
+  );
 }
 
-class _ShuffleAllState extends ConsumerState<_ShuffleAll> {
+/// Plays the whole playlist in random order, also the tracks that are not
+/// loaded yet: the shuffle of soundcloud.com stops at those.
+class _Shuffle extends ConsumerStatefulWidget {
+  const _Shuffle({required this.id, required this.loaded});
+
+  final String id;
+  final List<Track> loaded;
+
+  @override
+  ConsumerState<_Shuffle> createState() => _ShuffleState();
+}
+
+class _ShuffleState extends ConsumerState<_Shuffle> {
   bool _busy = false;
-  static final _rng = Random();
 
   Future<void> _run() async {
-    if (_busy) return;
     setState(() => _busy = true);
+    final container = ProviderScope.containerOf(context, listen: false);
+    await playShuffled(container, () => _whole(container));
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<List<Track>> _whole(ProviderContainer container) async {
+    final loaded = widget.loaded;
+    final whole = playlistTracksProvider(widget.id);
+    // It keeps an error until asked again.
+    if (container.read(whole).hasError) container.invalidate(whole);
+    // Leaving the page must not drop the load the user is waiting for.
+    final load = container.listen(whole.future, (_, _) {});
     try {
-      // Если уже всё загружено — не дёргаем сеть.
-      final tracks = widget.loadedTracks.length >= widget.totalCount
-          ? List<Track>.of(widget.loadedTracks)
-          : await ref
-                .read(soundcloudApiProvider)
-                .allPlaylistTracks(widget.playlistId);
-      if (tracks.isEmpty) return;
-      tracks.shuffle(_rng);
-      ref
-          .read(playerControllerProvider.notifier)
-          .play(tracks.first, queue: tracks);
-    } catch (e, st) {
-      ref.read(talkerProvider).warning('shuffle-all failed', e, st);
+      final all = await load.read();
+      return all.isEmpty ? loaded : all;
+    } catch (_) {
+      // Logged by the provider and shown under the list: what is loaded plays.
+      return loaded;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      load.close();
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: _run,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              _busy ? Icons.more_horiz : Icons.shuffle,
-              size: 16,
-              color: AppColors.textHi,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              _busy ? 'loading…' : 'shuffle all',
-              style: AppTheme.mono(
-                size: 12,
-                color: AppColors.textHi,
-                weight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PlayAll extends ConsumerWidget {
-  const _PlayAll({required this.tracks});
-  final List<Track> tracks;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Pressable(
-      onTap: () => ref
-          .read(playerControllerProvider.notifier)
-          .play(tracks.first, queue: tracks),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.acid,
-          borderRadius: AppTheme.borderRadius,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.play_arrow, size: 18, color: AppColors.bg),
-            const SizedBox(width: 6),
-            Text(
-              'play',
-              style: AppTheme.mono(
-                size: 12,
-                color: AppColors.bg,
-                weight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => WaveButton(
+    label: 'Shuffle',
+    icon: WaveIcons.shuffle,
+    loading: _busy,
+    onTap: _run,
+  );
 }

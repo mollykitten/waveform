@@ -15,7 +15,7 @@ space     pause / resume
 esc       close the palette
 ```
 
-![⌘K palette over the blurred app with live soundcloud results](../screenshots/omnibox.png)
+![⌘K palette over the dimmed app with an action, tracks, people and playlists for the typed text](../screenshots/omnibox.png)
 
 ## all shortcuts
 
@@ -51,4 +51,4 @@ in the palette you can also type action words: `settings`, `logs`, `likes`, `shu
 
 ## right-click
 
-every track row has a right-click menu: play, add to queue, like, repost, copy link, open on soundcloud, open artist, open track page
+every track row has a right-click menu: play, play next, start station, like, repost, copy link, open on soundcloud, open artist, open track page

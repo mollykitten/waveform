@@ -1,24 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/theme/app_theme.dart';
-import '../../app/theme/colors.dart';
+import '../../app/shell/page_frame.dart';
+import '../../app/theme/wave_icons.dart';
+import '../../app/theme/wave_shape.dart';
 import '../../core/api/feeds.dart';
-import '../../core/api/followed_users.dart';
-import '../../core/api/providers.dart';
 import '../../core/api/soundcloud_api.dart';
-import '../../shared/format.dart';
-import '../../shared/models/artist.dart';
 import '../../shared/models/collection.dart';
 import '../../shared/models/track.dart';
-import '../../shared/widgets/async_view.dart';
+import '../../shared/ui/ui.dart';
 import '../../shared/widgets/collection_card.dart';
-import '../../shared/widgets/cover_art.dart';
-import '../../shared/widgets/pressable.dart';
-import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/track_row.dart';
+import 'widgets/artist_header.dart';
+import 'widgets/artist_rail.dart';
+import 'widgets/reposts_tab.dart';
 
+enum _Tab {
+  all('All'),
+  tracks('Tracks'),
+  albums('Albums'),
+  playlists('Playlists'),
+  reposts('Reposts');
+
+  const _Tab(this.label);
+
+  final String label;
+}
+
+/// An artist: who they are, their tracks and releases.
 class ArtistScreen extends ConsumerStatefulWidget {
   const ArtistScreen({super.key, required this.handle});
 
@@ -29,386 +38,219 @@ class ArtistScreen extends ConsumerStatefulWidget {
 }
 
 class _ArtistScreenState extends ConsumerState<ArtistScreen> {
-  static const _tabs = ['popular', 'tracks', 'albums', 'playlists', 'reposts'];
-  int _tab = 0;
+  _Tab _tab = _Tab.all;
+
+  /// Asked to try again, and no answer yet.
+  bool _trying = false;
+
+  void _open(_Tab tab) => setState(() => _tab = tab);
 
   @override
-  Widget build(BuildContext context) {
-    final profile = ref.watch(artistProfileProvider(widget.handle));
-    return AsyncView<ArtistProfile>(
-      value: profile,
-      onRetry: () => ref.invalidate(artistProfileProvider(widget.handle)),
-      data: (p) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 980),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.pagePad,
-              AppTheme.topBarHeight + 20,
-              AppTheme.pagePad,
-              AppTheme.playerHeight + 32,
-            ),
-            children: [
-              const _BackButton(),
-              const SizedBox(height: 16),
-              _Header(
-                artist: p.artist,
-                following: ref.watch(
-                  followedUsersProvider.select((s) => s.contains(p.artist.id)),
-                ),
-                onFollow: () => ref
-                    .read(followedUsersProvider.notifier)
-                    .toggle(p.artist.id),
-              ),
-              const SizedBox(height: 28),
-              _TabBar(
-                tabs: _tabs,
-                current: _tab,
-                onSelect: (i) => setState(() => _tab = i),
-              ),
-              const SizedBox(height: 24),
-              _body(p),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _body(ArtistProfile p) {
-    switch (_tabs[_tab]) {
-      case 'albums':
-        return _grid('albums', p.albums);
-      case 'playlists':
-        return _grid('playlists', p.playlists);
-      case 'reposts':
-        return RepostsTab(key: ValueKey(p.artist.id), userId: p.artist.id);
-      case 'tracks':
-        return _tracks('all tracks', p.tracks);
-      case 'popular':
-      default:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _tracks('popular tracks', p.tracks.take(4).toList()),
-            const SizedBox(height: AppTheme.sectionGap),
-            _grid('albums', p.albums),
-          ],
-        );
+  void didUpdateWidget(ArtistScreen old) {
+    super.didUpdateWidget(old);
+    if (old.handle != widget.handle) {
+      _tab = _Tab.all;
+      _trying = false;
     }
   }
 
-  Widget _tracks(String title, List<Track> tracks) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(title: title),
-        const SizedBox(height: AppTheme.headerGap),
-        for (final t in tracks) TrackRow(track: t, queue: tracks),
-      ],
-    );
-  }
-
-  Widget _grid(String title, List<Collection> items) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(title: title),
-        const SizedBox(height: AppTheme.headerGap),
-        Wrap(
-          spacing: 20,
-          runSpacing: 24,
-          children: [for (final it in items) CollectionCard(item: it)],
-        ),
-      ],
-    );
-  }
-}
-
-/// Artist's own reposts (not the spotlight), paged by cursor.
-class RepostsTab extends ConsumerStatefulWidget {
-  const RepostsTab({super.key, required this.userId});
-
-  final String userId;
-
   @override
-  ConsumerState<RepostsTab> createState() => _RepostsTabState();
-}
-
-class _RepostsTabState extends ConsumerState<RepostsTab> {
-  final _tracks = <Track>[];
-  String? _next;
-  bool _loading = false;
-  bool _failed = false;
-  bool _done = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _more();
-  }
-
-  Future<void> _more() async {
-    if (_loading || _done) return;
-    setState(() {
-      _loading = true;
-      _failed = false;
+  Widget build(BuildContext context) {
+    final provider = artistProfileProvider(widget.handle);
+    ref.listen(provider, (prev, next) {
+      if (!_trying) return;
+      if (next.hasValue || !identical(next.error, prev?.error)) {
+        setState(() => _trying = false);
+      }
     });
-    try {
-      final page = await ref
-          .read(soundcloudApiProvider)
-          .userRepostsPage(widget.userId, nextHref: _next);
-      if (!mounted) return;
-      setState(() {
-        _tracks.addAll(page.tracks);
-        _next = page.nextHref;
-        _done = page.nextHref == null;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _failed = true;
-      });
+    final profile = ref.watch(provider);
+    // Riverpod goes on trying by itself for half a minute, "loading" all along.
+    if (profile.hasError && !profile.hasValue && !_trying) {
+      return PageFrame(
+        child: EmptyState(
+          icon: WaveIcons.offline,
+          title: "Couldn't load this artist",
+          actionLabel: 'Try again',
+          onAction: () {
+            setState(() => _trying = true);
+            ref.invalidate(provider);
+          },
+        ),
+      );
     }
+    final value = profile.value;
+    return PageFrame(
+      maxWidth: 1100,
+      rail: value == null
+          ? const SizedBox.shrink()
+          : ArtistRail(profile: value, onReposts: () => _open(_Tab.reposts)),
+      child: SingleChildScrollView(
+        key: ValueKey(widget.handle),
+        padding: const EdgeInsets.fromLTRB(
+          WaveShape.pagePad,
+          10,
+          WaveShape.pagePad,
+          40,
+        ),
+        child: WaveSwap(
+          id: value != null,
+          child: value == null ? const _PageSkeleton() : _page(context, value),
+        ),
+      ),
+    );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _page(BuildContext context, ArtistProfile profile) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 22,
+    children: [
+      ArtistHeader(profile: profile, tracks: _best(profile)),
+      WaveTabs(
+        tabs: [for (final tab in _Tab.values) tab.label],
+        current: _tab.index,
+        onSelect: (i) => _open(_Tab.values[i]),
+      ),
+      WaveSwap(id: _tab, child: _content(profile)),
+    ],
+  );
+
+  /// The popular tracks, or the newest when SoundCloud does not tell them.
+  List<Track> _best(ArtistProfile profile) =>
+      profile.popular.isEmpty ? profile.tracks : profile.popular;
+
+  Widget _content(ArtistProfile profile) => switch (_tab) {
+    _Tab.all => _all(profile),
+    _Tab.tracks =>
+      profile.tracks.isEmpty
+          ? const EmptyState(icon: WaveIcons.music, title: 'No tracks yet')
+          : _Rows(tracks: profile.tracks),
+    _Tab.albums =>
+      profile.albums.isEmpty
+          ? const EmptyState(icon: WaveIcons.album, title: 'No albums yet')
+          : _Covers(items: profile.albums),
+    _Tab.playlists =>
+      profile.playlists.isEmpty
+          ? const EmptyState(
+              icon: WaveIcons.playlist,
+              title: 'No playlists yet',
+            )
+          : _Covers(items: profile.playlists),
+    _Tab.reposts => RepostsTab(
+      key: ValueKey(profile.artist.id),
+      userId: profile.artist.id,
+    ),
+  };
+
+  Widget _all(ArtistProfile profile) {
+    final best = _best(profile);
+    if (best.isEmpty && profile.albums.isEmpty) {
+      return const EmptyState(icon: WaveIcons.music, title: 'No tracks yet');
+    }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: WaveShape.sectionGap,
       children: [
-        const SectionHeader(title: 'reposts'),
-        const SizedBox(height: AppTheme.headerGap),
-        for (final t in _tracks) TrackRow(track: t, queue: _tracks),
-        if (_tracks.isEmpty && _done)
-          Text(
-            'no reposts yet',
-            style: AppTheme.mono(size: 12, color: AppColors.textMid),
+        if (best.isNotEmpty)
+          _Section(
+            title: profile.popular.isEmpty ? 'Tracks' : 'Popular',
+            onSeeAll: () => _open(_Tab.tracks),
+            child: _Rows(tracks: best, limit: 5),
           ),
-        if (_loading)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text(
-              'loading…',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
-            ),
-          )
-        else if (_failed || !_done)
-          Pressable(
-            onTap: _more,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                _failed ? 'failed to load — tap to retry' : 'load more',
-                style: AppTheme.mono(size: 12, color: AppColors.textMid),
-              ),
-            ),
+        if (profile.albums.isNotEmpty)
+          _Section(
+            title: 'Releases',
+            onSeeAll: () => _open(_Tab.albums),
+            child: _Covers(items: profile.albums.take(10).toList()),
           ),
       ],
     );
   }
 }
 
-class _BackButton extends StatelessWidget {
-  const _BackButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Pressable(
-        onTap: () => context.canPop() ? context.pop() : context.go('/'),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.chevron_left, size: 18, color: AppColors.textMid),
-            Text(
-              'back',
-              style: AppTheme.mono(size: 12, color: AppColors.textMid),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.artist,
-    required this.following,
-    required this.onFollow,
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.title,
+    required this.onSeeAll,
+    required this.child,
   });
 
-  final Artist artist;
-  final bool following;
-  final VoidCallback onFollow;
+  final String title;
+  final VoidCallback onSeeAll;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    // following-count в домене нет — производное от handle, чисто для шапки.
-    final followingCount = 40 + artist.handle.hashCode.abs() % 600;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        CoverArt(
-          seed: 'artist-${artist.handle}',
-          imageUrl: artist.avatarUrl,
-          size: 104,
-          circular: true,
-        ),
-        const SizedBox(width: 24),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      artist.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textHi,
-                      ),
-                    ),
-                  ),
-                  if (artist.verified) ...[
-                    const SizedBox(width: 8),
-                    const Icon(Icons.verified, size: 18, color: AppColors.acid),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 22,
-                runSpacing: 6,
-                children: [
-                  _Stat(value: Fmt.count(artist.followers), label: 'followers'),
-                  _Stat(value: Fmt.count(followingCount), label: 'following'),
-                  _Stat(value: '${artist.trackCount}', label: 'tracks'),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 20),
-        _FollowButton(following: following, onTap: onFollow),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SectionHeader(title: title, actionLabel: 'See all', onAction: onSeeAll),
+      const SizedBox(height: WaveShape.headerGap),
+      child,
+    ],
+  );
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
-  final String value;
-  final String label;
+class _Rows extends StatelessWidget {
+  const _Rows({required this.tracks, this.limit});
+
+  final List<Track> tracks;
+
+  /// How many are shown; all of them are played.
+  final int? limit;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(
-          value,
-          style: AppTheme.mono(
-            size: 15,
-            color: AppColors.textHi,
-            weight: FontWeight.w600,
-          ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, track) in tracks.take(limit ?? tracks.length).indexed)
+        TrackRow(
+          key: ValueKey(track.id),
+          track: track,
+          queue: tracks,
+          index: i + 1,
+          showPlays: true,
         ),
-        const SizedBox(width: 5),
-        Text(label, style: AppTheme.mono(size: 11, color: AppColors.textLow)),
-      ],
-    );
-  }
+    ],
+  );
 }
 
-class _FollowButton extends StatelessWidget {
-  const _FollowButton({required this.following, required this.onTap});
-  final bool following;
-  final VoidCallback onTap;
+class _Covers extends StatelessWidget {
+  const _Covers({required this.items});
+
+  final List<Collection> items;
 
   @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-        decoration: BoxDecoration(
-          color: following ? Colors.transparent : AppColors.acid,
-          borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(
-            following ? AppColors.border : AppColors.acid,
-          ),
-        ),
-        child: Text(
-          following ? 'following' : 'follow',
-          style: AppTheme.mono(
-            size: 12,
-            color: following ? AppColors.textHi : AppColors.bg,
-            weight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CoverGrid(
+    children: [for (final item in items) CollectionCard(item: item)],
+  );
 }
 
-class _TabBar extends StatelessWidget {
-  const _TabBar({
-    required this.tabs,
-    required this.current,
-    required this.onSelect,
-  });
-
-  final List<String> tabs;
-  final int current;
-  final ValueChanged<int> onSelect;
+class _PageSkeleton extends StatelessWidget {
+  const _PageSkeleton();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: AppTheme.borderSideStatic),
-      ),
-      child: Row(
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 22,
+    children: [
+      Row(
+        spacing: 26,
         children: [
-          for (var i = 0; i < tabs.length; i++)
-            Pressable(
-              onTap: () => onSelect(i),
-              child: Container(
-                margin: const EdgeInsets.only(right: 22),
-                padding: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: i == current ? AppColors.acid : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                ),
-                child: Text(
-                  tabs[i],
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: i == current
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                    color: i == current ? AppColors.textHi : AppColors.textMid,
-                  ),
-                ),
-              ),
+          WaveSkeleton(height: 176, circle: true),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                WaveSkeleton(width: 240, height: 40),
+                WaveSkeleton(width: 280),
+                WaveSkeleton(width: 220, height: 36, radius: 18),
+              ],
             ),
+          ),
         ],
       ),
-    );
-  }
+      WaveSkeleton(height: 32),
+      RowsSkeleton(),
+    ],
+  );
 }

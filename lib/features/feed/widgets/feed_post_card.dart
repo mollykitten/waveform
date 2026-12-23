@@ -2,296 +2,348 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/colors.dart';
+import '../../../app/theme/wave_icons.dart';
+import '../../../app/theme/wave_type.dart';
 import '../../../core/api/liked_tracks.dart';
-import '../../../core/api/soundcloud_api.dart';
+import '../../../core/api/reposted_tracks.dart';
 import '../../../shared/action_feedback.dart';
 import '../../../shared/format.dart';
 import '../../../shared/models/feed_post.dart';
 import '../../../shared/models/track.dart';
+import '../../../shared/ui/ui.dart';
 import '../../../shared/widgets/cover_art.dart';
-import '../../../shared/widgets/pressable.dart';
+import '../../../shared/widgets/cover_hero.dart';
+import '../../../shared/widgets/go_plus_badge.dart';
 import '../../../shared/widgets/live_waveform.dart';
+import '../../../shared/widgets/track_context_menu.dart';
 import '../../player/player_controller.dart';
+import '../feed_counts.dart';
 
-/// Карточка поста ленты: шапка автора + waveform-плеер + бар действий.
-class FeedPostCard extends ConsumerWidget {
+/// A post of the feed: who brought it, the track with its waveform and what
+/// can be done with it.
+class FeedPostCard extends StatefulWidget {
   const FeedPostCard({super.key, required this.post, this.queue});
+
+  static const double cover = 148;
 
   final FeedPost post;
 
-  /// Список треков ленты — очередь для next/previous.
+  /// The tracks of the feed, to go on with after this one.
   final List<Track>? queue;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final track = post.track;
-    final player = ref.watch(playerControllerProvider);
-    final controller = ref.read(playerControllerProvider.notifier);
-    final isCurrent = player.track?.id == track.id;
-    final isPlaying = isCurrent && player.isPlaying;
-    final progress = isCurrent ? player.progress : 0.0;
+  State<FeedPostCard> createState() => _FeedPostCardState();
+}
 
-    void onPlay() =>
-        isCurrent ? controller.toggle() : controller.play(track, queue: queue);
+class _FeedPostCardState extends State<FeedPostCard> {
+  final _cover = GlobalKey<CoverHeroState>();
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
-      ),
-      child: Column(
+  Track get _track => widget.post.track;
+
+  void _openTrack() {
+    _cover.currentState?.depart();
+    context.push('/track/${_track.id}');
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 10,
+    children: [
+      _ActorLine(post: widget.post),
+      Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 18,
         children: [
-          _ActorHeader(post: post),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CoverArt(seed: track.id, imageUrl: track.coverUrl, size: 128),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        _PlayButton(isPlaying: isPlaying, onTap: onPlay),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Pressable(
-                                onTap: () => context.push(
-                                  '/artist/${Uri.encodeComponent(track.artistHandle)}',
-                                ),
-                                child: Text(
-                                  track.artist,
-                                  style: AppTheme.mono(
-                                    size: 11,
-                                    color: AppColors.textMid,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Pressable(
-                                onTap: () => context.push('/track/${track.id}'),
-                                child: Text(
-                                  track.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textHi,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        _TagChip(tag: post.tag),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    LiveWaveform(
-                      waveformUrl: track.waveformUrl,
-                      fallbackBars: track.waveform,
-                      progress: progress,
-                      height: 56,
-                      onSeek: isCurrent ? controller.seekFraction : null,
-                    ),
-                    const SizedBox(height: 12),
-                    _ActionBar(post: post),
-                  ],
+          // The title next to it leads to the same place.
+          ExcludeSemantics(
+            child: WavePressable(
+              onTap: _openTrack,
+              skipTraversal: true,
+              builder: (_, _) => CoverHero(
+                key: _cover,
+                tag: 'cover-track-${_track.id}',
+                child: CoverArt(
+                  seed: _track.id,
+                  imageUrl: _track.coverUrl,
+                  size: FeedPostCard.cover,
                 ),
               ),
-            ],
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _TrackLine(
+                  track: _track,
+                  queue: widget.queue,
+                  onOpen: _openTrack,
+                ),
+                const SizedBox(height: 8),
+                _PostWaveform(track: _track),
+                const SizedBox(height: 8),
+                _Actions(
+                  post: widget.post,
+                  queue: widget.queue,
+                  onOpen: _openTrack,
+                ),
+              ],
+            ),
           ),
         ],
       ),
-    );
-  }
+    ],
+  );
 }
 
-class _ActorHeader extends StatelessWidget {
-  const _ActorHeader({required this.post});
+void _openArtist(BuildContext context, String handle) =>
+    context.push('/artist/${Uri.encodeComponent(handle)}');
+
+class _ActorLine extends StatelessWidget {
+  const _ActorLine({required this.post});
+
   final FeedPost post;
 
   @override
   Widget build(BuildContext context) {
+    final small = context.type.small;
+    void open() => _openArtist(context, post.actorHandle);
     return Row(
       children: [
-        Pressable(
-          onTap: () =>
-              context.push('/artist/${Uri.encodeComponent(post.actor)}'),
-          child: CoverArt(seed: post.actorSeed, size: 28, circular: true),
+        ExcludeSemantics(
+          child: WavePressable(
+            onTap: open,
+            skipTraversal: true,
+            radius: 12,
+            builder: (_, _) => WaveAvatar(name: post.actor, size: 24),
+          ),
         ),
-        const SizedBox(width: 10),
-        Pressable(
-          onTap: () =>
-              context.push('/artist/${Uri.encodeComponent(post.actor)}'),
-          child: Text(
-            post.actor,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textHi,
+        const SizedBox(width: 9),
+        Flexible(
+          child: WaveLink(
+            text: post.actor,
+            onTap: open,
+            style: context.type.bodyStrong.copyWith(
+              fontSize: small.fontSize,
+              height: small.height,
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        if (post.action == FeedAction.reposted)
-          const Padding(
-            padding: EdgeInsets.only(right: 5),
-            child: Icon(Icons.repeat, size: 13, color: AppColors.textLow),
-          ),
-        Text(
-          '${post.actionLabel} · ${post.timeAgo}',
-          style: AppTheme.mono(size: 11, color: AppColors.textLow),
-        ),
+        Text(' ${post.action.name} ${post.timeAgo}', style: small),
       ],
     );
   }
 }
 
-class _PlayButton extends StatelessWidget {
-  const _PlayButton({required this.isPlaying, required this.onTap});
-  final bool isPlaying;
-  final VoidCallback onTap;
+class _TrackLine extends ConsumerWidget {
+  const _TrackLine({
+    required this.track,
+    required this.queue,
+    required this.onOpen,
+  });
+
+  final Track track;
+  final List<Track>? queue;
+  final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: AppColors.acid,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            isPlaying ? Icons.pause : Icons.play_arrow,
-            color: AppColors.bg,
-            size: 24,
-          ),
-        ),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (current, playing) = ref.watch(
+      playerControllerProvider.select((player) {
+        final current = player.track?.id == track.id;
+        return (current, current && player.isPlaying);
+      }),
     );
-  }
-}
-
-class _TagChip extends StatelessWidget {
-  const _TagChip({required this.tag});
-  final String tag;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface2,
-        borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
-      ),
-      child: Text(
-        '#$tag',
-        style: AppTheme.mono(size: 11, color: AppColors.textMid),
-      ),
-    );
-  }
-}
-
-class _ActionBar extends ConsumerStatefulWidget {
-  const _ActionBar({required this.post});
-  final FeedPost post;
-
-  @override
-  ConsumerState<_ActionBar> createState() => _ActionBarState();
-}
-
-class _ActionBarState extends ConsumerState<_ActionBar> {
-  // Оптимистичный ±1 на счётчике; откатывается, если API ответила !ok.
-  int _likesDelta = 0;
-
-  Future<void> _toggleLike() async {
-    final track = widget.post.track;
-    final wasLiked = ref.read(likedTracksProvider).contains(track.id);
-    setState(() => _likesDelta += wasLiked ? -1 : 1);
-    final outcome = await ref
-        .read(likedTracksProvider.notifier)
-        .toggle(track.id, track: track);
-    if (outcome != LikeOutcome.ok && mounted) {
-      setState(() => _likesDelta += wasLiked ? 1 : -1);
-    }
-    if (mounted) showWriteOutcome(context, outcome, verb: 'like');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = widget.post.track;
-    // Источник правды — множество лайков пользователя, а не данные поста.
-    final liked = ref.watch(likedTracksProvider).contains(t.id);
+    final player = ref.read(playerControllerProvider.notifier);
     return Row(
+      spacing: 12,
       children: [
-        _Action(
-          icon: liked ? Icons.favorite : Icons.favorite_border,
-          iconColor: liked ? AppColors.acid : null,
-          value: Fmt.count(t.likes + _likesDelta),
-          onTap: _toggleLike,
+        WavePlayButton(
+          playing: playing,
+          accent: current,
+          size: 42,
+          label: '${playing ? 'Pause' : 'Play'} ${track.title}',
+          onTap: () =>
+              current ? player.toggle() : player.play(track, queue: queue),
         ),
-        _Action(icon: Icons.repeat, value: Fmt.count(t.reposts)),
-        const _Action(icon: Icons.share_outlined),
-        const _Action(icon: Icons.more_horiz),
-        const Spacer(),
-        Icon(Icons.play_arrow, size: 13, color: AppColors.textLow),
-        const SizedBox(width: 3),
-        Text(Fmt.count(t.plays), style: AppTheme.mono(size: 11)),
-        const SizedBox(width: 14),
-        Icon(Icons.mode_comment_outlined, size: 12, color: AppColors.textLow),
-        const SizedBox(width: 4),
-        Text(Fmt.count(widget.post.comments), style: AppTheme.mono(size: 11)),
-      ],
-    );
-  }
-}
-
-class _Action extends StatelessWidget {
-  const _Action({required this.icon, this.value, this.iconColor, this.onTap});
-  final IconData icon;
-  final String? value;
-  final Color? iconColor;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 18),
-          child: Row(
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 15, color: iconColor ?? AppColors.textMid),
-              if (value != null) ...[
-                const SizedBox(width: 5),
-                Text(value!, style: AppTheme.mono(size: 11)),
-              ],
+              WaveLink(
+                text: track.artist,
+                onTap: () => _openArtist(context, track.artistHandle),
+              ),
+              Row(
+                spacing: 8,
+                children: [
+                  Flexible(
+                    child: WaveLink(
+                      text: track.title,
+                      onTap: onOpen,
+                      style: context.type.bodyStrong.copyWith(
+                        fontSize: 16,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                  if (track.goPlus) const GoPlusBadge(),
+                ],
+              ),
             ],
           ),
         ),
-      ),
+        Text(Fmt.time(track.duration), style: context.type.numbers),
+      ],
     );
   }
+}
+
+/// Apart from the card, so that only it follows the position.
+class _PostWaveform extends ConsumerWidget {
+  const _PostWaveform({required this.track});
+
+  final Track track;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (current, progress, buffered) = ref.watch(
+      playerControllerProvider.select(
+        (player) => player.track?.id == track.id
+            ? (true, player.progress, player.bufferedFraction)
+            : (false, 0.0, 0.0),
+      ),
+    );
+    return LiveWaveform(
+      waveformUrl: track.waveformUrl,
+      fallbackBars: track.waveform,
+      progress: progress,
+      buffered: buffered,
+      height: 56,
+      onSeek: current
+          ? ref.read(playerControllerProvider.notifier).seekFraction
+          : null,
+    );
+  }
+}
+
+class _Actions extends ConsumerStatefulWidget {
+  const _Actions({
+    required this.post,
+    required this.queue,
+    required this.onOpen,
+  });
+
+  final FeedPost post;
+  final List<Track>? queue;
+  final VoidCallback onOpen;
+
+  @override
+  ConsumerState<_Actions> createState() => _ActionsState();
+}
+
+class _ActionsState extends ConsumerState<_Actions> {
+  final _more = GlobalKey();
+
+  Track get _track => widget.post.track;
+
+  Future<void> _toggleLike() async {
+    final outcome = await ref
+        .read(likedTracksProvider.notifier)
+        .toggle(_track.id, track: _track);
+    if (mounted) showWriteOutcome(context, outcome, verb: 'like');
+  }
+
+  Future<void> _toggleRepost() async {
+    final outcome = await ref
+        .read(repostedTracksProvider.notifier)
+        .toggle(_track.id);
+    if (mounted) showWriteOutcome(context, outcome, verb: 'repost');
+  }
+
+  void _menu() {
+    final box = _more.currentContext!.findRenderObject()! as RenderBox;
+    showTrackContextMenu(
+      context: context,
+      ref: ref,
+      track: _track,
+      queue: widget.queue,
+      globalPosition: box.localToGlobal(box.size.bottomLeft(Offset.zero)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final liked = ref.watch(
+      likedTracksProvider.select((ids) => ids.contains(_track.id)),
+    );
+    final reposted = ref.watch(
+      repostedTracksProvider.select((ids) => ids.contains(_track.id)),
+    );
+    int change(NotifierProvider<CountChanges, Map<String, int>> changes) =>
+        ref.watch(changes.select((all) => all[_track.id] ?? 0));
+    final likes = Fmt.count(_track.likes + change(feedLikeChangesProvider));
+    final reposts = Fmt.count(
+      _track.reposts + change(feedRepostChangesProvider),
+    );
+    final comments = Fmt.count(widget.post.comments);
+    return Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              WaveChip(
+                icon: liked ? WaveIcons.heartFill : WaveIcons.heart,
+                label: likes,
+                selected: liked,
+                semanticLabel: '${liked ? 'Unlike' : 'Like'}, $likes likes',
+                onTap: _toggleLike,
+              ),
+              WaveChip(
+                icon: WaveIcons.repost,
+                label: reposts,
+                selected: reposted,
+                semanticLabel:
+                    '${reposted ? 'Undo repost' : 'Repost'}, $reposts reposts',
+                onTap: _toggleRepost,
+              ),
+              WaveChip(
+                icon: WaveIcons.comment,
+                label: comments,
+                semanticLabel: 'Open the track, $comments comments',
+                onTap: widget.onOpen,
+              ),
+              WaveIconButton(
+                key: _more,
+                icon: WaveIcons.more,
+                label: 'More',
+                semanticLabel: 'More for ${_track.title}',
+                size: 18,
+                box: 34,
+                onTap: _menu,
+              ),
+            ],
+          ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 200),
+          child: Text(
+            _about(_track),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.type.numbers,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _about(Track track) => [
+    if (track.genre.isNotEmpty) '#${track.genre}',
+    '${Fmt.count(track.plays)} plays',
+  ].join(', ');
 }

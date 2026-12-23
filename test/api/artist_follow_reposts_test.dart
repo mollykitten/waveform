@@ -15,7 +15,7 @@ import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/api/soundcloud_api.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
-import 'package:waveform_app/features/artist/artist_screen.dart';
+import 'package:waveform_app/features/artist/widgets/reposts_tab.dart';
 import 'package:waveform_app/shared/models/track.dart';
 
 import '../recommendations/support.dart' show realTrack;
@@ -344,15 +344,15 @@ void main() {
           (tracks: [realTrack('2')], nextHref: null),
         ]);
       await pump(tester, api);
-      expect(find.text('failed to load — tap to retry'), findsOneWidget);
-      await tester.tap(find.text('failed to load — tap to retry'));
+      expect(find.text('Try again'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
       await tester.pump();
       await tester.pump();
-      expect(find.text('load more'), findsOneWidget);
-      await tester.tap(find.text('load more'));
+      expect(find.text('Load more'), findsOneWidget);
+      await tester.tap(find.text('Load more'));
       await tester.pump();
       await tester.pump();
-      expect(find.text('load more'), findsNothing);
+      expect(find.text('Load more'), findsNothing);
       expect(api.calls, 3);
     });
 
@@ -361,8 +361,8 @@ void main() {
         ..fail = false
         ..pages.add((tracks: <Track>[], nextHref: null));
       await pump(tester, api);
-      expect(find.text('no reposts yet'), findsOneWidget);
-      expect(find.text('load more'), findsNothing);
+      expect(find.text('No reposts yet'), findsOneWidget);
+      expect(find.text('Load more'), findsNothing);
     });
   });
 }

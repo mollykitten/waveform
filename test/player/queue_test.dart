@@ -197,4 +197,64 @@ void main() {
       expect(cur(c), '4');
     });
   });
+
+  group('clearUpcoming ends the queue at the playing track', () {
+    String? cur(ProviderContainer c) =>
+        c.read(playerControllerProvider).track?.id;
+    PlayerController start(ProviderContainer c) {
+      addTearDown(c.dispose);
+      return c.read(playerControllerProvider.notifier)
+        ..play(t('2'), queue: [for (var i = 1; i < 6; i++) t('$i')]);
+    }
+
+    for (final shuffle in [false, true]) {
+      test('shuffle: $shuffle', () {
+        final c = harness(FakeAudioEngine());
+        final pc = start(c)..setShuffle(shuffle);
+        pc.clearUpcoming();
+        expect(pc.upcomingTracks, isEmpty);
+        pc.next();
+        expect(cur(c), '2');
+      });
+    }
+
+    test('the way back stays, the way forward goes', () {
+      final c = harness(FakeAudioEngine());
+      final pc = start(c);
+      pc.next();
+      pc.next();
+      pc.previous();
+      expect(cur(c), '3');
+      pc.clearUpcoming();
+      pc.next();
+      expect(cur(c), '3');
+      pc.previous();
+      expect(cur(c), '2');
+    });
+
+    test('a track added afterwards plays next', () {
+      final c = harness(FakeAudioEngine());
+      final pc = start(c)..clearUpcoming();
+      pc.addToQueue(t('9'));
+      expect(pc.upcomingTracks.map((x) => x.id), ['9']);
+      pc.next();
+      expect(cur(c), '9');
+    });
+
+    test('so do tracks added in shuffle, whatever the order drawn', () {
+      for (var run = 0; run < 20; run++) {
+        final c = harness(FakeAudioEngine());
+        final pc = start(c)
+          ..setShuffle(true)
+          ..clearUpcoming()
+          ..addToQueue(t('8'))
+          ..addToQueue(t('9'));
+        expect(pc.upcomingTracks.map((x) => x.id), ['8', '9']);
+        pc.next();
+        expect(cur(c), '8');
+        pc.next();
+        expect(cur(c), '9');
+      }
+    });
+  });
 }

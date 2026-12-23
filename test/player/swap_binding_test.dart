@@ -174,7 +174,10 @@ void main() {
       expect(h.players[1].urls, ['https://example.com/next']);
       h.binding.complete();
       await pumpEventQueue();
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      // The next preload lands a moment later; how late depends on the load.
+      for (var i = 0; i < 100 && !h.engine.hasPreload; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
       expect(h.state.track?.id, 'next');
       expect(h.players[1].urls, ['https://example.com/next']);
       expect(h.players[1].isPlaying, isTrue);

@@ -23,6 +23,7 @@ class Track {
     this.genre = '',
     this.postedAt = '3 days ago',
     this.description = '',
+    this.likedAt,
   });
 
   final String id;
@@ -38,6 +39,9 @@ class Track {
   final String genre;
   final String postedAt;
   final String description;
+
+  /// When the signed-in user liked it; set only on tracks read from likes.
+  final DateTime? likedAt;
 
   /// Handle для роутинга на /artist/:handle — permalink, иначе имя.
   String get artistHandle =>
@@ -84,7 +88,7 @@ class Track {
 
   Duration get duration => Duration(milliseconds: durationMs);
 
-  Track copyWith({List<double>? waveform}) => Track(
+  Track copyWith({List<double>? waveform, DateTime? likedAt}) => Track(
     id: id,
     title: title,
     artist: artist,
@@ -104,6 +108,7 @@ class Track {
     genre: genre,
     postedAt: postedAt,
     description: description,
+    likedAt: likedAt ?? this.likedAt,
   );
 
   /// Детерминированная waveform из seed — стабильна между перезапусками.

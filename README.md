@@ -10,28 +10,28 @@
   <a href="https://github.com/mollykitten/waveform/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mollykitten/waveform/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter&logoColor=white" />
   <img alt="Platforms" src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" />
-  <img alt="Version" src="https://img.shields.io/badge/version-0.5.0-FF5500" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.6.0-FF5500" />
   <a href="https://t.me/waveformsc"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-waveform-26A5E4?logo=telegram&logoColor=white" /></a>
 </p>
 
 <p align="center">
-  <img src="screenshots/track-page.png" alt="waveform track page with ambient cover backdrop, waveform and timecoded comments" width="100%" />
+  <img src="screenshots/track-page.png" alt="track page: a wide waveform with comment avatars, the cover on the right, comments with timecodes below and the sidebar tinted by the cover" width="100%" />
 </p>
 
 web soundcloud is fine, tabs are not
 
 desktop clients for it either don't exist or they're electron wrapped around the website. so i made a real native one, closer to canonical soundcloud than other unofficial clients but darker and quieter, and you can run it for hours without touching the trackpad
 
-> **v0.5.0:** installers and updates
+> **v0.6.0:** new design and a light theme
 >
-> a real installer on every platform and the app updates itself: sparkle on macos, winsparkle with a per-user installer on windows, an appimage on linux. it checks once a day, or from settings → about
+> every screen is redone. the side column holds the player and takes its colour from the cover that's playing, pages stay quiet, and there's a light theme that follows the system. my wave is a full-window ribbon with one button
 >
-> also: a menu bar player on macos, windows and linux finally play tracks (media_kit) and get window buttons and `waveform://` links, my wave forgets what you disliked and leans into what you replay, plus a pile of likes, artist, volume and seek fixes
+> also: media keys and now-playing on windows and linux, a heatmap of when you listen, similar artists and top tracks on artist pages, filter and sorting in likes, and soundcloud's short-lived tokens renew in the background
 >
 > daily-driver loop works on macos, windows and linux build too but i test them less. the api is unofficial so rough edges stay. everything else in [`CHANGELOG.md`](CHANGELOG.md)
 
 <p align="center">
-  <img src="screenshots/my-wave.png" alt="my wave screen: a pause button over an orange ribbon ring, with the upcoming wave queue below" width="100%" />
+  <img src="screenshots/my-wave.png" alt="my wave screen: a pause button inside a flowing ribbon, the playing track below, everything tinted by its cover" width="100%" />
 </p>
 
 ### how my wave works
@@ -56,7 +56,7 @@ tracks you can't play are dropped before they reach the queue, and the wave keep
 - **local stats.** top artists, genres and hours from your last 400 plays, counted on your machine
 
 <p align="center">
-  <img src="screenshots/omnibox.png" alt="⌘K palette over the blurred app with live soundcloud results" width="100%" />
+  <img src="screenshots/omnibox.png" alt="⌘K palette over the dimmed app with an action, tracks, people and playlists for the typed text" width="100%" />
 </p>
 
 ## install
