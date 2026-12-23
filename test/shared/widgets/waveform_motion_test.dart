@@ -227,6 +227,71 @@ void main() {
     expect(seeks, isEmpty);
   });
 
+  testWidgets('the large waveform is as dense and bright as designed', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      bars: List.filled(1800, 1),
+      progress: 0.5,
+      mirrored: true,
+      height: 100,
+    );
+    // Narrow bars, a line at 68 % and a paler reflection under it.
+    final paint = find.descendant(
+      of: wave(),
+      matching: find.byType(CustomPaint),
+    );
+    final accent = WaveColors.dark.accent;
+    final drawn = <(Rect, Color)>[];
+    expect(
+      paint,
+      paints..everything((method, arguments) {
+        if (method == #drawRect) {
+          drawn.add((arguments[0] as Rect, (arguments[1] as Paint).color));
+        }
+        return true;
+      }),
+    );
+    final [(bar, played), (reflection, pale), ...] = drawn;
+    expect(bar, rectMoreOrLessEquals(const Rect.fromLTRB(0, 0, 2.24, 68)));
+    expect(reflection.top, 71);
+    expect(reflection.height, closeTo(68 * 0.42, 0.01));
+    expect(played, isSameColorAs(accent));
+    expect(pale, isSameColorAs(accent.withValues(alpha: 0.5)));
+    expect(drawn[drawn.length - 2].$2, isSameColorAs(WaveColors.dark.textMid));
+  });
+
+  testWidgets('a commenter tells what was said and seeks there', (
+    tester,
+  ) async {
+    final seeks = <double>[];
+    await show(
+      tester,
+      bars: full,
+      onSeek: seeks.add,
+      mirrored: true,
+      height: 136,
+      duration: const Duration(minutes: 4),
+      comments: [
+        WaveformComment(fraction: 0.5, name: 'Jon', text: 'that drop ' * 60),
+      ],
+    );
+    final pointer = await mouse(tester);
+    await pointer.moveTo(tester.getCenter(find.byType(WaveAvatar)));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 300));
+    final said = find.textContaining('that drop');
+    expect(said, findsOneWidget);
+    expect(find.textContaining('Jon, 2:00'), findsOneWidget);
+    expect(tester.getSize(said).width, lessThanOrEqualTo(280));
+    expect(tester.getSize(said).height, lessThan(100));
+
+    await tester.tap(find.byType(WaveAvatar));
+    await tester.pumpAndSettle();
+    expect(seeks, [0.5]);
+  });
+
   testWidgets('nothing of the pointer stays when the track stops playing', (
     tester,
   ) async {

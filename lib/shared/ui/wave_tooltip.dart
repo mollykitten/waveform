@@ -152,6 +152,7 @@ class _Bubble extends StatelessWidget {
     final colors = context.colors;
     return ExcludeSemantics(
       child: Container(
+        constraints: const BoxConstraints(maxWidth: 280),
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
           color: colors.surface2,
@@ -160,6 +161,8 @@ class _Bubble extends StatelessWidget {
         ),
         child: Text(
           message,
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
           style: context.type.small.copyWith(
             color: colors.textHi,
             decoration: TextDecoration.none,
