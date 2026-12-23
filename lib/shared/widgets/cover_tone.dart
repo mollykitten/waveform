@@ -1,0 +1,206 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/theme/appearance_prefs.dart';
+import '../../app/theme/wave_colors.dart';
+import '../../app/theme/wave_motion.dart';
+import '../../core/cover/cover_palette.dart';
+import '../../core/cover/cover_providers.dart';
+import '../../core/cover/cover_seed.dart';
+import '../../features/player/player_controller.dart';
+
+export '../../app/theme/appearance_prefs.dart' show coverColorProvider;
+
+/// The cover whose colour tints [CoverTone].
+final coverToneUrlProvider = Provider<String?>(
+  (ref) => ref.watch(
+    playerControllerProvider.select((state) => state.track?.coverUrl),
+  ),
+);
+
+/// Waits between attempts at a cover that could not be read, so that a colour
+/// missed while offline still arrives. The last delay repeats.
+const _retryDelays = [
+  Duration(seconds: 5),
+  Duration(seconds: 15),
+  Duration(seconds: 45),
+  Duration(minutes: 2),
+  Duration(minutes: 5),
+];
+
+/// Repaints its subtree in the colours of the playing cover: [WaveColors] and
+/// the default text and icon colours are replaced. It paints no background.
+///
+/// Without a cover, or with the setting off, the subtree sits on `surface`.
+class CoverTone extends ConsumerWidget {
+  const CoverTone({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(coverColorProvider);
+    final url = enabled ? ref.watch(coverToneUrlProvider) : null;
+    return _SeedResolver(url: url, child: child);
+  }
+}
+
+/// Turns a url into a seed, keeping the previous one while the next is read.
+class _SeedResolver extends ConsumerStatefulWidget {
+  const _SeedResolver({required this.url, required this.child});
+
+  final String? url;
+  final Widget child;
+
+  @override
+  ConsumerState<_SeedResolver> createState() => _SeedResolverState();
+}
+
+class _SeedResolverState extends ConsumerState<_SeedResolver> {
+  CoverSeed? _seed;
+  Timer? _retry;
+  int _attempt = 0;
+
+  @override
+  void didUpdateWidget(_SeedResolver old) {
+    super.didUpdateWidget(old);
+    if (old.url == widget.url) return;
+    _stopRetrying();
+    _attempt = 0;
+  }
+
+  @override
+  void dispose() {
+    _stopRetrying();
+    super.dispose();
+  }
+
+  void _stopRetrying() {
+    _retry?.cancel();
+    _retry = null;
+  }
+
+  void _scheduleRetry(String url) {
+    if (_retry != null) return;
+    final delay = _retryDelays[_attempt.clamp(0, _retryDelays.length - 1)];
+    _retry = Timer(delay, () {
+      _retry = null;
+      _attempt++;
+      ref.invalidate(coverSeedProvider(url));
+    });
+  }
+
+  CoverSeed? _resolve() {
+    final url = widget.url;
+    if (url == null) return null;
+    final seed = ref.watch(coverSeedProvider(url));
+    if (seed.isLoading) return _seed;
+    final value = seed.value;
+    if (value == null) _scheduleRetry(url);
+    return value;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _seed = _resolve();
+    return _Tint(seed: _seed, child: widget.child);
+  }
+}
+
+/// Moves from the colours on screen to those of a new [seed].
+class _Tint extends StatefulWidget {
+  const _Tint({required this.seed, required this.child});
+
+  final CoverSeed? seed;
+  final Widget child;
+
+  @override
+  State<_Tint> createState() => _TintState();
+}
+
+class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+  late WaveColors _from;
+  late WaveColors _shown;
+
+  @override
+  void didUpdateWidget(_Tint old) {
+    super.didUpdateWidget(old);
+    if (old.seed == widget.seed) return;
+    final duration = WaveMotion.move(context, WaveMotion.color);
+    if (duration == Duration.zero) {
+      _controller.value = 1;
+      return;
+    }
+    _from = _shown;
+    _controller
+      ..duration = duration
+      ..forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Recomputed on every build, so a theme change passes straight through.
+  WaveColors _target(ThemeData theme) {
+    final base = theme.extension<WaveColors>() ?? WaveColors.dark;
+    final seed = widget.seed;
+    if (seed == null) {
+      return base.copyWith(
+        bg: base.surface,
+        surface: base.surface2,
+        surface2: base.surface2,
+      );
+    }
+    final palette = coverPalette(seed, theme.brightness);
+    return WaveColors(
+      bg: palette.cover,
+      surface: palette.coverSurface,
+      surface2: palette.coverLine,
+      line: palette.coverLine,
+      waveLow: palette.coverLine,
+      textHi: palette.coverHi,
+      accent: palette.coverHi,
+      textMid: palette.coverMid,
+      wave: palette.coverWave,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final target = _target(theme);
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final colors = _shown = _controller.isCompleted
+            ? target
+            : _from.lerp(
+                target,
+                WaveMotion.easeInOut.transform(_controller.value),
+              );
+        return Theme(
+          data: theme.copyWith(
+            extensions: [...theme.extensions.values, colors],
+          ),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: colors.textHi),
+            child: IconTheme.merge(
+              data: IconThemeData(color: colors.textMid),
+              child: child!,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
