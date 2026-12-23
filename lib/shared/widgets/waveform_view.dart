@@ -16,6 +16,7 @@ class WaveformComment {
   const WaveformComment({
     required this.fraction,
     required this.name,
+    this.text = '',
     this.image,
     this.onTap,
   });
@@ -23,7 +24,12 @@ class WaveformComment {
   /// Where on the track, 0..1.
   final double fraction;
   final String name;
+
+  /// What was said, shown when the pointer rests on the avatar.
+  final String text;
   final ImageProvider? image;
+
+  /// Instead of seeking to [fraction] with the waveform's `onSeek`.
   final VoidCallback? onTap;
 }
 
@@ -59,7 +65,8 @@ class WaveformView extends StatefulWidget {
   /// where the arrows move by 5 seconds.
   final Duration? duration;
 
-  /// The large one of the track page: wide bars with a reflection under them.
+  /// The large one of the track page: dense bars that stand on a line, with a
+  /// short pale reflection under it. What is not played has one colour.
   final bool mirrored;
 
   /// People on the reflection. One that would cover the one before is left out.
@@ -256,8 +263,8 @@ class WaveformViewState extends State<WaveformView>
             mirrored: widget.mirrored,
             pointer: pointer,
             played: colors.accent,
-            loaded: colors.wave,
-            rest: colors.waveLow,
+            loaded: widget.mirrored ? colors.textMid : colors.wave,
+            rest: widget.mirrored ? colors.textMid : colors.waveLow,
             mark: colors.textMid,
           ),
         ),
@@ -329,13 +336,18 @@ class _OverPointer extends SingleChildLayoutDelegate {
 }
 
 class _CommentMark extends StatelessWidget {
-  const _CommentMark({required this.comment, required this.time});
+  const _CommentMark({
+    required this.comment,
+    required this.time,
+    required this.onTap,
+  });
 
   static const _size = 24.0;
   static const _spacing = _size + 4;
 
   final WaveformComment comment;
   final String? time;
+  final VoidCallback? onTap;
 
   static Iterable<Widget> place(
     List<WaveformComment> comments,
@@ -352,12 +364,16 @@ class _CommentMark extends StatelessWidget {
       if (left - last < _spacing) continue;
       last = left;
       final total = view.duration;
+      final seek = view.onSeek;
       yield Positioned(
         left: left,
         bottom: 4,
         child: _CommentMark(
           comment: comment,
           time: total == null ? null : Fmt.time(total * comment.fraction),
+          onTap:
+              comment.onTap ??
+              (seek == null ? null : () => seek(comment.fraction)),
         ),
       );
     }
@@ -366,10 +382,11 @@ class _CommentMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = [comment.name, ?time].join(', ');
+    final text = comment.text.trim();
     return WaveTooltip(
-      message: label,
+      message: text.isEmpty ? label : '$label\n$text',
       child: WavePressable(
-        onTap: comment.onTap,
+        onTap: onTap,
         label: 'Comment by $label',
         radius: _size / 2,
         // The list of comments under the waveform is the way for the keyboard.
@@ -415,7 +432,7 @@ class _WaveformPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0) return;
-    final fitting = math.max(1, (size.width / (mirrored ? 7 : 3.5)).floor());
+    final fitting = math.max(1, (size.width / (mirrored ? 3.2 : 3.5)).floor());
     final count = bars.isEmpty ? fitting : math.min(fitting, bars.length);
     final pitch = size.width / count;
     for (var i = 0; i < count; i++) {
