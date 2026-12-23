@@ -21,6 +21,9 @@ import 'package:waveform_app/shared/ui/ui.dart';
 import '../../shared/widgets/support.dart' show PlayerSpy;
 import '../../support/stub_liked_tracks.dart';
 
+String handleOf(String name) =>
+    'handle-${name.toLowerCase().replaceAll(' ', '-')}';
+
 Track song(
   String title,
   String artist, {
@@ -33,7 +36,7 @@ Track song(
   id: id ?? title.toLowerCase().replaceAll(RegExp(r'\W+', unicode: true), '-'),
   title: title,
   artist: artist,
-  artistPermalink: 'handle-${artist.toLowerCase().replaceAll(' ', '-')}',
+  artistPermalink: handleOf(artist),
   durationMs: seconds * 1000,
   likes: likes,
   reposts: 203,
@@ -81,6 +84,7 @@ FeedPost entry(
 }) => FeedPost(
   id: '${track.id}-${by ?? 'own'}',
   actor: by ?? track.artist,
+  actorPermalink: handleOf(by ?? track.artist),
   action: by == null ? FeedAction.posted : FeedAction.reposted,
   timeAgo: when,
   track: track,

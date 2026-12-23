@@ -121,9 +121,11 @@ extension StreamItemDtoMapper on StreamItemDto {
   FeedPost? toFeedPost() {
     final t = track;
     if (!isTrack || t == null) return null;
+    final user = actor ?? t.user;
     return FeedPost(
       id: '${t.id}-$type',
-      actor: actor?.username ?? t.user.username,
+      actor: user.username,
+      actorPermalink: user.permalink,
       action: isRepost ? FeedAction.reposted : FeedAction.posted,
       timeAgo: relativeTime(createdAt),
       track: t.toDomain(),
@@ -144,6 +146,7 @@ extension TrackListFeedMapper on List<Track> {
       FeedPost(
         id: t.id,
         actor: t.artist,
+        actorPermalink: t.artistPermalink,
         action: FeedAction.posted,
         timeAgo: t.postedAt,
         track: t,

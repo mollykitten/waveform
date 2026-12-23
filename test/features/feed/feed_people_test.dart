@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/features/feed/feed_people.dart';
+import 'package:waveform_app/shared/models/feed_post.dart';
 
 import '../home/home_support.dart';
 
@@ -41,11 +42,29 @@ void main() {
     expect(latestActivity(const []), isEmpty);
   });
 
-  test('takes the handle from a post of their own, wherever it is', () {
-    final feed = [entry(songs[1], by: 'Jun Arai'), entry(songs[9])];
+  test('knows the page of someone who only reposted', () {
+    final most = postingMost([entry(songs[1], by: 'Jun Arai')]);
 
-    expect(postingMost(feed).single.handle, 'handle-jun-arai');
-    expect(postingMost([feed.first]).single.handle, 'Jun Arai');
+    expect(most.single.handle, 'handle-jun-arai');
+  });
+
+  test('two people of one name are not counted as one', () {
+    FeedPost by(String handle) => FeedPost(
+      id: handle,
+      actor: 'Alex',
+      actorPermalink: handle,
+      action: FeedAction.reposted,
+      timeAgo: '',
+      track: songs[1],
+      tag: '',
+    );
+    final feed = [by('alex-1'), by('alex-2'), by('alex-1')];
+
+    expect(postingMost(feed).map((poster) => (poster.handle, poster.posts)), [
+      ('alex-1', 2),
+      ('alex-2', 1),
+    ]);
+    expect(latestActivity(feed), [feed[0], feed[1]]);
   });
 
   test('the activity names each person and track once', () {
