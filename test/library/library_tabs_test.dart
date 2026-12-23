@@ -175,7 +175,7 @@ void main() {
   testWidgets('a retry that failed is over, though Riverpod goes on', (
     tester,
   ) async {
-    final api = LibraryApi([])..libraryError = StateError('offline');
+    final api = LibraryApi([])..libraryError = Exception('offline');
     await pumpLibrary(tester, api, tab: 'albums', retries: true);
     await tester.tap(find.text('Try again'));
     await tester.pump();

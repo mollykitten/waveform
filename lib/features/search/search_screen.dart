@@ -111,7 +111,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: found.hasError
                   ? LoadFailed(
                       title: "Couldn't search SoundCloud",
-                      loading: found.isLoading,
+                      state: found,
                       onRetry: () => ref.invalidate(searchProvider(_query)),
                     )
                   : _Skeleton(overview: _tab == SearchTab.all),

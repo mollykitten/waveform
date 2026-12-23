@@ -110,7 +110,7 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
           : SliverToBoxAdapter(
               child: LoadFailed(
                 title: "Couldn't load your library",
-                loading: library.isLoading,
+                state: library,
                 onRetry: () => ref.invalidate(libraryProvider),
               ),
             ),

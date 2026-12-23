@@ -42,7 +42,7 @@ class StatsScreen extends ConsumerWidget {
       return loading.hasError
           ? LoadFailed(
               title: "Couldn't load your listening",
-              loading: loading.isLoading,
+              state: loading,
               onRetry: () => ref.invalidate(statsProvider),
             )
           : const _Page(subtitle: null, children: [_Skeleton()]);

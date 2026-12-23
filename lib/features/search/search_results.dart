@@ -52,6 +52,9 @@ class SearchOverview extends StatelessWidget {
     required this.onSeeAll,
   });
 
+  /// Five covers in a row beside the rail, whatever they are of.
+  static const _minTile = 120.0;
+
   static const _tracks = 5;
 
   final SearchResults results;
@@ -75,6 +78,7 @@ class SearchOverview extends StatelessWidget {
     tab,
     CoverLine(
       count: items.length,
+      minTile: _minTile,
       builder: (_, i) => CollectionCard(item: items[i]),
     ),
   );
@@ -105,7 +109,7 @@ class SearchOverview extends StatelessWidget {
             SearchTab.people,
             CoverLine(
               count: artists.length,
-              minTile: 120,
+              minTile: _minTile,
               builder: (_, i) => CollectionCard(item: _asTile(artists[i])),
             ),
           ),

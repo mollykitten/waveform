@@ -90,7 +90,7 @@ class LibraryApi extends MockSoundcloudApi {
   Future<LibraryData> library() async {
     libraryCalls++;
     await gate?.future;
-    if (libraryError case final error?) throw error;
+    if (libraryError case final error?) throw Exception('$error');
     return data ?? await super.library();
   }
 

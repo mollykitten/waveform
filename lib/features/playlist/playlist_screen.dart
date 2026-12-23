@@ -45,7 +45,7 @@ class PlaylistScreen extends ConsumerWidget {
       child: data == null && detail.hasError
           ? LoadFailed(
               title: "Couldn't load this playlist",
-              loading: detail.isLoading,
+              state: detail,
               onRetry: () => ref.invalidate(playlistProvider(id)),
             )
           : _Page(id: id, detail: data),
