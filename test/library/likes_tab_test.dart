@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/api/oauth_token.dart';
+import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/features/library/widgets/like_tile.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/shared/ui/ui.dart';
@@ -320,6 +322,10 @@ void main() {
       otherApi: LibraryApi([like(77)]),
     );
     expect(_rows(tester), ['t0', 't1', 't2']);
+    // The shell keeps the source of the data in use, signed in or not.
+    ProviderScope.containerOf(
+      tester.element(find.byType(CustomScrollView)),
+    ).listen(soundcloudApiProvider, (_, _) {});
     stage.signInAs(null);
     await settleLibrary(tester);
     stage.signInAs('other');

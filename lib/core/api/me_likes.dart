@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/models/track.dart';
 import 'providers.dart';
+import 'soundcloud_auth.dart';
 
 /// Состояние paginated-лайков: накопленный список + флаги загрузки + курсор.
 /// SC api-v2 использует cursor-пагинацию (timestamp+type+id в `next_href`),
@@ -46,18 +47,40 @@ class LikesPageState {
 class MeLikesPageController extends Notifier<LikesPageState> {
   static const _pageSize = 50;
 
+  /// Поколение загрузок: [reset] и смена аккаунта увеличивают его, и запросы,
+  /// стартовавшие раньше, молча отбрасываются (не затирают свежее состояние).
+  int _gen = 0;
+
+  /// The page that is being read, and the run of [loadAll].
+  Future<void>? _page;
+  Future<void>? _all;
+
   @override
   LikesPageState build() {
-    Future.microtask(loadNext);
+    ref.watch(authControllerProvider.select((auth) => auth.accountKey));
+    _forget();
+    Future.microtask(() {
+      if (ref.mounted) loadNext();
+    });
     return const LikesPageState();
   }
 
-  /// Поколение загрузок: [reset] увеличивает его, и запросы, стартовавшие
-  /// раньше, молча отбрасываются (не затирают свежее состояние).
-  int _gen = 0;
+  void _forget() {
+    _gen++;
+    _refreshToken++;
+    _page = null;
+  }
 
+  /// Reads the next page. While one is on its way, waits for that one instead.
   Future<void> loadNext() async {
-    if (state.isLoadingMore || !state.hasMore) return;
+    if (_page case final page?) return page;
+    if (!state.hasMore) return;
+    final page = _page = _loadPage();
+    await page;
+    if (identical(_page, page)) _page = null;
+  }
+
+  Future<void> _loadPage() async {
     final gen = _gen;
     final api = ref.read(soundcloudApiProvider);
     state = state.copyWith(isLoadingMore: true, clearError: true);
@@ -66,7 +89,7 @@ class MeLikesPageController extends Notifier<LikesPageState> {
         nextHref: state.nextHref,
         limit: _pageSize,
       );
-      if (gen != _gen) return;
+      if (!ref.mounted || gen != _gen) return;
       // Дедуп на случай пересечений между страницами (или повторов от SC).
       final seen = {for (final t in state.tracks) t.id};
       final fresh = [
@@ -81,15 +104,14 @@ class MeLikesPageController extends Notifier<LikesPageState> {
         clearNextHref: result.nextHref == null,
       );
     } catch (e) {
-      if (gen != _gen) return;
+      if (!ref.mounted || gen != _gen) return;
       state = state.copyWith(isInitial: false, isLoadingMore: false, error: e);
     }
   }
 
   /// Полный сброс — для retry после ошибки.
   Future<void> reset() async {
-    _gen++;
-    _refreshToken++;
+    _forget();
     state = const LikesPageState();
     await loadNext();
   }
@@ -108,7 +130,7 @@ class MeLikesPageController extends Notifier<LikesPageState> {
       final result = await ref
           .read(soundcloudApiProvider)
           .likesPage(limit: _pageSize);
-      if (token != _refreshToken || gen != _gen) return;
+      if (!ref.mounted || token != _refreshToken || gen != _gen) return;
       state = _mergeHead(result.tracks, result.nextHref);
     } catch (_) {
       // best-effort: оставляем текущий список.
@@ -155,23 +177,16 @@ class MeLikesPageController extends Notifier<LikesPageState> {
     state = state.copyWith(tracks: [?liked, ...rest]);
   }
 
-  bool _draining = false;
-
   /// Догрузить ВСЕ оставшиеся страницы лайков — чтобы поиск шёл по всем лайкам,
-  /// а не только по подгруженным (и для «shuffle all»). Идемпотентно: повторный
-  /// вызов во время загрузки — no-op. Кап в 200 страниц (≈10k треков) —
-  /// страховка от бесконечного цикла.
-  Future<void> loadAll() async {
-    if (_draining) return;
-    _draining = true;
-    try {
-      for (var i = 0; i < 200; i++) {
-        if (!state.hasMore) break;
-        await loadNext();
-        if (state.error != null) break; // оборвалось ошибкой — выходим
-      }
-    } finally {
-      _draining = false;
+  /// а не только по подгруженным (и для «shuffle all»). Повторный вызов во время
+  /// загрузки ждёт её же конца. После ошибки останавливается, она в `state`.
+  Future<void> loadAll() => _all ??= _loadAll().whenComplete(() => _all = null);
+
+  /// Кап в 200 страниц (≈10k треков) — страховка от бесконечного цикла.
+  Future<void> _loadAll() async {
+    for (var i = 0; i < 200 && state.hasMore; i++) {
+      await loadNext();
+      if (!ref.mounted || state.error != null) return;
     }
   }
 }

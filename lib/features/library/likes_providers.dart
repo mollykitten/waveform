@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/me_likes.dart';
-import '../../core/api/soundcloud_auth.dart';
 import '../../shared/models/track.dart';
 import 'likes_query.dart';
 
@@ -13,12 +10,7 @@ enum LikesLoad { idle, loading, failed }
 /// Reads in every page of the likes: a filter, another order and shuffle need
 /// all of them.
 class LikesLoadController extends Notifier<LikesLoad> {
-  /// A guard against a cursor that never ends (about 10,000 tracks).
-  static const _maxPages = 200;
-
   Future<bool>? _run;
-
-  String? _account;
 
   @override
   LikesLoad build() {
@@ -27,21 +19,6 @@ class LikesLoadController extends Notifier<LikesLoad> {
       final over = likes.isInitial || !likes.hasMore;
       if (state == LikesLoad.failed && over) state = LikesLoad.idle;
     });
-    // The list itself outlives a change of account.
-    ref.listen(
-      authControllerProvider.select((auth) => auth.accountKey),
-      (_, account) {
-        if (account == null) return;
-        final last = _account;
-        _account = account;
-        if (last == null || last == account) return;
-        // This can come in the middle of a build, where nothing may change.
-        Future.microtask(() {
-          if (ref.mounted) ref.read(meLikesPagedProvider.notifier).reset();
-        });
-      },
-      fireImmediately: true,
-    );
     return LikesLoad.idle;
   }
 
@@ -53,34 +30,14 @@ class LikesLoadController extends Notifier<LikesLoad> {
     LikesPageState likes() => ref.read(meLikesPagedProvider);
     if (!likes().hasMore) return _end(LikesLoad.idle);
     state = LikesLoad.loading;
-    for (var pages = 0; pages < _maxPages && likes().hasMore;) {
-      // The list may be reading a page of its own: `loadNext` would then
-      // return at once without it.
-      if (likes().isLoadingMore) {
-        await _settled();
-      } else {
-        pages++;
-        await ref.read(meLikesPagedProvider.notifier).loadNext();
-      }
-      if (!ref.mounted) return false;
-      if (likes().error != null && !likes().isLoadingMore) {
-        return _end(LikesLoad.failed);
-      }
-    }
-    return _end(LikesLoad.idle);
+    await ref.read(meLikesPagedProvider.notifier).loadAll();
+    if (!ref.mounted) return false;
+    return _end(likes().error == null ? LikesLoad.idle : LikesLoad.failed);
   }
 
   bool _end(LikesLoad end) {
     if (state != end) state = end;
     return end == LikesLoad.idle;
-  }
-
-  Future<void> _settled() {
-    final done = Completer<void>();
-    final watch = ref.listen(meLikesPagedProvider, (_, next) {
-      if (!next.isLoadingMore && !done.isCompleted) done.complete();
-    });
-    return done.future.whenComplete(watch.close);
   }
 }
 
