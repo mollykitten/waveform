@@ -20,6 +20,9 @@ class _Webviews {
   /// Fetch statuses of the webviews yet to be opened, one list each.
   final scripts = <List<int>>[];
 
+  /// The next webview opened is already dead.
+  bool nextIsDead = false;
+
   /// How many of the next creations throw.
   int failures = 0;
 
@@ -28,7 +31,8 @@ class _Webviews {
     final statuses = scripts.isEmpty
         ? List.filled(20, 200)
         : scripts.removeAt(0);
-    final runner = _Runner(statuses);
+    final runner = _Runner(statuses)..dead = nextIsDead;
+    nextIsDead = false;
     opened.add(runner);
     return runner;
   }
@@ -43,6 +47,9 @@ class _Runner extends FakeJsRunner {
   /// While set, [eval] does not answer.
   Completer<void>? stalled;
 
+  /// A closed or crashed webview: every [eval] throws.
+  bool dead = false;
+
   @override
   Future<void> close() async {
     await super.close();
@@ -52,6 +59,7 @@ class _Runner extends FakeJsRunner {
   @override
   Future<String?> eval(String javaScript) async {
     await stalled?.future;
+    if (dead) throw Exception('webview is gone');
     return super.eval(javaScript);
   }
 }
@@ -378,6 +386,36 @@ void main() {
 
         expect(_send(async, ex), 201);
         expect(views.opened, hasLength(1));
+      });
+    });
+
+    test('a dead webview is not kept for the next operation', () {
+      fakeAsync((async) {
+        final views = _Webviews()..nextIsDead = true;
+        final ex = _build(views, idleTimeout: null);
+
+        ex.holdSession(fakeJwt());
+        async.elapse(const Duration(seconds: 1));
+        expect(views.opened.single.closeCount, 1);
+
+        expect(_send(async, ex), 200);
+        expect(views.opened, hasLength(2));
+      });
+    });
+
+    test('dispose during the early warm-up closes the webview', () {
+      fakeAsync((async) {
+        final views = _Webviews()..scripts.add(List.filled(3, 403));
+        const delay = Duration(seconds: 5);
+        final ex = _build(views, idleTimeout: null, warmRetryDelay: delay);
+
+        ex.holdSession(fakeJwt());
+        async.elapse(const Duration(seconds: 1));
+        ex.dispose();
+        async.elapse(delay);
+
+        expect(views.opened.single.closeCount, 1);
+        expect(async.pendingTimers, isEmpty);
       });
     });
 

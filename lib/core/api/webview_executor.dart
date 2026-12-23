@@ -80,11 +80,11 @@ class WebviewApiExecutor {
         if (_disposed) return;
         try {
           await _ensureWarm();
-        } on StateError {
-          // The page did not pass the probes. The window stays: it is what
+        } catch (e) {
+          // A page that answered but was refused stays: the window is what
           // holds the session, and the next operation navigates it again.
-        } catch (_) {
-          await _dropRunner();
+          // A dead or hung webview is replaced.
+          if (e is! _PageRefused) await _dropRunner();
           rethrow;
         }
       });
@@ -247,6 +247,7 @@ window.__wfRefresh = null;
     // Дать странице загрузиться и DataDome-challenge поставить cookie — без этой
     // паузы пробы летят раньше, чем сессия готова (спайк ждал ~7с).
     await Future<void>.delayed(_warmSettle);
+    var answered = false;
     for (var i = 0; i < _warmAttempts; i++) {
       // Signed out meanwhile: give up, so the webview goes away at once.
       if (_disposed) throw StateError('executor disposed');
@@ -254,6 +255,7 @@ window.__wfRefresh = null;
       Object? err;
       try {
         s = await _execFetch('GET', '/me');
+        answered = true;
         // status 0 = JS fetch threw (network/CORS/about:blank) — not warm yet.
         // 403 = DataDome ещё не пропускает. Всё прочее (200/401/…) = сессия жива.
         if (s != 403 && s != 0) {
@@ -270,7 +272,8 @@ window.__wfRefresh = null;
       );
       await Future<void>.delayed(_warmRetryDelay);
     }
-    throw StateError('webview warm-up failed (DataDome)');
+    const failure = 'webview warm-up failed (DataDome)';
+    throw answered ? _PageRefused(failure) : StateError(failure);
   }
 
   Future<int> _execFetch(String method, String path) async {
@@ -357,4 +360,9 @@ window.__wfRes = null;
     _disposed = true;
     return _serialize(_dropRunner);
   }
+}
+
+/// The warm-up ran in a working webview, but the page did not let it through.
+class _PageRefused extends StateError {
+  _PageRefused(super.message);
 }
