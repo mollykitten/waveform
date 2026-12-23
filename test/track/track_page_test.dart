@@ -239,6 +239,62 @@ void main() {
       await closePage(tester);
     });
 
+    testWidgets('a second time asked for while loading replaces the first', (
+      tester,
+    ) async {
+      final h = await openPage(
+        tester,
+        _api(detailOf(_t('1'), comments: [_c(1, 14), _c(2, 40)])),
+        '/track/1',
+      );
+      h.controls.play(_t('9'));
+      await settle(tester);
+      h.engine.emitPosition(const Duration(seconds: 50));
+      await settle(tester);
+      await tester.tap(_in(CommentsSection, find.text('0:14')));
+      await settle(tester);
+      await tester.tap(_in(CommentsSection, find.text('0:40')));
+      await settle(tester);
+      expect(h.engine.lastSeek, isNull);
+      h.engine.emitPosition(const Duration(milliseconds: 200));
+      await settle(tester);
+      expect(h.engine.lastSeek, const Duration(seconds: 40));
+      await closePage(tester);
+    });
+
+    testWidgets('a time holds when the source starts over after the seek', (
+      tester,
+    ) async {
+      final h = await openPage(
+        tester,
+        _api(detailOf(_t('1'), comments: [_c(1, 14)])),
+        '/track/1',
+      );
+      // Not a tick from this one yet.
+      h.controls.play(_t('9'));
+      await settle(tester);
+      Future<void> tick(int ms) async {
+        h.engine.emitPosition(Duration(milliseconds: ms));
+        await settle(tester);
+      }
+
+      await tester.tap(_in(CommentsSection, find.text('0:14')));
+      await settle(tester);
+      await tick(200);
+      expect(h.engine.lastSeek, const Duration(seconds: 14));
+      h.engine.lastSeek = null;
+      await tick(14200);
+      await tick(0);
+      await tick(200);
+      expect(h.engine.lastSeek, const Duration(seconds: 14));
+      // Under way: from here on a restart is meant.
+      h.engine.lastSeek = null;
+      await tick(16500);
+      await tick(200);
+      expect(h.engine.lastSeek, isNull);
+      await closePage(tester);
+    });
+
     testWidgets('a seek by hand wins over the time that was asked for', (
       tester,
     ) async {
@@ -309,6 +365,7 @@ void main() {
       await tester.tap(chip('20'));
       await settle(tester);
       expect(chip('20'), findsOneWidget);
+      expect(api.writes, ['like 1 true', 'repost 1 true']);
       await closePage(tester);
     });
 
@@ -516,18 +573,41 @@ void main() {
   });
 
   testWidgets('a failure offers another try', (tester) async {
-    var calls = 0;
+    var down = true;
     final api = _api(detailOf(_t('1')))
       ..onTrack = (_) async {
-        if (calls++ == 0) throw StateError('SECRET');
+        if (down) throw Exception('SECRET');
         return detailOf(_t('1'));
       };
     await openPage(tester, api, '/track/1');
     expect(find.text("Couldn't load this track"), findsOneWidget);
     expect(find.textContaining('SECRET'), findsNothing);
+    down = false;
     await tester.tap(find.text('Try again'));
+    await tester.pump();
+    expect(find.text("Couldn't load this track"), findsNothing);
     await settle(tester);
     expect(_in(TrackHeader, find.text('Track 1')), findsOneWidget);
+    await closePage(tester);
+  });
+
+  testWidgets('next to the right column the title keeps its room', (
+    tester,
+  ) async {
+    const title = 'Thirty five letters of a track name';
+    await openPage(
+      tester,
+      _api(detailOf(_t('1', title: title))),
+      '/track/1',
+      size: const Size(584, 640),
+    );
+    final text = _in(TrackHeader, find.text(title));
+    expect(tester.widget<Text>(text).style!.fontSize, 26);
+    expect(tester.getSize(_in(TrackHeader, find.byType(CoverHero))).width, 150);
+    expect(
+      tester.getSize(_in(TrackHeader, find.byType(WaveformView))).width,
+      greaterThanOrEqualTo(360),
+    );
     await closePage(tester);
   });
 
@@ -550,7 +630,7 @@ void main() {
     await closePage(tester);
   });
 
-  for (final size in const [Size(1440, 900), Size(1180, 640), Size(704, 640)]) {
+  for (final size in const [Size(1440, 900), Size(584, 640), Size(704, 640)]) {
     testWidgets('long texts fit at $size', (tester) async {
       final long = 'Very long name of a thing ' * 8;
       await openPage(

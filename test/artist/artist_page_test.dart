@@ -207,22 +207,23 @@ void main() {
 
   testWidgets('loading, failure and another try', (tester) async {
     final first = Completer<ArtistProfile>();
-    var calls = 0;
+    var down = true;
     final api = PageApi()
-      ..onArtist = (_) => calls++ == 0 ? first.future : Future.value(_full());
+      ..onArtist = (_) => down ? first.future : Future.value(_full());
     await openPage(tester, api, '/artist/marta');
     expect(find.byType(WaveSkeleton), findsWidgets);
-    first.completeError(StateError('SECRET'));
+    first.completeError(Exception('SECRET'));
     await settle(tester);
     expect(find.text("Couldn't load this artist"), findsOneWidget);
     expect(find.textContaining('SECRET'), findsNothing);
+    down = false;
     await tester.tap(find.text('Try again'));
     await settle(tester);
     expect(find.text('Marta Quill'), findsOneWidget);
     await closePage(tester);
   });
 
-  for (final size in const [Size(1440, 900), Size(1180, 640), Size(704, 640)]) {
+  for (final size in const [Size(1440, 900), Size(584, 640), Size(704, 640)]) {
     testWidgets('long texts fit at $size', (tester) async {
       final long = 'A very long name indeed ' * 6;
       await openPage(
