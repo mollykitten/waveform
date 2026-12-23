@@ -75,6 +75,9 @@ enum LikeOutcome { ok, failed, blocked, expired }
 /// время.
 typedef TimedPlay = ({Track track, DateTime? playedAt});
 
+/// Страница play-history и ссылка на следующую (`null` — это последняя).
+typedef PlaysPage = ({List<TimedPlay> plays, String? nextHref});
+
 /// Контракт источника данных SoundCloud. UI зависит только от него,
 /// не от способа получения (моки сейчас / api-v2 или официальный API потом).
 abstract interface class SoundcloudApi {
@@ -129,16 +132,17 @@ abstract interface class SoundcloudApi {
   /// — откатить оптимистичное изменение.
   Future<LikeOutcome> setLiked(String trackId, bool liked);
 
-  /// Страница personal play-history (`/me/play-history/tracks?offset=…`).
-  /// Используется агрегатором listening stats (постранично, до 400 записей).
-  Future<List<Track>> historyPage({int limit = 50, int offset = 0});
+  /// Последние прослушивания из `/me/play-history/tracks`.
+  Future<List<Track>> historyPage({int limit = 50});
 
-  /// Та же страница play-history, но со временем прослушивания.
-  Future<List<TimedPlay>> historyPageWithTime({int limit = 50, int offset = 0});
+  /// Страница play-history со временем прослушивания. **Cursor-пагинация**, как
+  /// у [likesPage]: числовой offset SoundCloud молча игнорирует и отдаёт ту же
+  /// первую страницу. Короткая страница — ещё не конец, конец — `null`. Сбой
+  /// бросается: пустая страница читалась бы как «больше ничего не играло».
+  Future<PlaysPage> historyPageWithTime({int limit = 50, String? nextHref});
 
-  /// [historyPageWithTime] for a list on screen: a failure is thrown, as an
-  /// empty page would read as "nothing was played".
-  Future<List<TimedPlay>> recentPlaysPage({int limit = 50, int offset = 0});
+  /// The same page for the history list on screen.
+  Future<PlaysPage> recentPlaysPage({int limit = 50, String? nextHref});
 
   /// Страница personal лайков. **Cursor-пагинация**: SC api-v2 не принимает
   /// числовой offset, только курсор формата `timestamp,type,id` из

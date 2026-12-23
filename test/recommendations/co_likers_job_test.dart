@@ -13,6 +13,7 @@ import 'package:talker_flutter/talker_flutter.dart';
 
 import 'co_likers_test.dart' show CfApi, like;
 import 'support.dart';
+import '../support/temp_dir.dart';
 
 /// Records every refresh and holds it open until released.
 class _HeldSource extends CoLikersSource {
@@ -75,7 +76,7 @@ void main() {
     directory = await Directory.systemTemp.createTemp('waveform-job-');
     store = CoLikersStore(directory: () async => directory);
   });
-  tearDown(() async => directory.delete(recursive: true));
+  tearDown(() => deleteTempDir(directory));
 
   test('entering and opening the wave at once start a single run', () async {
     final source = _HeldSource(TestSoundcloud(), store)

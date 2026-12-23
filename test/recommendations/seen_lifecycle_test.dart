@@ -22,6 +22,7 @@ import 'package:waveform_app/core/recommendations/vector_store.dart';
 import 'package:waveform_app/shared/models/track.dart';
 
 import 'support.dart';
+import '../support/temp_dir.dart';
 
 class PagedLikesApi extends TestSoundcloud {
   final pages = <String?>[];
@@ -67,7 +68,7 @@ void main() {
           realTrack(id, artist: id),
       ];
   });
-  tearDown(() => directory.deleteSync(recursive: true));
+  tearDown(() => deleteTempDir(directory));
 
   VectorEngine engineWithMemory(SeenStore seen) => VectorEngine(
     api: api,

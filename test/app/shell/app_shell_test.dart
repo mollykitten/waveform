@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talker_flutter/talker_flutter.dart';
+import 'package:waveform_app/shared/models/track.dart';
+import 'package:waveform_app/shared/models/artist.dart';
+import 'package:waveform_app/core/api/soundcloud_api.dart';
+import 'package:waveform_app/core/api/me_likes.dart';
 import 'package:waveform_app/app/router.dart';
 import 'package:waveform_app/app/shell/shell_layout.dart';
 import 'package:waveform_app/app/shell/side_panel.dart';
@@ -35,6 +39,26 @@ import '../../support/fake_audio_engine.dart';
 import '../../support/kit_finders.dart';
 import '../../support/stub_liked_tracks.dart';
 
+/// The profile counts 726 likes, and only three can still be read.
+class _RemovedLikes extends MockSoundcloudApi {
+  const _RemovedLikes();
+
+  @override
+  Future<RailData> rail() async => (
+    me: const Artist(id: '1', handle: 'me', followers: 0, likesCount: 726),
+    likes: const <Track>[],
+    history: const <Track>[],
+  );
+
+  @override
+  Future<({List<Track> tracks, String? nextHref})> likesPage({
+    String? nextHref,
+    int limit = 50,
+  }) async => nextHref == null
+      ? (tracks: mockTracks.take(2).toList(), nextHref: 'more')
+      : (tracks: mockTracks.skip(2).take(1).toList(), nextHref: null);
+}
+
 void main() {
   setUp(() => WaveInput.keyboard = false);
   tearDown(() => WaveInput.keyboard = false);
@@ -51,6 +75,7 @@ void main() {
     WaveColors colors = WaveColors.dark,
     bool signedIn = true,
     bool playing = true,
+    SoundcloudApi api = const MockSoundcloudApi(),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -62,7 +87,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          soundcloudApiProvider.overrideWithValue(const MockSoundcloudApi()),
+          soundcloudApiProvider.overrideWithValue(api),
           audioEngineProvider.overrideWithValue(engine),
           likedTracksProvider.overrideWith(StubLikedTracks.new),
           talkerProvider.overrideWithValue(Talker()),
@@ -573,6 +598,19 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1));
     expect(left(), open);
+    await close(tester);
+  });
+
+  testWidgets('likes that can no longer be read are not counted', (
+    tester,
+  ) async {
+    final container = await pumpShell(tester, api: const _RemovedLikes());
+    expect(find.text('726'), findsOneWidget);
+
+    await container.read(meLikesPagedProvider.notifier).loadAll();
+    await tester.pump();
+    expect(find.text('726'), findsNothing);
+    expect(find.text('3'), findsOneWidget);
     await close(tester);
   });
 }

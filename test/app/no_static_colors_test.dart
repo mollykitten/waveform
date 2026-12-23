@@ -29,7 +29,7 @@ void main() {
         if (entry is File &&
             entry.path.endsWith('.dart') &&
             !entry.uri.path.contains('lib/app/theme/') &&
-            !_bothThemes.any(entry.path.endsWith) &&
+            !_bothThemes.any(entry.uri.path.endsWith) &&
             _banned.any(entry.readAsStringSync().contains))
           entry.path,
     ];

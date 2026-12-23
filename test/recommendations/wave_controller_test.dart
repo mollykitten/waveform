@@ -25,6 +25,7 @@ import '../support/fake_audio_engine.dart';
 import '../support/stub_liked_tracks.dart';
 import 'pool_service.dart';
 import 'support.dart';
+import '../support/temp_dir.dart';
 
 void main() {
   late ProviderContainer container;
@@ -62,10 +63,10 @@ void main() {
       ],
     );
   });
-  tearDown(() {
-    seenDirectory.deleteSync(recursive: true);
+  tearDown(() async {
     container.dispose();
     engine.dispose();
+    await deleteTempDir(seenDirectory);
   });
 
   ProviderContainer containerWith(

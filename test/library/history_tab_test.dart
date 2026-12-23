@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
 import 'package:waveform_app/core/api/soundcloud_api.dart';
 import 'package:waveform_app/core/recommendations/listening_providers.dart';
 import 'package:waveform_app/features/library/library_screen.dart';
@@ -17,13 +18,10 @@ class _Api extends LibraryApi {
   final offsets = <int>[];
 
   @override
-  Future<List<TimedPlay>> recentPlaysPage({
-    int limit = 50,
-    int offset = 0,
-  }) async {
-    offsets.add(offset);
+  Future<PlaysPage> recentPlaysPage({int limit = 50, String? nextHref}) async {
+    offsets.add(int.parse(nextHref ?? '0'));
     if (failure case final error?) throw error;
-    return server.skip(offset).take(limit).toList();
+    return mockPlaysPage(server, limit: limit, nextHref: nextHref);
   }
 
   @override

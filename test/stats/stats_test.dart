@@ -18,29 +18,35 @@ Track _t(int i, {String artist = 'a', String genre = 'g'}) => Track(
 );
 
 class _Api extends MockSoundcloudApi {
-  _Api(this.pages, {this.failAtPage, this.playedAt});
+  _Api(this.pages, {this.failAtPage, this.playedAt, this.links = const {}});
   final DateTime? Function(Track)? playedAt;
   final List<List<Track>> pages;
   final int? failAtPage;
-  final offsets = <int>[];
+  final asked = <int>[];
+
+  /// Where the link of a page leads; by default to the next one, if any.
+  final Map<int, String> links;
 
   @override
-  Future<List<TimedPlay>> historyPageWithTime({
+  Future<PlaysPage> historyPageWithTime({
     int limit = 50,
-    int offset = 0,
+    String? nextHref,
   }) async {
-    final i = offset ~/ limit;
-    offsets.add(offset);
+    final i = int.parse(nextHref ?? '0');
+    asked.add(i);
     if (i == failAtPage) throw StateError('boom');
-    return [
-      if (i < pages.length)
-        for (final track in pages[i])
-          (track: track, playedAt: playedAt?.call(track)),
-    ];
+    return (
+      plays: [
+        if (i < pages.length)
+          for (final track in pages[i])
+            (track: track, playedAt: playedAt?.call(track)),
+      ],
+      nextHref: links[i] ?? (i + 1 < pages.length ? '${i + 1}' : null),
+    );
   }
 
   @override
-  Future<List<Track>> historyPage({int limit = 50, int offset = 0}) =>
+  Future<List<Track>> historyPage({int limit = 50}) =>
       throw StateError('stats must load history once, with timestamps');
 }
 
@@ -81,7 +87,7 @@ void main() {
 
   test('later page failure keeps data and marks partial', () async {
     final s = await loadListeningStats(
-      _Api([_full(0), _full(50)], failAtPage: 2),
+      _Api([_full(0), _full(50), _full(100)], failAtPage: 2),
       log,
     );
     expect(s.totalPlays, 100);
@@ -96,7 +102,7 @@ void main() {
       final s = await loadListeningStats(api, log);
       expect(s.totalPlays, ListeningStats.sampleLimit);
       expect(s.capped, isTrue);
-      expect(api.offsets.length, statsMaxPages);
+      expect(api.asked.length, statsMaxPages);
     },
   );
 
@@ -115,6 +121,35 @@ void main() {
     expect(s.totalPlays, 3);
     expect(s.heatmap.total, 2);
     expect(s.heatmap.countAt(DateTime.monday, 10), 2);
-    expect(api.offsets, [0]);
+    expect(api.asked, [0]);
+  });
+
+  test('a short page with a link is not the end', () async {
+    final api = _Api([_full(0).sublist(2), _full(50), _full(100)]);
+    final s = await loadListeningStats(api, log);
+    expect(s.totalPlays, 148);
+    expect(s.capped, isFalse);
+    expect(api.asked, [0, 1, 2]);
+  });
+
+  test('short pages still fill the whole sample', () async {
+    final api = _Api([for (var i = 0; i < 12; i++) _full(i * 50).sublist(10)]);
+    final s = await loadListeningStats(api, log);
+    expect(s.totalPlays, ListeningStats.sampleLimit);
+    expect(s.capped, isTrue);
+  });
+
+  test('a page sent again is counted once, real repeats are kept', () async {
+    var minute = 0;
+    final times = <Track, DateTime>{};
+    DateTime at(Track track) =>
+        times[track] ??= DateTime(2026, 12, 14, 10, minute++);
+    // The same track twice, at two different times.
+    final page = [_t(1), _t(1), _t(2)];
+    final api = _Api([page, page], playedAt: at, links: {1: '1'});
+    final s = await loadListeningStats(api, log);
+    expect(s.totalPlays, 3);
+    expect(s.uniqueTracks, 2);
+    expect(api.asked, [0, 1]);
   });
 }
