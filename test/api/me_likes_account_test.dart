@@ -33,6 +33,7 @@ class _Api extends MockSoundcloudApi {
 
   /// Holds back the answer to a like.
   Completer<void>? write;
+  LikeOutcome outcome = LikeOutcome.ok;
 
   @override
   Future<({List<Track> tracks, String? nextHref})> likesPage({
@@ -50,7 +51,7 @@ class _Api extends MockSoundcloudApi {
   @override
   Future<LikeOutcome> setLiked(String trackId, bool liked) async {
     await write?.future;
-    return LikeOutcome.ok;
+    return outcome;
   }
 }
 
@@ -117,6 +118,36 @@ void main() {
 
     expect(ids(), ['two-0-a', 'two-0-b']);
     expect(likes().isLoadingMore, isFalse);
+  });
+
+  test('nor is one that comes in the moment of the change', () async {
+    start();
+    final late = one.gate = Completer();
+    await pumpEventQueue();
+
+    signInAs('two');
+    late.complete();
+    await pumpEventQueue();
+
+    expect(ids(), ['two-0-a', 'two-0-b']);
+  });
+
+  test('a refused unlike of the last account likes nothing here', () async {
+    start();
+    container.listen(likedTracksProvider, (_, _) {});
+    await pumpEventQueue();
+    final write = one.write = Completer();
+    one.outcome = LikeOutcome.failed;
+    final toggled = container
+        .read(likedTracksProvider.notifier)
+        .toggle('one-0-a');
+
+    signInAs('two');
+    write.complete();
+    await toggled;
+    await pumpEventQueue();
+
+    expect(container.read(likedTracksProvider), {'two-0-a', 'two-0-b'});
   });
 
   test('a like that the last account confirmed late is not listed', () async {

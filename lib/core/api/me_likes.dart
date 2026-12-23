@@ -65,6 +65,14 @@ class MeLikesPageController extends Notifier<LikesPageState> {
     return const LikesPageState();
   }
 
+  /// Whether what [gen] began still counts. Reading `state` lets a change of
+  /// account through first: until then [_gen] is still the old one.
+  bool _current(int gen) {
+    if (!ref.mounted) return false;
+    state;
+    return gen == _gen;
+  }
+
   void _forget() {
     _gen++;
     _all = null;
@@ -90,7 +98,7 @@ class MeLikesPageController extends Notifier<LikesPageState> {
         nextHref: state.nextHref,
         limit: _pageSize,
       );
-      if (!ref.mounted || gen != _gen) return;
+      if (!_current(gen)) return;
       // Дедуп на случай пересечений между страницами (или повторов от SC).
       final seen = {for (final t in state.tracks) t.id};
       final fresh = [
@@ -105,7 +113,7 @@ class MeLikesPageController extends Notifier<LikesPageState> {
         clearNextHref: result.nextHref == null,
       );
     } catch (e) {
-      if (!ref.mounted || gen != _gen) return;
+      if (!_current(gen)) return;
       state = state.copyWith(isInitial: false, isLoadingMore: false, error: e);
     }
   }
@@ -131,7 +139,7 @@ class MeLikesPageController extends Notifier<LikesPageState> {
       final result = await ref
           .read(soundcloudApiProvider)
           .likesPage(limit: _pageSize);
-      if (!ref.mounted || token != _refreshToken || gen != _gen) return;
+      if (!_current(gen) || token != _refreshToken) return;
       state = _mergeHead(result.tracks, result.nextHref);
     } catch (_) {
       // best-effort: оставляем текущий список.
