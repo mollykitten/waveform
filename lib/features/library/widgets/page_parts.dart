@@ -141,6 +141,53 @@ class StatusLine extends StatelessWidget {
   );
 }
 
+/// In place of what could not be loaded. Riverpod tries again by itself every
+/// now and then: the error stays put meanwhile, and only a click shows work.
+class LoadFailed extends StatefulWidget {
+  const LoadFailed({
+    super.key,
+    required this.title,
+    required this.loading,
+    required this.onRetry,
+  });
+
+  final String title;
+  final bool loading;
+  final VoidCallback onRetry;
+
+  @override
+  State<LoadFailed> createState() => _LoadFailedState();
+}
+
+class _LoadFailedState extends State<LoadFailed> {
+  bool _asked = false;
+
+  @override
+  void didUpdateWidget(LoadFailed old) {
+    super.didUpdateWidget(old);
+    if (old.loading && !widget.loading) _asked = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => _asked
+      ? Padding(
+          padding: const EdgeInsets.symmetric(vertical: 80),
+          child: Center(
+            child: WaveSpinner(color: context.colors.textMid, size: 24),
+          ),
+        )
+      : EmptyState(
+          icon: WaveIcons.warning,
+          title: widget.title,
+          subtitle: 'Check your connection and try again.',
+          actionLabel: 'Try again',
+          onAction: () {
+            setState(() => _asked = true);
+            widget.onRetry();
+          },
+        );
+}
+
 /// Fades [sliver] in whenever [id] changes: another tab, content in place of
 /// its skeleton.
 class SliverSwap extends StatefulWidget {

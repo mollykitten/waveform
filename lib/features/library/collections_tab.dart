@@ -98,7 +98,7 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
   Widget build(BuildContext context) {
     final library = ref.watch(libraryProvider);
     final data = library.value;
-    final waiting = data == null && library.isLoading;
+    final waiting = data == null && !library.hasError;
     return SliverSwap(
       id: (_tab, data != null, waiting),
       sliver: data != null
@@ -106,12 +106,10 @@ class _CollectionsTabState extends ConsumerState<CollectionsTab> {
           : waiting
           ? _skeleton()
           : SliverToBoxAdapter(
-              child: EmptyState(
-                icon: WaveIcons.warning,
+              child: LoadFailed(
                 title: "Couldn't load your library",
-                subtitle: 'Check your connection and try again.',
-                actionLabel: 'Try again',
-                onAction: () => ref.invalidate(libraryProvider),
+                loading: library.isLoading,
+                onRetry: () => ref.invalidate(libraryProvider),
               ),
             ),
     );
