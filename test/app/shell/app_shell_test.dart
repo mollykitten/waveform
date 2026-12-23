@@ -122,7 +122,7 @@ void main() {
     tester,
   ) async {
     final c = await pumpShell(tester);
-    appRouter.go('/settings');
+    appRouter.go('/stats');
     await settle(tester);
     c.read(queueVisibleProvider.notifier).show();
     await settle(tester);

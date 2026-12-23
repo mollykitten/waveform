@@ -238,7 +238,7 @@ void main() {
     await tester.pumpAndSettle();
     // The square test font is too wide for the longest name in the old menu.
     tester.takeException();
-    await tester.tap(find.text('copy link'));
+    await tester.tap(find.text('Copy link'));
     await tester.pumpAndSettle();
     expect(clipboard, [url]);
     expect(watcher.seen, [url]);
@@ -251,8 +251,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await tester.pumpAndSettle();
-    expect(find.text('play next'), findsOneWidget);
-    expect(find.text('copy link'), findsNothing);
+    expect(find.text('Play next'), findsOneWidget);
+    expect(find.text('Copy link'), findsNothing);
   });
 
   testWidgets('a new track fades in, but not when a key asked for it', (
