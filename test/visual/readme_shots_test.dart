@@ -293,10 +293,11 @@ class _WindowButtons extends StatelessWidget {
     children: [
       for (final (i, color) in _colors.indexed)
         Positioned(
-          left: 8.0 + i * 20,
-          top: 8,
-          width: 12,
-          height: 12,
+          // As `MainFlutterWindow.swift` places them.
+          left: 20.0 + i * 23,
+          top: 19,
+          width: 14,
+          height: 14,
           child: DecoratedBox(
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
