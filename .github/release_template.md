@@ -1,10 +1,11 @@
 <!-- release.yml uses this file as the github release body. -->
 
-## waveform v0.5.0
+## waveform v0.6.0
 
-installers and automatic updates on all three platforms, a macos menu bar
-player, playback, window controls and `waveform://` links on windows and linux,
-and library, likes and player fixes.
+a new design: the side column holds the player and takes its colour from the
+cover that is playing, there is a light theme, and every screen is rebuilt. also
+media keys and now-playing on windows and linux, a listening heatmap, and
+accounts that stay signed in.
 see the [changelog](https://github.com/mollykitten/waveform/blob/main/CHANGELOG.md)
 for the full changes.
 
@@ -12,7 +13,7 @@ for the full changes.
 
 ### macos (12+)
 
-1. download `waveform-macos-v0.5.0.dmg` from the assets below.
+1. download `waveform-macos-v0.6.0.dmg` from the assets below.
 2. open the DMG and drag `Waveform.app` into applications.
 3. open waveform from applications.
 
@@ -25,9 +26,9 @@ later versions arrive through the built-in updater (sparkle).
 
 ### windows (when assets are attached)
 
-1. download `waveform-windows-v0.5.0-setup.exe` and run it. it installs per
+1. download `waveform-windows-v0.6.0-setup.exe` and run it. it installs per
    user, without admin rights, and updates itself through winsparkle.
-2. or download `waveform-windows-v0.5.0.zip`, extract the entire archive and
+2. or download `waveform-windows-v0.6.0.zip`, extract the entire archive and
    run `waveform_app.exe` with the extracted libraries and data beside it
    (no automatic updates).
 
@@ -36,11 +37,11 @@ the exact warning and available actions depend on the machine's policy.
 
 ### linux (when assets are attached)
 
-1. download `waveform-v0.5.0-x86_64.AppImage`, `chmod +x` it and run it.
+1. download `waveform-v0.6.0-x86_64.AppImage`, `chmod +x` it and run it.
    with `appimageupdatetool` installed it updates through zsync; without it
    the app points to this page.
-2. or download `waveform-linux-v0.5.0.tar.gz`, `mkdir -p ~/waveform`,
-   `tar xzf waveform-linux-v0.5.0.tar.gz -C ~/waveform` and run
+2. or download `waveform-linux-v0.6.0.tar.gz`, `mkdir -p ~/waveform`,
+   `tar xzf waveform-linux-v0.6.0.tar.gz -C ~/waveform` and run
    `~/waveform/waveform_app`; keep the bundled libraries and data beside it.
 
 system GTK, webkit2gtk 4.1, libsoup 3 and libmpv runtimes are required;
@@ -49,7 +50,8 @@ package names vary by distribution.
 ## known limitations
 
 - early software, primarily exercised on macos. windows and linux have less
-  runtime coverage; OS media controls currently work on macos only.
+  runtime coverage; media keys and now-playing there are new and have not been
+  checked on real machines.
 - native playback/refill of my wave and its recommendation quality still
   require manual validation. local structural vectors are not audio
   embeddings; no backend service or model weights are included.

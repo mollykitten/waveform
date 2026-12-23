@@ -6,6 +6,11 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-23
+
+a new design with a light theme, media keys and now-playing on windows and
+linux, a listening heatmap and accounts that stay signed in.
+
 ### added
 - **new design.** the side column holds navigation and the player and takes its
   colour from the cover that is playing; pages stay neutral. new type
@@ -29,6 +34,12 @@ All notable changes to Waveform are documented here. Format follows
   as the other stats (#115).
 
 ### fixed
+- likes, playlists and stats of the last account no longer show after you switch
+  to another one.
+- a track that takes long to load no longer looks as if it plays without sound.
+- a repost that soundcloud refuses no longer stays marked, and no network is
+  shown as an error, not as an empty feed or library.
+- links from profiles open without going through a shell on windows.
 - windows: cookies read from the sign-in window carried a trailing nul, so the
   token was never recognised.
 - sign-in checks every token cookie and retries after a network error; a pasted
