@@ -75,10 +75,7 @@ void main() {
 
   // The navigation scrolls too, and comes first.
   Finder pageScrollable() => find
-      .descendant(
-        of: find.byType(PageFrameScope),
-        matching: find.byType(Scrollable),
-      )
+      .descendant(of: find.byType(PageFrame), matching: find.byType(Scrollable))
       .first;
 
   Future<ProviderContainer> pumpApp(

@@ -32,8 +32,8 @@ import '../shared/models/track.dart';
 import '../shared/ui/ui.dart';
 import '../shared/url_share.dart';
 import '../shared/widgets/top_bar.dart';
+import 'shell/focus_return.dart';
 import 'shell/nav_history.dart';
-import 'shell/page_frame.dart';
 import 'shell/shell_layout.dart';
 import 'shell/side_panel.dart';
 import 'shell/sidebar.dart';
@@ -72,7 +72,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// FocusManager и кешируем сюда.
   bool _editing = false;
 
-  final PageFrameRegistry _frames = PageFrameRegistry();
+  /// What the palette or the shortcuts took the focus from.
+  final FocusReturn _focusReturn = FocusReturn();
 
   /// Pages lying on each other at the last visit.
   int _depth = 0;
@@ -108,6 +109,15 @@ class _AppShellState extends ConsumerState<AppShell> {
     _depth = depth;
   }
 
+  void _overlayChanged(bool? _, bool open) {
+    if (open) {
+      _focusReturn.save();
+    } else if (!ref.read(omniboxOpenProvider) &&
+        !ref.read(shortcutsOverlayOpenProvider)) {
+      _focusReturn.restore(fallback: _shellFocus);
+    }
+  }
+
   void _onFocusChange() {
     final editing = _isEditing;
     if (editing != _editing && mounted) {
@@ -119,7 +129,6 @@ class _AppShellState extends ConsumerState<AppShell> {
   void dispose() {
     FocusManager.instance.removeListener(_onFocusChange);
     HardwareKeyboard.instance.removeHandler(_noteKeyboard);
-    _frames.dispose();
     _chord.dispose();
     _shellFocus.dispose();
     super.dispose();
@@ -167,21 +176,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     final omniOpen = ref.watch(omniboxOpenProvider);
     final shortcutsOpen = ref.watch(shortcutsOverlayOpenProvider);
 
-    // Когда модалка закрывается — возвращаем focus AppShell'у, иначе
-    // primaryFocus остаётся null и Shortcuts перестают слышать клавиши.
-    ref.listen<bool>(omniboxOpenProvider, (prev, next) {
-      if (prev == true && next == false) {
-        _shellFocus.requestFocus();
-      }
-    });
-
-    // После закрытия help-оверлея возвращаем фокус шеллу — иначе primaryFocus
-    // остаётся null и глобальные шорткаты молчат (как и с омнибоксом).
-    ref.listen<bool>(shortcutsOverlayOpenProvider, (prev, next) {
-      if (prev == true && next == false) {
-        _shellFocus.requestFocus();
-      }
-    });
+    // Без фокуса глобальные шорткаты молчат: после закрытия палитры или справки
+    // он возвращается туда, где был, а если того места нет — шеллу.
+    ref.listen<bool>(omniboxOpenProvider, _overlayChanged);
+    ref.listen<bool>(shortcutsOverlayOpenProvider, _overlayChanged);
 
     // Динамический title окна — отражает текущий трек на desktop.
     ref.listen<Track?>(playerControllerProvider.select((s) => s.track), (
@@ -422,7 +420,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     Positioned.fill(
                       child: _Frame(
                         uri: widget.uri,
-                        frames: _frames,
+                        shellFocus: _shellFocus,
                         onBackSwipe: () => goBack(context, ref),
                         child: widget.child,
                       ),
@@ -482,6 +480,12 @@ class _AppShellState extends ConsumerState<AppShell> {
     // `_editing` (см. build) — гасим на уровне карты, а не KeyEvent'а.
     if (hasMod || ref.read(omniboxOpenProvider) || _isEditing) {
       return KeyEventResult.ignored;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.escape &&
+        ref.read(queueVisibleProvider) &&
+        !ShellLayout.hasRailRoom(MediaQuery.sizeOf(context).width)) {
+      ref.read(queueVisibleProvider.notifier).hide();
+      return KeyEventResult.handled;
     }
     if (_chord.armed) {
       final target = _chord.resolve(event.logicalKey);
@@ -569,18 +573,18 @@ class _AppShellState extends ConsumerState<AppShell> {
 }
 
 /// The column on the left, the bar on top and the page, in this Tab order with
-/// the player of the column last. A page frame holds the queue itself; without
-/// one the queue gets a column here, and a narrow window has it over the page.
+/// the player of the column last. The page frame holds the queue itself; a narrow
+/// window has it over the page.
 class _Frame extends ConsumerWidget {
   const _Frame({
     required this.uri,
-    required this.frames,
+    required this.shellFocus,
     required this.onBackSwipe,
     required this.child,
   });
 
   final Uri uri;
-  final PageFrameRegistry frames;
+  final FocusNode shellFocus;
   final VoidCallback onBackSwipe;
   final Widget child;
 
@@ -608,27 +612,11 @@ class _Frame extends ConsumerWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: PageFrameScope(
-                                  registry: frames,
-                                  child: _BackSwipe(
-                                    onBack: onBackSwipe,
-                                    child: child,
-                                  ),
-                                ),
-                              ),
-                              ValueListenableBuilder(
-                                valueListenable: frames,
-                                builder: (context, count, _) => QueueColumn(
-                                  open: queueOpen && wide && count == 0,
-                                ),
-                              ),
-                            ],
+                          _BackSwipe(onBack: onBackSwipe, child: child),
+                          _QueueOverPage(
+                            open: queueOpen && !wide,
+                            shellFocus: shellFocus,
                           ),
-                          _QueueOverPage(open: queueOpen && !wide),
                         ],
                       ),
                     ),
@@ -643,14 +631,49 @@ class _Frame extends ConsumerWidget {
   }
 }
 
-class _QueueOverPage extends StatelessWidget {
-  const _QueueOverPage({required this.open});
+/// The queue over a narrow window. It takes the focus when it opens and gives
+/// it back, unless the user has moved on to something else by then.
+class _QueueOverPage extends StatefulWidget {
+  const _QueueOverPage({required this.open, required this.shellFocus});
 
   final bool open;
+  final FocusNode shellFocus;
+
+  @override
+  State<_QueueOverPage> createState() => _QueueOverPageState();
+}
+
+class _QueueOverPageState extends State<_QueueOverPage> {
+  final _focus = FocusNode(debugLabel: 'queue over page', skipTraversal: true);
+  final _focusReturn = FocusReturn();
+
+  @override
+  void didUpdateWidget(_QueueOverPage old) {
+    super.didUpdateWidget(old);
+    if (old.open == widget.open) return;
+    if (widget.open) _focusReturn.save();
+    final hadFocus = _focus.hasFocus;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.open) {
+        _focus.requestFocus();
+      } else if (hadFocus) {
+        _focusReturn.restore(fallback: widget.shellFocus);
+      } else {
+        _focusReturn.forget();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => SidePanelMotion(
-    open: open,
+    open: widget.open,
     builder: (context, shown) => shown.isDismissed
         ? const SizedBox.shrink()
         : Align(
@@ -659,14 +682,17 @@ class _QueueOverPage extends StatelessWidget {
               width: ShellLayout.queueOverlayWidth,
               child: SlideFromRight(
                 shown: shown,
-                child: FocusTraversalGroup(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(color: context.colors.line),
+                child: Focus(
+                  focusNode: _focus,
+                  child: FocusTraversalGroup(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          left: BorderSide(color: context.colors.line),
+                        ),
                       ),
+                      child: const QueuePanel(),
                     ),
-                    child: const QueuePanel(),
                   ),
                 ),
               ),

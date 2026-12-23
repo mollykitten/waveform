@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:waveform_app/app/router.dart';
 import 'package:waveform_app/app/shell/shell_layout.dart';
+import 'package:waveform_app/app/shell/side_panel.dart';
 import 'package:waveform_app/app/shell/sidebar.dart';
 import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/core/api/liked_tracks.dart';
@@ -19,6 +20,7 @@ import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/features/player/widgets/sidebar_player.dart';
 import 'package:waveform_app/features/queue/queue_panel.dart';
 import 'package:waveform_app/features/queue/queue_visibility.dart';
+import 'package:waveform_app/features/shortcuts/shortcuts_overlay.dart';
 import 'package:waveform_app/features/stats/listening_heatmap_view.dart';
 import 'package:waveform_app/features/stats/stats_screen.dart';
 import 'package:waveform_app/shared/ui/ui.dart';
@@ -259,6 +261,185 @@ void main() {
     await tester.pump();
     expect(player.upcomingTracks, isEmpty);
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'queue empty');
+    await close(tester);
+  });
+
+  testWidgets('every page has the queue once, at the edge', (tester) async {
+    final c = await pumpShell(tester);
+    c.read(queueVisibleProvider.notifier).show();
+    await settle(tester);
+    for (final path in [
+      '/recommendations',
+      '/feed',
+      '/library?tab=likes',
+      '/library?tab=history',
+      '/track/${mockTracks.first.id}',
+      '/artist/voidwave',
+      '/search?q=a',
+      '/playlist/1',
+      '/settings',
+      '/stats',
+      '/',
+    ]) {
+      appRouter.go(path);
+      for (var frame = 0; frame < 20; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        for (final panel in find.byType(QueuePanel).evaluate()) {
+          final box = panel.renderObject! as RenderBox;
+          expect(
+            box.localToGlobal(Offset(box.size.width, 0)).dx,
+            1440,
+            reason: '$path, frame $frame',
+          );
+        }
+      }
+      await settle(tester);
+      expect(find.byType(QueuePanel), findsOne, reason: path);
+    }
+    await close(tester);
+  });
+
+  FocusNode nodeOf(WidgetTester tester, String label) => Focus.of(
+    tester.element(
+      find.descendant(of: iconButton(label), matching: find.byType(Icon)).first,
+    ),
+  );
+  bool inQueue() =>
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<SlideFromRight>() !=
+      null;
+
+  testWidgets('the queue over a narrow window takes and returns the focus', (
+    tester,
+  ) async {
+    await pumpShell(tester, size: const Size(960, 640));
+    final button = nodeOf(tester, 'Queue')..requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(find.byType(QueuePanel), findsOne);
+    expect(inQueue(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(nodeOf(tester, 'Close queue').hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(QueuePanel), findsNothing);
+    expect(button.hasPrimaryFocus, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('closing the queue leaves shortcuts when its opener is gone', (
+    tester,
+  ) async {
+    final c = await pumpShell(tester, size: const Size(960, 640));
+    appRouter.go('/library?tab=likes');
+    await settle(tester);
+    await tester.tap(find.byType(EditableText).first);
+    await tester.pump();
+    c.read(queueVisibleProvider.notifier).show();
+    await settle(tester);
+    appRouter.go('/feed');
+    await settle(tester);
+    nodeOf(tester, 'Close queue').requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    final before = c.read(playerControllerProvider).isPlaying;
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(c.read(playerControllerProvider).isPlaying, !before);
+    await close(tester);
+  });
+
+  testWidgets('Esc closes the queue over a page from outside it too', (
+    tester,
+  ) async {
+    final c = await pumpShell(tester, size: const Size(960, 640));
+    appRouter.go('/feed');
+    await settle(tester);
+    c.read(queueVisibleProvider.notifier).show();
+    await settle(tester);
+    final elsewhere = nodeOf(tester, 'Back')..requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(QueuePanel), findsNothing);
+    expect(elsewhere.hasPrimaryFocus, isTrue);
+    await close(tester);
+  });
+
+  testWidgets('Esc leaves the queue column of a wide window', (tester) async {
+    final c = await pumpShell(tester);
+    c.read(queueVisibleProvider.notifier).show();
+    await settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(QueuePanel), findsOne);
+    await close(tester);
+  });
+
+  testWidgets('the palette and the shortcuts give the focus back', (
+    tester,
+  ) async {
+    final c = await pumpShell(tester);
+    final button = nodeOf(tester, 'Queue');
+    for (final (open, shut) in [
+      (
+        c.read(omniboxOpenProvider.notifier).open,
+        c.read(omniboxOpenProvider.notifier).close,
+      ),
+      (
+        c.read(shortcutsOverlayOpenProvider.notifier).open,
+        c.read(shortcutsOverlayOpenProvider.notifier).close,
+      ),
+    ]) {
+      button.requestFocus();
+      await tester.pump();
+      open();
+      await settle(tester);
+      expect(button.hasPrimaryFocus, isFalse);
+      shut();
+      await settle(tester);
+      expect(button.hasPrimaryFocus, isTrue);
+    }
+    await close(tester);
+  });
+
+  testWidgets('leaving for another page from the palette keeps shortcuts', (
+    tester,
+  ) async {
+    final c = await pumpShell(tester);
+    appRouter.go('/library?tab=likes');
+    await settle(tester);
+    await tester.tap(find.byType(EditableText).first);
+    await tester.pump();
+    c.read(omniboxOpenProvider.notifier).open();
+    await settle(tester);
+    c.read(omniboxOpenProvider.notifier).close();
+    appRouter.push('/track/${mockTracks[1].id}');
+    await settle(tester);
+    final before = c.read(playerControllerProvider).isPlaying;
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(c.read(playerControllerProvider).isPlaying, !before);
+    await close(tester);
+  });
+
+  testWidgets('signing out works though the avatar was rebuilt meanwhile', (
+    tester,
+  ) async {
+    final c = await pumpShell(tester);
+    await tester.tap(find.byType(WaveAvatar).first);
+    await settle(tester);
+    final auth = c.read(authControllerProvider.notifier);
+    auth.markExpired(c.read(authControllerProvider).userToken!);
+    await settle(tester);
+    await tester.tap(find.text('Sign out'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(c.read(authControllerProvider).isAuthenticated, isFalse);
     await close(tester);
   });
 

@@ -80,16 +80,20 @@ class _SeekBarState extends ConsumerState<SeekBar> {
               radius: 3,
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
-                child: ExcludeSemantics(
-                  child: LiveWaveform(
-                    waveformUrl: track.waveformUrl,
-                    fallbackBars: track.waveform,
-                    progress: player.progress,
-                    buffered: player.bufferedFraction,
-                    height: 28,
-                    onSeek: ref
-                        .read(playerControllerProvider.notifier)
-                        .seekFraction,
+                // This is the slider: the one inside only takes the pointer.
+                child: ExcludeFocus(
+                  child: ExcludeSemantics(
+                    child: LiveWaveform(
+                      duration: total > Duration.zero ? total : null,
+                      waveformUrl: track.waveformUrl,
+                      fallbackBars: track.waveform,
+                      progress: player.progress,
+                      buffered: player.bufferedFraction,
+                      height: 28,
+                      onSeek: ref
+                          .read(playerControllerProvider.notifier)
+                          .seekFraction,
+                    ),
                   ),
                 ),
               ),

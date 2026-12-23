@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme/wave_icons.dart';
 import '../../core/api/liked_tracks.dart';
+import '../../core/api/providers.dart';
 import '../../core/api/reposted_tracks.dart';
+import '../../core/deeplinks/clipboard_watcher.dart';
 import '../../features/player/player_controller.dart';
 import '../action_feedback.dart';
 import '../models/track.dart';
@@ -91,6 +93,15 @@ List<WaveMenuEntry<_Action>> _entries(WidgetRef ref, Track track) {
   ];
 }
 
+/// A context under the overlay of the window that outlives the row of [context]
+/// and the page it is on.
+BuildContext _outlasting(BuildContext context) {
+  final window = Navigator.maybeOf(context)?.context;
+  final route =
+      (window == null ? null : ModalRoute.of(window)) ?? ModalRoute.of(context);
+  return route?.subtreeContext ?? context;
+}
+
 /// The menu of a track, at the point of a right click. What it offers depends
 /// on whether the track plays, is liked or reposted, and has a link.
 Future<void> showTrackContextMenu({
@@ -104,6 +115,7 @@ Future<void> showTrackContextMenu({
   // for one, so what the actions need is taken now.
   final container = ProviderScope.containerOf(context, listen: false);
   final router = GoRouter.maybeOf(context);
+  final page = _outlasting(context);
   final action = await showWaveMenu<_Action>(
     context,
     position: globalPosition,
@@ -119,23 +131,30 @@ Future<void> showTrackContextMenu({
     case _Action.playNext:
       player.playNext(track);
     case _Action.station:
-      if (context.mounted) {
-        await startStation(context, ref, trackStationId(track.id));
-      }
+      if (!page.mounted) return;
+      final station = trackStationId(track.id);
+      final api = container.read(soundcloudApiProvider);
+      await playLoaded(
+        page,
+        name: 'station $station',
+        failed: "Couldn't start the station",
+        load: () => api.allPlaylistTracks(station),
+      );
     case _Action.like:
       final outcome = await container
           .read(likedTracksProvider.notifier)
           .toggle(track.id, track: track);
-      if (context.mounted) showWriteOutcome(context, outcome, verb: 'like');
+      if (page.mounted) showWriteOutcome(page, outcome, verb: 'like');
     case _Action.repost:
       final outcome = await container
           .read(repostedTracksProvider.notifier)
           .toggle(track.id);
-      if (context.mounted) showWriteOutcome(context, outcome, verb: 'repost');
+      if (page.mounted) showWriteOutcome(page, outcome, verb: 'repost');
     case _Action.copyLink:
-      if (context.mounted) {
-        await copyToClipboard(context, track.permalinkUrl!, ref: ref);
-      }
+      final link = track.permalinkUrl!;
+      // Our own link must not be offered back.
+      container.read(clipboardWatcherProvider).markSeen(link);
+      if (page.mounted) await copyToClipboard(page, link);
     case _Action.openSite:
       await openExternalUrl(track.permalinkUrl!);
     case _Action.artist:
