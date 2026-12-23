@@ -82,8 +82,7 @@ void main() {
   for (final brightness in Brightness.values) {
     for (final MapEntry(key: window, value: page) in _pages.entries) {
       testWidgets('wave states ${brightness.name} $window', (tester) async {
-        const bars = AppTheme.topBarHeight + AppTheme.playerHeight;
-        tester.view.physicalSize = Size(page.width, page.height + bars);
+        tester.view.physicalSize = page;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         for (final MapEntry(key: name, value: state) in _states.entries) {
@@ -142,7 +141,7 @@ void main() {
             final boundary = tester.renderObject<RenderRepaintBoundary>(
               find.byKey(const ValueKey('capture')),
             );
-            final image = await _page(await boundary.toImage(), page);
+            final image = await boundary.toImage();
             final bytes = await image.toByteData(
               format: ui.ImageByteFormat.png,
             );
@@ -160,17 +159,4 @@ void main() {
       }, skip: !enabled);
     }
   }
-}
-
-/// The page without the space the old bars cover.
-Future<ui.Image> _page(ui.Image window, Size page) async {
-  final recorder = ui.PictureRecorder();
-  Canvas(
-    recorder,
-  ).drawImage(window, const Offset(0, -AppTheme.topBarHeight), Paint());
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(page.width.toInt(), page.height.toInt());
-  picture.dispose();
-  window.dispose();
-  return image;
 }

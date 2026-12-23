@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/shell/page_frame.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/wave_colors.dart';
 import '../../app/theme/wave_icons.dart';
 import '../../app/theme/wave_type.dart';
@@ -159,61 +158,54 @@ class _WaveStage extends StatelessWidget {
     final playing = view is _OnAir && view.playing;
     return ColoredBox(
       color: context.colors.bg,
-      child: Padding(
-        // Both are zero once the bars stop covering the page.
-        padding: const EdgeInsets.only(
-          top: AppTheme.topBarHeight,
-          bottom: AppTheme.playerHeight,
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final height = constraints.maxHeight;
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: WaveRibbon(
-                    open: view is _OnAir || view is _Searching,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = constraints.maxHeight;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: WaveRibbon(
+                  open: view is _OnAir || view is _Searching,
+                  playing: playing,
+                ),
+              ),
+              Positioned(
+                top: height * ribbonCentre - _button / 2,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: WavePlayButton(
+                    key: const ValueKey('wave-primary'),
                     playing: playing,
+                    loading: view is _Searching,
+                    size: _button,
+                    label: playing ? 'Pause My wave' : 'Play My wave',
+                    onTap: onPlay,
                   ),
                 ),
-                Positioned(
-                  top: height * ribbonCentre - _button / 2,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: WavePlayButton(
-                      key: const ValueKey('wave-primary'),
-                      playing: playing,
-                      loading: view is _Searching,
-                      size: _button,
-                      label: playing ? 'Pause My wave' : 'Play My wave',
-                      onTap: onPlay,
-                    ),
-                  ),
+              ),
+              Positioned(
+                left: 24,
+                right: 24,
+                bottom: height * _margin,
+                child: _Footer(
+                  view: view,
+                  onRetry: onRetry,
+                  onCancel: onCancel,
                 ),
-                Positioned(
-                  left: 24,
-                  right: 24,
-                  bottom: height * _margin,
-                  child: _Footer(
-                    view: view,
-                    onRetry: onRetry,
-                    onCancel: onCancel,
-                  ),
+              ),
+              // Below the track, so that it never lifts the title.
+              Positioned(
+                left: 24,
+                right: 24,
+                top: height * (1 - _margin) + 4,
+                child: Center(
+                  child: _Reason(view: view, onRetry: onRetry),
                 ),
-                // Below the track, so that it never lifts the title.
-                Positioned(
-                  left: 24,
-                  right: 24,
-                  top: height * (1 - _margin) + 4,
-                  child: Center(
-                    child: _Reason(view: view, onRetry: onRetry),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -320,13 +312,10 @@ class _Reason extends StatelessWidget {
                     ),
                   ),
                 ),
-                WavePressable(
-                  label: 'Try again',
+                WaveLink(
+                  text: 'Try again',
+                  style: type.small.copyWith(color: context.colors.textHi),
                   onTap: onRetry,
-                  builder: (context, states) => Text(
-                    'Try again',
-                    style: type.small.copyWith(color: context.colors.textHi),
-                  ),
                 ),
               ],
             ),

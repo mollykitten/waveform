@@ -394,7 +394,7 @@ void main() {
     container.read(playerControllerProvider.notifier).next();
     await tester.pumpAndSettle();
     expect(playing(), 't2');
-    await tester.tap(find.text('like'));
+    await tester.tap(find.text('Like'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(container.read(likedTracksProvider), contains('t1'));
@@ -532,7 +532,8 @@ void main() {
       'playing': null,
       'exhausted': null,
     };
-    for (final size in [const Size(1440, 900), const Size(960, 640)]) {
+    // The page of a 1440x900 and of a 960x640 window.
+    for (final size in [const Size(1184, 848), const Size(704, 588)]) {
       for (final scale in [1.0, 1.5]) {
         testWidgets('fits ${size.width.toInt()} at scale $scale', (
           tester,
