@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,42 +32,19 @@ class RecommendationsScreen extends ConsumerStatefulWidget {
 }
 
 class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
-  bool _starting = false;
-  int _epoch = 0;
-
   @override
   void initState() {
     super.initState();
     ref.read(coLikersJobProvider).start();
   }
 
-  @override
-  void dispose() {
-    _epoch++;
-    super.dispose();
-  }
-
-  Future<void> _start() async {
-    if (_starting ||
-        ref.read(waveControllerProvider).discovering ||
-        ref.read(recommendationsProvider).busy) {
-      return;
-    }
+  /// One search at a time: the controller is busy from the first moment.
+  void _start() {
     if (!ref.read(authControllerProvider).isAuthenticated) return;
-    final epoch = ++_epoch;
-    setState(() => _starting = true);
-    try {
-      await ref.read(waveControllerProvider.notifier).start();
-    } finally {
-      if (mounted && epoch == _epoch) setState(() => _starting = false);
-    }
+    unawaited(ref.read(waveControllerProvider.notifier).start());
   }
 
-  void _cancel() {
-    _epoch++;
-    ref.read(waveControllerProvider.notifier).cancel();
-    setState(() => _starting = false);
-  }
+  void _cancel() => ref.read(waveControllerProvider.notifier).cancel();
 
   _WaveView _view() {
     final result = ref.watch(recommendationsProvider);
@@ -87,10 +66,10 @@ class _RecommendationsScreenState extends ConsumerState<RecommendationsScreen> {
         track: track,
         playing: playing,
         source: item.source,
-        failure: wave.discovering ? null : result.error,
+        failure: wave.active || wave.discovering ? null : result.error,
       );
     }
-    if (_starting || wave.discovering || result.busy) return const _Searching();
+    if (wave.discovering || result.busy) return const _Searching();
     if (!authed) return const _SignedOut();
     if (result.error case final failure?) return _Failed(failure);
     return const _Ready();
@@ -331,11 +310,14 @@ class _Reason extends StatelessWidget {
               spacing: 8,
               children: [
                 Flexible(
-                  child: Text(
-                    waveFailureText(failure),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.small,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      waveFailureText(failure),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.small,
+                    ),
                   ),
                 ),
                 WavePressable(

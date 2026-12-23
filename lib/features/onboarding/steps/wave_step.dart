@@ -71,7 +71,25 @@ class _WaveStepState extends State<WaveStep> with TickerProviderStateMixin {
                 ),
               ),
             ),
-            Stage(clock: clock, delay: 240, child: const _WaveMark()),
+            // Where the ribbon parts, which is above the middle.
+            Positioned.fill(
+              bottom: 400 * (1 - 2 * ribbonCentre),
+              child: Center(
+                child: Stage(
+                  clock: clock,
+                  delay: 240,
+                  child: const _WaveMark(),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Stage(
+                clock: clock,
+                delay: 240,
+                child: const _WaveCaption(),
+              ),
+            ),
           ],
         ),
       ),
@@ -112,47 +130,43 @@ class _WaveMark extends StatelessWidget {
   const _WaveMark();
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            Icon(
-              Icons.play_arrow_rounded,
-              size: 48,
-              color: context.colors.textHi,
-            ),
-            const Text(
-              'my wave',
-              style: TextStyle(
-                fontSize: 44,
-                height: 1.1,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -1.8,
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 4),
-      SizedBox(
-        width: 290,
-        child: Text(
-          'an endless queue of real soundcloud tracks, picked from what you '
-          'like.',
-          textAlign: TextAlign.center,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        Icon(Icons.play_arrow_rounded, size: 48, color: context.colors.textHi),
+        const Text(
+          'my wave',
           style: TextStyle(
-            fontSize: 12,
-            height: 1.6,
-            color: context.colors.textMid,
+            fontSize: 44,
+            height: 1.1,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -1.8,
           ),
         ),
+      ],
+    ),
+  );
+}
+
+class _WaveCaption extends StatelessWidget {
+  const _WaveCaption();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 290,
+    child: Text(
+      'an endless queue of real soundcloud tracks, picked from what you '
+      'like.',
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 12,
+        height: 1.6,
+        color: context.colors.textMid,
       ),
-    ],
+    ),
   );
 }
 

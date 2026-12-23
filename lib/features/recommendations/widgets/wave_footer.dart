@@ -70,7 +70,17 @@ class WaveNowPlaying extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: 340),
             child: WaveTrackSlide(
               id: track.id,
-              child: _TrackNames(track: track),
+              child: _TrackNames(
+                track: track,
+                // From here, for a menu can outlive the names it came from.
+                onMenu: (position) => showTrackContextMenu(
+                  context: context,
+                  ref: ref,
+                  track: track,
+                  queue: null,
+                  globalPosition: position,
+                ),
+              ),
             ),
           ),
         ),
@@ -117,22 +127,16 @@ class WaveNowPlaying extends ConsumerWidget {
 }
 
 /// Title and artist, each a link. A right click opens the track's menu.
-class _TrackNames extends ConsumerWidget {
-  const _TrackNames({required this.track});
+class _TrackNames extends StatelessWidget {
+  const _TrackNames({required this.track, required this.onMenu});
 
   final Track track;
+  final ValueChanged<Offset> onMenu;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final type = context.type;
     final colors = context.colors;
-    void menu(Offset position) => showTrackContextMenu(
-      context: context,
-      ref: ref,
-      track: track,
-      queue: null,
-      globalPosition: position,
-    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -141,7 +145,7 @@ class _TrackNames extends ConsumerWidget {
           style: type.section,
           hovered: colors.textMid,
           onTap: () => context.push('/track/${track.id}'),
-          onSecondaryTap: menu,
+          onSecondaryTap: onMenu,
         ),
         _NameLink(
           text: track.artist,
@@ -150,7 +154,7 @@ class _TrackNames extends ConsumerWidget {
           onTap: track.artistHandle.isEmpty
               ? null
               : () => context.push('/artist/${track.artistHandle}'),
-          onSecondaryTap: menu,
+          onSecondaryTap: onMenu,
         ),
       ],
     );

@@ -61,20 +61,26 @@ class _WaveTrackSlideState extends State<WaveTrackSlide>
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    alignment: Alignment.center,
-    clipBehavior: Clip.none,
-    children: [
-      // The newcomer gives the size, what leaves only passes through.
-      for (final passage in _leaving)
-        Positioned.fill(
-          key: ObjectKey(passage),
-          child: IgnorePointer(
-            child: ExcludeSemantics(child: _moving(passage)),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Stack(
+      alignment: Alignment.center,
+      clipBehavior: Clip.none,
+      children: [
+        // The newcomer gives the size. What leaves keeps its own width.
+        for (final passage in _leaving)
+          Positioned.fill(
+            key: ObjectKey(passage),
+            child: OverflowBox(
+              minWidth: 0,
+              maxWidth: constraints.maxWidth,
+              child: IgnorePointer(
+                child: ExcludeSemantics(child: _moving(passage)),
+              ),
+            ),
           ),
-        ),
-      KeyedSubtree(key: ObjectKey(_current), child: _moving(_current)),
-    ],
+        KeyedSubtree(key: ObjectKey(_current), child: _moving(_current)),
+      ],
+    ),
   );
 
   Widget _moving(_Passage passage) => AnimatedBuilder(
