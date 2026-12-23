@@ -61,6 +61,7 @@ final tokenVerifierProvider = Provider<TokenVerifier>((ref) {
 
 /// Webview-executor для write-запросов (обход DataDome-403). Существует только
 /// когда пользователь залогинен и платформа десктопная; при MOCK — null.
+/// Само окно webview появляется лишь с первой операцией.
 /// Пересоздаётся при смене аккаунта (не при ротации токена) → свежая
 /// webview-сессия на аккаунт.
 final webviewApiExecutorProvider = Provider<WebviewApiExecutor?>((ref) {
@@ -97,10 +98,15 @@ final webviewApiExecutorProvider = Provider<WebviewApiExecutor?>((ref) {
     clientIdGetter: () => ids.get(),
     clientIdFor: ids.forToken,
     log: ref.watch(talkerProvider),
+    // Idle closing is macOS only: there the cookies, session ones included,
+    // outlive the last webview. On Windows the WebView2 browser process ends
+    // with its last controller, and on Linux cookies are kept in memory only;
+    // neither is known to keep the session, and both keep the window open.
+    idleTimeout: Platform.isMacOS
+        ? WebviewApiExecutor.defaultIdleTimeout
+        : null,
   );
   ref.onDispose(ex.dispose);
-  // Фоновый прогрев, чтобы первый лайк не ждал загрузки soundcloud.com.
-  ex.prewarm();
   return ex;
 });
 
