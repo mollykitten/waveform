@@ -1,11 +1,14 @@
 <!-- release.yml uses this file as the github release body. -->
 
-## waveform v0.6.0
+## waveform v0.6.1
 
-a new design: the side column holds the player and takes its colour from the
-cover that is playing, there is a light theme, and every screen is rebuilt. also
-media keys and now-playing on windows and linux, a listening heatmap, and
-accounts that stay signed in.
+a hotfix for 0.6.0:
+
+- **windows: tracks stuck at 0:00 with no sound** now play
+  ([issue 138](https://github.com/mollykitten/waveform/issues/138)).
+- the history tab shows what you played in waveform together with your
+  soundcloud history, and loads older plays as you scroll.
+
 see the [changelog](https://github.com/mollykitten/waveform/blob/main/CHANGELOG.md)
 for the full changes.
 
@@ -13,7 +16,7 @@ for the full changes.
 
 ### macos (12+)
 
-1. download `waveform-macos-v0.6.0.dmg` from the assets below.
+1. download `waveform-macos-v0.6.1.dmg` from the assets below.
 2. open the DMG and drag `Waveform.app` into applications.
 3. open waveform from applications.
 
@@ -26,9 +29,9 @@ later versions arrive through the built-in updater (sparkle).
 
 ### windows (when assets are attached)
 
-1. download `waveform-windows-v0.6.0-setup.exe` and run it. it installs per
+1. download `waveform-windows-v0.6.1-setup.exe` and run it. it installs per
    user, without admin rights, and updates itself through winsparkle.
-2. or download `waveform-windows-v0.6.0.zip`, extract the entire archive and
+2. or download `waveform-windows-v0.6.1.zip`, extract the entire archive and
    run `waveform_app.exe` with the extracted libraries and data beside it
    (no automatic updates).
 
@@ -37,11 +40,11 @@ the exact warning and available actions depend on the machine's policy.
 
 ### linux (when assets are attached)
 
-1. download `waveform-v0.6.0-x86_64.AppImage`, `chmod +x` it and run it.
+1. download `waveform-v0.6.1-x86_64.AppImage`, `chmod +x` it and run it.
    with `appimageupdatetool` installed it updates through zsync; without it
    the app points to this page.
-2. or download `waveform-linux-v0.6.0.tar.gz`, `mkdir -p ~/waveform`,
-   `tar xzf waveform-linux-v0.6.0.tar.gz -C ~/waveform` and run
+2. or download `waveform-linux-v0.6.1.tar.gz`, `mkdir -p ~/waveform`,
+   `tar xzf waveform-linux-v0.6.1.tar.gz -C ~/waveform` and run
    `~/waveform/waveform_app`; keep the bundled libraries and data beside it.
 
 system GTK, webkit2gtk 4.1, libsoup 3 and libmpv runtimes are required;
@@ -60,8 +63,9 @@ package names vary by distribution.
   gapless/crossfade until a local output is selected.
 - DRM playback is macos-only. without a device profile, encrypted-only
   tracks are unavailable and skipped; go+ tracks still need a subscription.
-- windows and linux playback (media_kit), installers and updaters have not
-  been verified on real machines yet.
+- installers and updaters on windows and linux have not been fully verified on
+  real machines yet.
+- the new history tab has not been checked against a live account yet.
 - this unofficial client uses soundcloud's undocumented `api-v2` and is not
   affiliated with soundcloud. use your own account and expect rough edges.
 
