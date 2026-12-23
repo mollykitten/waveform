@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/wave_colors.dart';
 import '../../app/theme/wave_motion.dart';
 import '../../app/theme/wave_shape.dart';
@@ -14,7 +13,7 @@ import 'wave_button.dart';
 /// A button inside a toast, for example "Open in Waveform".
 typedef ToastAction = ({String label, VoidCallback onTap});
 
-/// A short notice that rises over the player and leaves the same way. A click
+/// A short notice that rises from the bottom and leaves the same way. A click
 /// or Esc dismisses it; hovering or focusing keeps it.
 ///
 /// It lies outside the page, where Tab would never get, so the first Tab after
@@ -82,7 +81,7 @@ class _ToastStack extends StatelessWidget {
   Widget build(BuildContext context) => Positioned(
     left: 16,
     right: 16,
-    bottom: AppTheme.playerHeight + 16,
+    bottom: 16,
     child: Material(
       type: MaterialType.transparency,
       child: ListenableBuilder(
@@ -129,6 +128,14 @@ class _ToastCardState extends State<_ToastCard>
   FocusNode? _before;
   bool _offered = false;
 
+  /// The key press a toast has used, so that the one beside it does not.
+  static KeyEvent? _used;
+
+  KeyEventResult _use(KeyEvent event) {
+    _used = event;
+    return KeyEventResult.handled;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -139,18 +146,20 @@ class _ToastCardState extends State<_ToastCard>
   }
 
   KeyEventResult _key(KeyEvent event) {
-    if (event is! KeyDownEvent || _leaving) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent || _leaving || identical(event, _used)) {
+      return KeyEventResult.ignored;
+    }
     final inside = _button.hasFocus;
     if (event.logicalKey == LogicalKeyboardKey.escape && inside) {
       _leave();
-      return KeyEventResult.handled;
+      return _use(event);
     }
     if (event.logicalKey != LogicalKeyboardKey.tab) {
       return KeyEventResult.ignored;
     }
     if (inside) {
       _restoreFocus();
-      return KeyEventResult.handled;
+      return _use(event);
     }
     final target = _button.descendants
         .where((node) => node.canRequestFocus)
@@ -163,13 +172,14 @@ class _ToastCardState extends State<_ToastCard>
     _offered = true;
     _before = FocusManager.instance.primaryFocus;
     target.requestFocus();
-    return KeyEventResult.handled;
+    return _use(event);
   }
 
   void _restoreFocus() {
     final before = _before;
-    if (before?.context != null) {
-      before!.requestFocus();
+    // A node that left the tree keeps its context but has no parent.
+    if (before != null && before.parent != null && before.canRequestFocus) {
+      before.requestFocus();
     } else {
       _button.unfocus();
     }

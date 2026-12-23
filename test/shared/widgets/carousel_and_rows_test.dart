@@ -37,17 +37,17 @@ void main() {
     testWidgets('arrows page through it and stop at the ends', (tester) async {
       await pumpKit(tester, carousel(8));
       await tester.pump();
-      expect(arrow(tester, 'Back').onTap, isNull);
+      expect(arrow(tester, 'Scroll back').onTap, isNull);
       await tester.tap(find.byIcon(WaveIcons.forward));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(offset(tester), inExclusiveRange(0, 498));
       await tester.pumpAndSettle();
       expect(offset(tester), 498);
-      expect(arrow(tester, 'Back').onTap, isNotNull);
+      expect(arrow(tester, 'Scroll back').onTap, isNotNull);
       await tester.tap(find.byIcon(WaveIcons.forward));
       await tester.pumpAndSettle();
-      expect(arrow(tester, 'Forward').onTap, isNull);
+      expect(arrow(tester, 'Scroll forward').onTap, isNull);
     });
 
     testWidgets('no arrows when everything fits, no dead See all', (

@@ -53,9 +53,15 @@ class TrackWaveform extends ConsumerWidget {
           progress: progress,
           buffered: buffered,
           height: height,
-          markers: [
+          mirrored: true,
+          duration: duration == Duration.zero ? null : duration,
+          comments: [
             for (final comment in comments)
-              comment.fraction(duration.inMilliseconds),
+              WaveformComment(
+                fraction: comment.fraction(duration.inMilliseconds),
+                name: comment.author,
+                onTap: () => onComment(comment),
+              ),
           ],
           onSeek: position == null
               ? null

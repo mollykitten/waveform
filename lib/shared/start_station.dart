@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,8 +17,17 @@ String trackStationId(String trackId) =>
 String artistStationId(String userId) =>
     'soundcloud:system-playlists:artist-stations:$userId';
 
+class _Load {
+  _Load(this.name);
+
+  final String name;
+
+  /// Ends the wait for this load when another one takes its place.
+  final replaced = Completer<List<Track>?>();
+}
+
 class _Loading {
-  bool busy = false;
+  _Load? current;
 }
 
 final _loadingProvider = Provider<_Loading>((_) => _Loading());
@@ -41,8 +52,8 @@ Future<void> startStation(
   load: () => ref.read(soundcloudApiProvider).allPlaylistTracks(stationId),
 );
 
-/// Plays what [load] brings, from the top. One load at a time. A track the user
-/// picks meanwhile is left alone, and so is the current one when nothing could
+/// Plays what [load] brings, from the top. Another choice takes the place of the one
+/// that still loads; the same one again changes nothing. A track the user picks meanwhile is left alone, and so is the current one when nothing could
 /// be loaded: then [failed] is shown.
 Future<void> playLoaded(
   BuildContext context, {
@@ -54,8 +65,10 @@ Future<void> playLoaded(
   final container = ProviderScope.containerOf(context, listen: false);
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   final loading = container.read(_loadingProvider);
-  if (loading.busy) return;
-  loading.busy = true;
+  if (loading.current?.name == name) return;
+  final mine = _Load(name);
+  loading.current?.replaced.complete(null);
+  loading.current = mine;
 
   void sayFailed() {
     if (overlay != null) showToastOn(overlay, failed);
@@ -69,8 +82,8 @@ Future<void> playLoaded(
     }
   });
   try {
-    final tracks = await load();
-    if (userPicked) return;
+    final tracks = await Future.any([load(), mine.replaced.future]);
+    if (userPicked || tracks == null) return;
     if (tracks.isEmpty) return sayFailed();
     container
         .read(playerControllerProvider.notifier)
@@ -80,6 +93,6 @@ Future<void> playLoaded(
     sayFailed();
   } finally {
     watch.close();
-    loading.busy = false;
+    if (loading.current == mine) loading.current = null;
   }
 }

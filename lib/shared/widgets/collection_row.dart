@@ -32,6 +32,7 @@ class _CollectionRowState extends State<CollectionRow> {
   }
 
   Future<void> _play() async {
+    if (_loading) return;
     setState(() => _loading = true);
     await playCollection(context, _item);
     if (mounted) setState(() => _loading = false);
@@ -107,7 +108,7 @@ class _PlayGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => WavePressable(
-    onTap: loading ? null : onTap,
+    onTap: onTap,
     label: 'Play $title',
     builder: (context, _) => SizedBox.square(
       dimension: 30,

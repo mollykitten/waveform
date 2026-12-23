@@ -68,6 +68,7 @@ class _CollectionCardState extends State<CollectionCard> {
   }
 
   Future<void> _play() async {
+    if (_loading) return;
     final own = widget.onPlay;
     if (own != null) return own();
     setState(() => _loading = true);

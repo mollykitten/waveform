@@ -55,7 +55,8 @@ class WaveformView extends StatefulWidget {
   final ValueChanged<double>? onSeek;
   final double height;
 
-  /// Shows the time under the pointer and makes the arrows move by 5 seconds.
+  /// Shows the time under the pointer and makes the waveform a stop for Tab,
+  /// where the arrows move by 5 seconds.
   final Duration? duration;
 
   /// The large one of the track page: wide bars with a reflection under them.
@@ -93,6 +94,8 @@ class WaveformViewState extends State<WaveformView>
   @override
   void didUpdateWidget(WaveformView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The pointer area goes away without telling that the pointer left.
+    if (widget.onSeek == null) _drag = _hover = null;
     if (listEquals(oldWidget.bars, widget.bars)) return;
     final now = heights;
     final next = widget.bars.isEmpty
@@ -132,6 +135,10 @@ class WaveformViewState extends State<WaveformView>
                 ),
     ];
   }
+
+  /// Where the line under the pointer is drawn.
+  @visibleForTesting
+  double? get pointer => _drag ?? _hover;
 
   double get _step {
     final total = widget.duration?.inMilliseconds ?? 0;
@@ -205,6 +212,7 @@ class WaveformViewState extends State<WaveformView>
       onDecrease: () => _seek(widget.progress - _step),
       child: Focus(
         focusNode: _node,
+        canRequestFocus: widget.duration != null,
         includeSemantics: false,
         onKeyEvent: _key,
         onFocusChange: (_) => setState(() {}),
@@ -246,7 +254,7 @@ class WaveformViewState extends State<WaveformView>
             buffered: widget.buffered,
             markers: widget.markers,
             mirrored: widget.mirrored,
-            pointer: _drag ?? _hover,
+            pointer: pointer,
             played: colors.accent,
             loaded: colors.wave,
             rest: colors.waveLow,

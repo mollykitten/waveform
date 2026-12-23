@@ -75,10 +75,13 @@ class ApiStub extends MockSoundcloudApi {
   final asked = <String>[];
   List<Track> set = [sample('s1'), sample('s2')];
 
+  /// Answers instead of [set], for a load that takes its time.
+  Future<List<Track>>? pending;
+
   @override
   Future<List<Track>> allPlaylistTracks(String id) async {
     asked.add('playlist $id');
-    return set;
+    return await pending ?? set;
   }
 
   @override
