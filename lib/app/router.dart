@@ -16,27 +16,50 @@ import '../features/settings/settings_screen.dart';
 import '../features/stats/stats_screen.dart';
 import '../features/track/track_screen.dart';
 import '../shared/ui/kit_screen.dart';
+import '../shared/ui/ui.dart';
 import 'app_shell.dart';
 import 'theme/wave_motion.dart';
 
-/// Screens cross-fade in place; nothing moves.
-CustomTransitionPage<void> _page(BuildContext context, Widget child) {
-  final duration = MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : WaveMotion.page;
+/// The old screen goes first and the new one comes after it: a screen has no
+/// background of its own, so two at once would show through each other.
+final _enter = CurveTween(
+  curve: const Interval(0.35, 1, curve: WaveMotion.easeOut),
+);
+final _leave = Tween<double>(
+  begin: 1,
+  end: 0,
+).chain(CurveTween(curve: const Interval(0, 0.35)));
+
+/// A screen in the shell. The key makes every move between two screens a
+/// transition; without it a menu item would swap them in place.
+CustomTransitionPage<void> _page(
+  BuildContext context,
+  GoRouterState state,
+  Widget child,
+) {
+  final duration = _transition(MediaQuery.disableAnimationsOf(context));
   return AppTransitionPage(
+    key: state.pageKey,
     child: child,
     transitionDuration: duration,
     reverseTransitionDuration: duration,
-    transitionsBuilder: (context, animation, secondary, child) =>
-        FadeTransition(
-          opacity: MediaQuery.disableAnimationsOf(context)
-              ? const AlwaysStoppedAnimation(1)
-              : animation.drive(CurveTween(curve: WaveMotion.easeOut)),
+    transitionsBuilder: (context, animation, secondary, child) {
+      final still = MediaQuery.disableAnimationsOf(context);
+      const shown = AlwaysStoppedAnimation(1.0);
+      return FadeTransition(
+        opacity: still ? shown : secondary.drive(_leave),
+        child: FadeTransition(
+          opacity: still ? shown : animation.drive(_enter),
           child: child,
         ),
+      );
+    },
   );
 }
+
+/// What a key asked for does not animate.
+Duration _transition(bool reduced) =>
+    reduced || WaveInput.keyboard ? Duration.zero : WaveMotion.page;
 
 /// Tabs of the library that are gone, and what opens instead.
 const _movedTabs = {'overview': 'likes', 'stations': 'playlists'};
@@ -70,6 +93,13 @@ class _AppTransitionRoute extends PageRouteBuilder<void> {
       );
 
   AppTransitionPage get _page => settings as AppTransitionPage;
+
+  /// The way back is asked for later than the page was opened.
+  @override
+  bool didPop(void result) {
+    if (WaveInput.keyboard) controller?.reverseDuration = Duration.zero;
+    return super.didPop(result);
+  }
 
   @override
   void changedInternalState() {
@@ -108,30 +138,37 @@ final appRouter = GoRouter(
       builder: (context, state, child) =>
           AppShell(uri: state.uri, child: child),
       routes: [
-        GoRoute(path: '/', pageBuilder: (c, s) => _page(c, const HomeScreen())),
+        GoRoute(
+          path: '/',
+          pageBuilder: (c, s) => _page(c, s, const HomeScreen()),
+        ),
         GoRoute(
           path: '/recommendations',
-          pageBuilder: (c, s) => _page(c, const RecommendationsScreen()),
+          pageBuilder: (c, s) => _page(c, s, const RecommendationsScreen()),
         ),
         GoRoute(
           path: '/feed',
-          pageBuilder: (c, s) => _page(c, const FeedScreen()),
+          pageBuilder: (c, s) => _page(c, s, const FeedScreen()),
         ),
         GoRoute(
           path: '/library',
           redirect: _redirectMovedTab,
-          pageBuilder: (c, s) =>
-              _page(c, LibraryScreen(initialTab: s.uri.queryParameters['tab'])),
+          pageBuilder: (c, s) => _page(
+            c,
+            s,
+            LibraryScreen(initialTab: s.uri.queryParameters['tab']),
+          ),
         ),
         GoRoute(
           path: '/track/:id',
           pageBuilder: (c, s) =>
-              _page(c, TrackScreen(trackId: s.pathParameters['id']!)),
+              _page(c, s, TrackScreen(trackId: s.pathParameters['id']!)),
         ),
         GoRoute(
           path: '/artist/:handle',
           pageBuilder: (c, s) => _page(
             c,
+            s,
             ArtistScreen(
               handle: Uri.decodeComponent(s.pathParameters['handle']!),
             ),
@@ -139,28 +176,31 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/search',
-          pageBuilder: (c, s) =>
-              _page(c, SearchScreen(query: s.uri.queryParameters['q'] ?? '')),
+          pageBuilder: (c, s) => _page(
+            c,
+            s,
+            SearchScreen(query: s.uri.queryParameters['q'] ?? ''),
+          ),
         ),
         GoRoute(
           path: '/playlist/:id',
           pageBuilder: (c, s) =>
-              _page(c, PlaylistScreen(id: s.pathParameters['id']!)),
+              _page(c, s, PlaylistScreen(id: s.pathParameters['id']!)),
         ),
         GoRoute(
           path: '/settings',
-          pageBuilder: (c, s) => _page(c, const SettingsScreen()),
+          pageBuilder: (c, s) => _page(c, s, const SettingsScreen()),
         ),
         GoRoute(
           path: '/stats',
-          pageBuilder: (c, s) => _page(c, const StatsScreen()),
+          pageBuilder: (c, s) => _page(c, s, const StatsScreen()),
         ),
       ],
     ),
     // Онбординг первого запуска — вне shell, на весь экран.
     GoRoute(
       path: '/welcome',
-      pageBuilder: (c, s) => _page(c, const OnboardingScreen()),
+      pageBuilder: (c, s) => _page(c, s, const OnboardingScreen()),
     ),
     // Экран логов — вне shell (на весь экран, без TopBar/плеера).
     GoRoute(path: '/logs', builder: (c, s) => const LogsScreen()),

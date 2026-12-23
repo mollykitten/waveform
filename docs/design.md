@@ -30,7 +30,7 @@ icons are phosphor, through `WaveIcons`
 
 ## motion
 
-every duration and curve is in [`WaveMotion`](../lib/app/theme/wave_motion.dart): 120 ms press and hover, 140 to 280 for things that open or swap, 400 for colour. enter with `easeOut`, move with `easeInOut`. things you trigger from the keyboard don't animate. with reduced motion on, movement goes away and fades stay short
+every duration and curve is in [`WaveMotion`](../lib/app/theme/wave_motion.dart): 120 ms press and hover, 140 to 280 for things that open or swap, 400 for colour. enter with `easeOut`, move with `easeInOut`. between screens the old one leaves before the new one shows, because pages have no background of their own. things you trigger from the keyboard don't animate. with reduced motion on, movement goes away and fades stay short
 
 ## ui kit
 

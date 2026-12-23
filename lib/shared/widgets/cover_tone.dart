@@ -11,6 +11,7 @@ import '../../core/cover/cover_palette.dart';
 import '../../core/cover/cover_providers.dart';
 import '../../core/cover/cover_seed.dart';
 import '../../features/player/player_controller.dart';
+import '../ui/ui.dart';
 
 export '../../app/theme/appearance_prefs.dart' show coverColorProvider;
 
@@ -158,7 +159,10 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
   void didUpdateWidget(_Tint old) {
     super.didUpdateWidget(old);
     if (old.active != widget.active) {
-      _moveFromShown(WaveMotion.page, WaveMotion.easeOut);
+      _moveFromShown(
+        WaveInput.keyboard ? Duration.zero : WaveMotion.page,
+        WaveMotion.easeOut,
+      );
     } else if (widget.active && old.seed != widget.seed) {
       _moveFromShown();
     }

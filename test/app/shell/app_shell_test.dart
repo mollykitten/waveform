@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +18,8 @@ import 'package:waveform_app/core/audio/audio_engine.dart';
 import 'package:waveform_app/core/log/talker.dart';
 import 'package:waveform_app/features/home/mock_tracks.dart';
 import 'package:waveform_app/features/omnibox/omnibox_providers.dart';
+import 'package:waveform_app/features/home/home_screen.dart';
+import 'package:waveform_app/features/settings/settings_screen.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/features/player/widgets/sidebar_player.dart';
 import 'package:waveform_app/features/player/widgets/volume_button.dart';
@@ -262,6 +266,42 @@ void main() {
     await tester.pump();
     expect(player.upcomingTracks, isEmpty);
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'queue empty');
+    await close(tester);
+  });
+
+  testWidgets('two screens never show through each other', (tester) async {
+    await pumpShell(tester);
+    double shown(Type screen) => tester
+        .widgetList<FadeTransition>(
+          find.ancestor(
+            of: find.byType(screen, skipOffstage: false),
+            matching: find.byType(FadeTransition, skipOffstage: false),
+          ),
+        )
+        .fold(1, (all, fade) => all * fade.opacity.value);
+
+    Future<void> watch(Type from, Type to) async {
+      var both = 0;
+      var faded = 0;
+      for (var frame = 0; frame < 20; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final old = find.byType(from, skipOffstage: false).evaluate();
+        if (old.isEmpty) break;
+        final (a, b) = (shown(from), shown(to));
+        if (a > 0 && b > 0) both++;
+        if (a > 0 && a < 1 || b > 0 && b < 1) faded++;
+      }
+      expect(both, 0, reason: '$from to $to');
+      expect(faded, greaterThan(3), reason: '$from to $to');
+      await settle(tester);
+    }
+
+    appRouter.go('/stats');
+    await watch(HomeScreen, StatsScreen);
+    unawaited(appRouter.push('/settings'));
+    await watch(StatsScreen, SettingsScreen);
+    appRouter.pop();
+    await watch(SettingsScreen, StatsScreen);
     await close(tester);
   });
 
