@@ -32,7 +32,7 @@ class LogsScreen extends ConsumerWidget {
           child: Padding(
             // Below the window buttons, which macOS draws over the page.
             padding: EdgeInsets.only(
-              top: Theme.of(context).platform == TargetPlatform.macOS ? 28 : 0,
+              top: Theme.of(context).platform == TargetPlatform.macOS ? 40 : 0,
             ),
             child: TalkerBuilder(
               talker: talker,

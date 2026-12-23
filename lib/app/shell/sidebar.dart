@@ -81,7 +81,9 @@ class _TitleZone extends StatelessWidget {
         child: Align(
           alignment: Alignment.centerLeft,
           child: Padding(
-            padding: EdgeInsets.only(left: mac ? 90 : 20),
+            padding: EdgeInsets.only(
+              left: mac ? ShellLayout.macButtonsWidth : 20,
+            ),
             child: WaveLogo(color: logoColor),
           ),
         ),

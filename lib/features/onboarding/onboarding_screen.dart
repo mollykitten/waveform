@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../app/shell/shell_layout.dart';
 import '../../app/theme/wave_colors.dart';
 import '../../app/theme/wave_motion.dart';
 import '../../shared/ui/ui.dart';
@@ -202,11 +203,14 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 52,
+    height: ShellLayout.barHeight,
     child: DragToMoveArea(
       child: Padding(
         // macOS keeps its window buttons in the left corner.
-        padding: EdgeInsets.only(left: Platform.isMacOS ? 88 : 24, right: 8),
+        padding: EdgeInsets.only(
+          left: Platform.isMacOS ? ShellLayout.macButtonsWidth : 24,
+          right: 8,
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

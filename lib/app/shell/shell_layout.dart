@@ -6,6 +6,10 @@ abstract final class ShellLayout {
   /// Height of the top bar and of the zone above the sidebar navigation.
   static const double barHeight = 52;
 
+  /// What macOS window buttons take in the left corner, the gap to the logo
+  /// included. `MainFlutterWindow.swift` centres them in [barHeight].
+  static const double macButtonsWidth = 96;
+
   /// 300 of content between margins of 20.
   static const double railWidth = 340;
 
