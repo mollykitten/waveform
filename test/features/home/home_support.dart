@@ -125,12 +125,14 @@ class HomeApi extends MockSoundcloudApi {
     this.empty = false,
     this.gate,
     this.outcome = LikeOutcome.ok,
+    this.entries,
   });
 
   bool failing;
   final bool empty;
-  final Completer<void>? gate;
+  Completer<void>? gate;
   LikeOutcome outcome;
+  final List<FeedPost>? entries;
   final asked = <String>[];
 
   Future<T> _answer<T>(String what, T value) async {
@@ -194,7 +196,7 @@ class HomeApi extends MockSoundcloudApi {
 
   @override
   Future<List<FeedPost>> feed() =>
-      _answer('feed', empty ? <FeedPost>[] : posts);
+      _answer('feed', empty ? <FeedPost>[] : entries ?? posts);
 
   @override
   Future<LikeOutcome> setLiked(String trackId, bool like) async {
@@ -220,6 +222,7 @@ class WaveSpy extends WaveController {
 
   final String? owned;
   int starts = 0;
+  Completer<void>? gate;
 
   @override
   WaveState build() => WaveState(active: owned != null);
@@ -228,7 +231,10 @@ class WaveSpy extends WaveController {
   bool ownsTrack(String trackId) => trackId == owned;
 
   @override
-  Future<void> start() async => starts++;
+  Future<void> start() async {
+    starts++;
+    await gate?.future;
+  }
 }
 
 class HomeStage {
@@ -257,6 +263,7 @@ Future<HomeStage> pumpHome(
   PlayerState player = const PlayerState(),
   double textScale = 1,
   WaveSpy? wave,
+  HomeApi? signedOutApi,
 }) async {
   WaveInput.keyboard = false;
   tester.view.physicalSize = size;
@@ -266,7 +273,13 @@ Future<HomeStage> pumpHome(
   final source = api ?? HomeApi();
   final container = ProviderContainer(
     overrides: [
-      soundcloudApiProvider.overrideWithValue(source),
+      // Like the real one, it is another api for another account.
+      soundcloudApiProvider.overrideWith((ref) {
+        final signedIn = ref.watch(
+          authControllerProvider.select((auth) => auth.isAuthenticated),
+        );
+        return signedIn ? source : signedOutApi ?? source;
+      }),
       playerControllerProvider.overrideWith(() => spy),
       likedTracksProvider.overrideWith(StubLikedTracks.new),
       repostedTracksProvider.overrideWith(_NoReposts.new),

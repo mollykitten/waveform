@@ -121,11 +121,11 @@ void main() {
     expect(find.textContaining('Nothing playing.'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('mixed for you'),
+      find.text('Mixed for you'),
       300,
       scrollable: pageScrollable(),
     );
-    expect(find.text('mixed for you'), findsOneWidget);
+    expect(find.text('Mixed for you'), findsOneWidget);
   });
 
   testWidgets('Playing a track from its page starts playback', (tester) async {
@@ -169,11 +169,11 @@ void main() {
     expect(find.text('from your stream'), findsNothing);
     // Карусели на месте.
     await tester.scrollUntilVisible(
-      find.text('mixed for you'),
+      find.text('Mixed for you'),
       300,
       scrollable: pageScrollable(),
     );
-    expect(find.text('mixed for you'), findsOneWidget);
+    expect(find.text('Mixed for you'), findsOneWidget);
   });
 
   testWidgets('Tapping a track title opens the track screen', (tester) async {
@@ -237,7 +237,10 @@ void main() {
     await tester.tap(find.text('Likes'));
     await load(tester);
 
-    expect(find.text('your library'), findsOneWidget);
+    expect(
+      find.text('Sign in to see your likes, playlists and history'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Login/logout toggles the account UI', (tester) async {

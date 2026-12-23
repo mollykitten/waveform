@@ -61,6 +61,25 @@ class GridSection extends StatefulWidget {
 class _GridSectionState extends State<GridSection> {
   bool _open = false;
 
+  /// The page forgets sections that are far off screen; this outlives them.
+  Object get _place => ('unfolded', widget.title);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final kept = PageStorage.maybeOf(
+      context,
+    )?.readState(context, identifier: _place);
+    if (kept is bool) _open = kept;
+  }
+
+  void _toggle() {
+    setState(() => _open = !_open);
+    PageStorage.maybeOf(
+      context,
+    )?.writeState(context, _open, identifier: _place);
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -84,7 +103,7 @@ class _GridSectionState extends State<GridSection> {
                 : folds
                 ? (_open ? 'Show less' : 'See all')
                 : null,
-            onAction: widget.onSeeAll ?? () => setState(() => _open = !_open),
+            onAction: widget.onSeeAll ?? _toggle,
           ),
           SizedBox(height: widget.headerGap),
           for (var from = 0; from < shown; from += columns) ...[

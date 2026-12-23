@@ -111,6 +111,7 @@ class _Feed extends ConsumerWidget {
             value: ref.watch(feedProvider),
             failed: "Couldn't load your feed",
             onRetry: () => ref.invalidate(feedProvider),
+            keep: (posts) => posts.isNotEmpty,
             skeleton: const _FeedSkeleton(),
             data: (posts) => WaveSwap(
               id: tab,

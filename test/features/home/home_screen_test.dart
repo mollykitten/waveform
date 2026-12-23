@@ -114,6 +114,29 @@ void main() {
     expect(stage.place, '/');
   });
 
+  testWidgets('the wave keeps starting when there are no links', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final wave = WaveSpy()..gate = Completer<void>();
+    await pumpHome(
+      tester,
+      const HomeScreen(),
+      wave: wave,
+      api: HomeApi(empty: true, gate: gate),
+    );
+    await tester.tap(_play('Play My wave'));
+    await tester.pump();
+
+    gate.complete();
+    await settle(tester);
+
+    final button = tester.widget<WavePlayButton>(_play('Play My wave'));
+    expect(button.loading, isTrue);
+    wave.gate!.complete();
+    await settle(tester);
+  });
+
   testWidgets('the wave button pauses a wave that plays', (tester) async {
     final wave = WaveSpy(owned: 's0');
     final stage = await pumpHome(
@@ -198,6 +221,33 @@ void main() {
     await tester.tap(find.text('Show less'));
     await settle(tester);
     expect(find.text('Last shelf item'), findsNothing);
+  });
+
+  testWidgets('an unfolded shelf stays so when it was scrolled away', (
+    tester,
+  ) async {
+    await pumpHome(tester, const HomeScreen(), size: const Size(704, 588));
+    final list = find.byType(ListView).first;
+    final page = find
+        .descendant(of: list, matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('More of what you like'),
+      200,
+      scrollable: page,
+    );
+    await tester.ensureVisible(find.text('More of what you like'));
+    await settle(tester);
+    await tester.tap(find.text('See all').last);
+    await settle(tester);
+
+    await tester.drag(list, const Offset(0, 4000));
+    await settle(tester);
+    expect(find.text('More of what you like'), findsNothing);
+    await tester.drag(list, const Offset(0, -4000));
+    await settle(tester);
+
+    expect(find.text('Last shelf item'), findsOneWidget);
   });
 
   testWidgets('cards open their playlist and artist', (tester) async {
@@ -289,6 +339,28 @@ void main() {
     await settle(tester);
     expect(find.byType(LoggedOutView), findsNothing);
     expect(find.byType(WaveTile), findsOneWidget);
+  });
+
+  testWidgets('nothing of the old account is left after signing out', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final stage = await pumpHome(
+      tester,
+      const HomeScreen(),
+      signedOutApi: HomeApi(failing: true, gate: gate),
+    );
+    expect(find.text('More of what you like'), findsOneWidget);
+
+    stage.container.read(authControllerProvider.notifier).signOut();
+    await settle(tester);
+    expect(find.text('More of what you like'), findsNothing);
+    expect(find.byType(WaveSkeleton), findsWidgets);
+
+    gate.complete();
+    await settle(tester);
+    expect(find.text('More of what you like'), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('the chart plays, unfolds and the invitation signs in', (

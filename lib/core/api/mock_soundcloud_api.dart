@@ -16,14 +16,14 @@ class MockSoundcloudApi implements SoundcloudApi {
   Future<HomeData> home() => _delayed((
     stream: Mock.stream,
     shelves: const [
-      (title: 'more of what you like', items: Mock.moreYouLike),
-      (title: 'recently played', items: Mock.recentlyPlayed),
-      (title: 'mixed for you', items: Mock.mixedForYou),
-      (title: 'albums for you', items: Mock.albums),
-      (title: 'discover with stations', items: Mock.stations),
-      (title: 'liked by', items: Mock.likedBy),
-      (title: 'made for you', items: Mock.madeForYou),
-      (title: 'new crew, suggested for you', items: Mock.newCrew),
+      (title: 'More of what you like', items: Mock.moreYouLike),
+      (title: 'Recently played', items: Mock.recentlyPlayed),
+      (title: 'Mixed for you', items: Mock.mixedForYou),
+      (title: 'Albums for you', items: Mock.albums),
+      (title: 'Discover with stations', items: Mock.stations),
+      (title: 'Liked by', items: Mock.likedBy),
+      (title: 'Made for you', items: Mock.madeForYou),
+      (title: 'New crew, suggested for you', items: Mock.newCrew),
     ],
     // The mock account is signed out on the rail, so the chart is filled.
     trending: Mock.tracks,

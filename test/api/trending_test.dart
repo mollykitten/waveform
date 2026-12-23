@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_http.dart';
 
-const _shelfTitle = 'selection';
+const _shelfTitle = 'Selection';
 
 Map<String, Object?> _routes([Map<String, Object?> extra = const {}]) => {
   '/me': {'id': 7},
@@ -53,4 +53,28 @@ void main() {
       expect(home.shelves.map((s) => s.title), [_shelfTitle]);
     });
   }
+
+  test('shelf titles keep their case and start with a capital', () async {
+    Map<String, Object?> shelf(String title) => {
+      'title': title,
+      'items': collectionOf([playlistJson(3)]),
+    };
+    final http = FakeHttp(
+      _routes({
+        '/mixed-selections': collectionOf([
+          shelf('more of what you like'),
+          shelf('Mixed for DJ Kira'),
+          shelf('новинки UK Garage'),
+        ]),
+      }),
+    );
+
+    final home = await fakeApi(http).home();
+
+    expect(home.shelves.map((s) => s.title), [
+      'More of what you like',
+      'Mixed for DJ Kira',
+      'Новинки UK Garage',
+    ]);
+  });
 }

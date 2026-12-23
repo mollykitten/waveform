@@ -34,9 +34,10 @@ class _WaveTileState extends ConsumerState<WaveTile> {
         ref.read(recommendationsProvider).busy) {
       return;
     }
+    final wave = ref.read(waveControllerProvider.notifier);
     setState(() => _starting = true);
     try {
-      await ref.read(waveControllerProvider.notifier).start();
+      await wave.start();
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -46,14 +47,12 @@ class _WaveTileState extends ConsumerState<WaveTile> {
     showToast(
       context,
       waveFailureText(failure),
-      action: (label: 'Try again', onTap: _retry),
+      action: (label: 'Try again', onTap: () => _retry(wave)),
     );
   }
 
   /// The toast can outlive the tile.
-  void _retry() {
-    if (mounted) _start();
-  }
+  void _retry(WaveController wave) => mounted ? _start() : wave.start();
 
   @override
   Widget build(BuildContext context) {

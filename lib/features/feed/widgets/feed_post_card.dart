@@ -6,7 +6,6 @@ import '../../../app/theme/wave_icons.dart';
 import '../../../app/theme/wave_type.dart';
 import '../../../core/api/liked_tracks.dart';
 import '../../../core/api/reposted_tracks.dart';
-import '../../../core/api/soundcloud_api.dart';
 import '../../../shared/action_feedback.dart';
 import '../../../shared/format.dart';
 import '../../../shared/models/feed_post.dart';
@@ -18,6 +17,7 @@ import '../../../shared/widgets/go_plus_badge.dart';
 import '../../../shared/widgets/live_waveform.dart';
 import '../../../shared/widgets/track_context_menu.dart';
 import '../../player/player_controller.dart';
+import '../feed_counts.dart';
 import '../feed_people.dart';
 
 /// A post of the feed: who brought it, the track with its waveform and what
@@ -247,47 +247,20 @@ class _Actions extends ConsumerStatefulWidget {
 class _ActionsState extends ConsumerState<_Actions> {
   final _more = GlobalKey();
 
-  /// What this session added to the counts of the post; taken back when
-  /// SoundCloud refuses.
-  int _likes = 0;
-  int _reposts = 0;
-
   Track get _track => widget.post.track;
 
-  @override
-  void didUpdateWidget(_Actions old) {
-    super.didUpdateWidget(old);
-    if (old.post == widget.post) return;
-    _likes = 0;
-    _reposts = 0;
-  }
-
   Future<void> _toggleLike() async {
-    final post = widget.post;
-    final step = ref.read(likedTracksProvider).contains(_track.id) ? -1 : 1;
-    setState(() => _likes += step);
     final outcome = await ref
         .read(likedTracksProvider.notifier)
         .toggle(_track.id, track: _track);
-    if (!mounted) return;
-    if (outcome != LikeOutcome.ok && post == widget.post) {
-      setState(() => _likes -= step);
-    }
-    showWriteOutcome(context, outcome, verb: 'like');
+    if (mounted) showWriteOutcome(context, outcome, verb: 'like');
   }
 
   Future<void> _toggleRepost() async {
-    final post = widget.post;
-    final step = ref.read(repostedTracksProvider).contains(_track.id) ? -1 : 1;
-    setState(() => _reposts += step);
     final outcome = await ref
         .read(repostedTracksProvider.notifier)
         .toggle(_track.id);
-    if (!mounted) return;
-    if (outcome != LikeOutcome.ok && post == widget.post) {
-      setState(() => _reposts -= step);
-    }
-    showWriteOutcome(context, outcome, verb: 'repost');
+    if (mounted) showWriteOutcome(context, outcome, verb: 'repost');
   }
 
   void _menu() {
@@ -309,8 +282,12 @@ class _ActionsState extends ConsumerState<_Actions> {
     final reposted = ref.watch(
       repostedTracksProvider.select((ids) => ids.contains(_track.id)),
     );
-    final likes = Fmt.count(_track.likes + _likes);
-    final reposts = Fmt.count(_track.reposts + _reposts);
+    int change(NotifierProvider<CountChanges, Map<String, int>> changes) =>
+        ref.watch(changes.select((all) => all[_track.id] ?? 0));
+    final likes = Fmt.count(_track.likes + change(feedLikeChangesProvider));
+    final reposts = Fmt.count(
+      _track.reposts + change(feedRepostChangesProvider),
+    );
     final comments = Fmt.count(widget.post.comments);
     return Row(
       spacing: 12,

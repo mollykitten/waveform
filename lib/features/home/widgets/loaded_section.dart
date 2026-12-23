@@ -15,6 +15,7 @@ class LoadedSection<T> extends StatelessWidget {
     required this.failed,
     required this.onRetry,
     required this.data,
+    this.keep,
   });
 
   final AsyncValue<T> value;
@@ -25,13 +26,20 @@ class LoadedSection<T> extends StatelessWidget {
   final VoidCallback onRetry;
   final Widget Function(T data) data;
 
+  /// Whether this content is worth keeping on screen while it is refreshed.
+  final bool Function(T data)? keep;
+
   @override
   Widget build(BuildContext context) {
     final (id, child) = value.when(
-      // Content stays while it is refreshed; a failure gives way to the
-      // skeleton, so that Try again is seen to do something.
-      skipLoadingOnRefresh: value.hasValue,
-      skipError: true,
+      // Content stays while it is refreshed, but not when its source changed:
+      // it may belong to another account. A failure is always shown, and gives
+      // way to the skeleton, so that Try again is seen to do something.
+      skipLoadingOnRefresh: switch (value) {
+        AsyncValue(hasError: true) => false,
+        AsyncValue(:final value?) => keep?.call(value) ?? true,
+        _ => false,
+      },
       loading: () => ('loading', skeleton),
       error: (_, _) => (
         'failed',
