@@ -792,16 +792,16 @@ class HttpSoundcloudApi implements SoundcloudApi {
     // only required part, are awaited first.
     final albums = _userPlaylists(user.id, albums: true);
     final playlists = _userPlaylists(user.id);
-    final popular = _publicOrEmpty('top tracks', () => _topTracks(user.id));
+    final popular = _publicOrEmpty(
+      'top tracks',
+      () => _topTracks('${user.id}'),
+    );
     final similar = _publicOrEmpty(
       'related artists',
       () => _relatedArtists(user.id),
     );
     final links = _publicOrEmpty('web profiles', () => _webProfiles(user.id));
-    final tracks = _page(
-      await _get('/users/${user.id}/tracks', {'limit': 20}),
-      TrackDto.fromJson,
-    ).mapList((d) => d.toDomain());
+    final tracks = await _latestTracks('${user.id}');
     return (
       artist: user.toDomain(),
       tracks: tracks,
@@ -813,7 +813,25 @@ class HttpSoundcloudApi implements SoundcloudApi {
     );
   }
 
-  Future<List<Track>> _topTracks(int userId) async {
+  @override
+  Future<Artist> artistByHandle(String handle) async =>
+      (await _resolveUser(handle)).toDomain();
+
+  @override
+  Future<List<Track>> artistTracks(String artistId) async {
+    final popular = await _publicOrEmpty(
+      'top tracks',
+      () => _topTracks(artistId),
+    );
+    return popular.isEmpty ? _latestTracks(artistId) : popular;
+  }
+
+  Future<List<Track>> _latestTracks(String userId) async => _page(
+    await _get('/users/$userId/tracks', {'limit': 20}),
+    TrackDto.fromJson,
+  ).mapList((d) => d.toDomain());
+
+  Future<List<Track>> _topTracks(String userId) async {
     final data = await _get('/users/$userId/toptracks', {'limit': 10});
     // The server ignores `limit` here.
     return _page(

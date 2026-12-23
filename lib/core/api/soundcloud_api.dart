@@ -87,6 +87,14 @@ abstract interface class SoundcloudApi {
   Future<List<Track>> relatedTracks(String id);
 
   Future<ArtistProfile> artistProfile(String handle);
+
+  /// Who is behind [handle], without what [artistProfile] adds.
+  Future<Artist> artistByHandle(String handle);
+
+  /// The most popular tracks of the user [artistId], ten at most; the latest
+  /// ones when SoundCloud names none.
+  Future<List<Track>> artistTracks(String artistId);
+
   Future<SearchResults> search(String query);
   Future<PlaylistDetail> playlist(String id);
 

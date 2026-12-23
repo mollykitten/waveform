@@ -43,8 +43,22 @@ class PageApi extends MockSoundcloudApi {
   @override
   Future<TrackDetail> trackDetail(String id) => onTrack!(id);
 
+  /// How often the whole profile was asked for.
+  int profiles = 0;
+
   @override
-  Future<ArtistProfile> artistProfile(String handle) => onArtist!(handle);
+  Future<ArtistProfile> artistProfile(String handle) {
+    profiles++;
+    return onArtist!(handle);
+  }
+
+  @override
+  Future<Artist> artistByHandle(String handle) async =>
+      (await onArtist!(handle)).artist;
+
+  @override
+  Future<List<Track>> artistTracks(String artistId) async =>
+      (await onArtist!(artistId)).popular;
 
   @override
   Future<({List<Track> tracks, String? nextHref})> userRepostsPage(

@@ -160,7 +160,7 @@ class _TrackActionsState extends ConsumerState<TrackActions> {
 }
 
 /// The track itself does not say who its author is by id, so the button comes
-/// with their profile, and stays away when that fails.
+/// with their account, and stays away when that fails.
 class _FollowAuthor extends ConsumerWidget {
   const _FollowAuthor({required this.handle});
 
@@ -168,12 +168,12 @@ class _FollowAuthor extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(artistProfileProvider(handle)).asData?.value;
+    final artist = ref.watch(artistProvider(handle)).asData?.value;
     return WaveSwap(
-      id: profile != null,
-      child: profile == null
+      id: artist != null,
+      child: artist == null
           ? const SizedBox.shrink()
-          : FollowButton(artist: profile.artist),
+          : FollowButton(artist: artist),
     );
   }
 }
