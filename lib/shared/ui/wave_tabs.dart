@@ -57,7 +57,7 @@ class _WaveTabsState extends State<WaveTabs> {
       LogicalKeyboardKey.end => last,
       _ => null,
     };
-    if (target == null) return KeyEventResult.ignored;
+    if (target == null || WaveInput.modified) return KeyEventResult.ignored;
     if (event is! KeyUpEvent) {
       final next = target.clamp(0, last);
       WaveInput.keyboard = true;

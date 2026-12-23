@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/wave_motion.dart';
+import 'wave_pressable.dart';
 
 /// Play and pause as one shape that flows from one into the other.
 class WavePlayPauseIcon extends StatefulWidget {
@@ -28,12 +29,20 @@ class _WavePlayPauseIconState extends State<WavePlayPauseIcon>
   );
 
   @override
+  void initState() {
+    super.initState();
+    WaveInput.watch();
+  }
+
+  @override
   void didUpdateWidget(WavePlayPauseIcon old) {
     super.didUpdateWidget(old);
     if (old.playing == widget.playing) return;
     _morph.animateTo(
       widget.playing ? 1 : 0,
-      duration: WaveMotion.move(context, WaveMotion.swap),
+      duration: WaveInput.keyboard
+          ? Duration.zero
+          : WaveMotion.move(context, WaveMotion.swap),
       curve: Curves.easeInOut,
     );
   }

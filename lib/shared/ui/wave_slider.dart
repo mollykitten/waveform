@@ -56,6 +56,12 @@ class _WaveSliderState extends State<WaveSlider> {
   double get _step => widget.step ?? _range / 20;
 
   @override
+  void initState() {
+    super.initState();
+    WaveInput.watch();
+  }
+
+  @override
   void dispose() {
     _node.dispose();
     super.dispose();
@@ -95,7 +101,9 @@ class _WaveSliderState extends State<WaveSlider> {
       LogicalKeyboardKey.end => widget.max,
       _ => null,
     };
-    if (target == null || !_enabled) return KeyEventResult.ignored;
+    if (target == null || !_enabled || WaveInput.modified) {
+      return KeyEventResult.ignored;
+    }
     if (event is! KeyUpEvent) {
       WaveInput.keyboard = true;
       _commit(target);

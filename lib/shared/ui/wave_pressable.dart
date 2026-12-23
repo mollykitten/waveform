@@ -25,8 +25,40 @@ class WaveStates {
 
 /// Whether the latest activation came from the keyboard. Keyboard actions are
 /// not animated, so elements read this before they move.
+///
+/// It watches the whole window, so shortcuts outside the kit count too.
 abstract final class WaveInput {
   static bool keyboard = false;
+  static bool _routed = false;
+
+  /// Starts watching. Every element that reads [keyboard] calls it.
+  static void watch() {
+    // Removing first keeps one handler however often this is called.
+    HardwareKeyboard.instance
+      ..removeHandler(_onKey)
+      ..addHandler(_onKey);
+    if (_routed) return;
+    _routed = true;
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+  }
+
+  static bool _onKey(KeyEvent event) {
+    if (event is! KeyUpEvent) keyboard = true;
+    return false;
+  }
+
+  static void _onPointer(PointerEvent event) {
+    if (event is PointerDownEvent) keyboard = false;
+  }
+
+  /// Whether a shortcut modifier is held: such a key belongs to the window.
+  static bool get modified {
+    final keys = HardwareKeyboard.instance;
+    return keys.isShiftPressed ||
+        keys.isMetaPressed ||
+        keys.isControlPressed ||
+        keys.isAltPressed;
+  }
 }
 
 /// Shows the subtree in a fixed state, for the `/kit` screen and its captures.
@@ -126,6 +158,12 @@ class _WavePressableState extends State<WavePressable>
   bool get _enabled => widget.onTap != null;
 
   @override
+  void initState() {
+    super.initState();
+    WaveInput.watch();
+  }
+
+  @override
   void didUpdateWidget(WavePressable old) {
     super.didUpdateWidget(old);
     if (!_enabled && _down) _release();
@@ -163,12 +201,16 @@ class _WavePressableState extends State<WavePressable>
 
   void _pointerDown(PointerDownEvent event) {
     if (_claimedPointer == event.pointer) return;
-    _claimedPointer = event.pointer;
     WaveInput.keyboard = false;
     if (event.buttons & kSecondaryButton != 0) {
-      widget.onSecondaryTap?.call(event.position);
+      // Without a menu of its own it leaves the click to the row around it.
+      final secondary = widget.onSecondaryTap;
+      if (secondary == null) return;
+      _claimedPointer = event.pointer;
+      secondary(event.position);
       return;
     }
+    _claimedPointer = event.pointer;
     if (!_enabled || event.buttons & kPrimaryButton == 0) return;
     _downAt = event.position;
     _setDown();

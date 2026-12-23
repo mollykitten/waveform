@@ -56,7 +56,9 @@ class _WaveChoiceState extends State<WaveChoice> {
       _ => 0,
     };
     final select = widget.onSelect;
-    if (step == 0 || select == null) return KeyEventResult.ignored;
+    if (step == 0 || select == null || WaveInput.modified) {
+      return KeyEventResult.ignored;
+    }
     if (event is! KeyUpEvent) {
       final next = (widget.selected + step).clamp(0, widget.options.length - 1);
       WaveInput.keyboard = true;

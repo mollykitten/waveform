@@ -7,7 +7,7 @@ import 'wave_pressable.dart';
 
 /// A list row that lights up under the pointer. Buttons inside it keep their
 /// own presses.
-class HoverRow extends StatelessWidget {
+class HoverRow extends StatefulWidget {
   const HoverRow({
     super.key,
     this.child,
@@ -22,7 +22,8 @@ class HoverRow extends StatelessWidget {
 
   final Widget? child;
 
-  /// Use instead of [child] to show something on hover.
+  /// Use instead of [child] to show something on hover. Its flag is also set
+  /// while the keyboard focus is on the row or on a button inside it.
   final Widget Function(BuildContext context, bool hovered)? builder;
   final VoidCallback? onTap;
 
@@ -40,30 +41,45 @@ class HoverRow extends StatelessWidget {
   /// inside it reachable.
   final String? semanticLabel;
 
+  @override
+  State<HoverRow> createState() => _HoverRowState();
+}
+
+class _HoverRowState extends State<HoverRow> {
+  bool _focusInside = false;
+
   Widget _row(BuildContext context, {required bool hovered}) {
     final colors = context.colors;
-    final fill = selected
+    final fill = widget.selected
         ? (hovered ? colors.surface2 : colors.surface)
         : (hovered ? colors.surface : colors.surface.withValues(alpha: 0));
     return AnimatedContainer(
       duration: WaveMotion.fade(context, WaveMotion.hover),
-      height: height,
-      padding: padding,
+      height: widget.height,
+      padding: widget.padding,
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(WaveShape.radiusControl),
       ),
-      child: builder?.call(context, hovered) ?? child,
+      child:
+          widget.builder?.call(context, hovered || _focusInside) ??
+          widget.child,
     );
   }
 
   @override
-  Widget build(BuildContext context) => WavePressable(
-    onTap: onTap ?? () {},
-    onSecondaryTap: onSecondaryTap,
-    label: semanticLabel,
-    selected: selected ? true : null,
-    scale: 1,
-    builder: (context, states) => _row(context, hovered: states.hovered),
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    includeSemantics: false,
+    onFocusChange: (inside) => setState(() => _focusInside = inside),
+    child: WavePressable(
+      onTap: widget.onTap ?? () {},
+      onSecondaryTap: widget.onSecondaryTap,
+      label: widget.semanticLabel,
+      selected: widget.selected ? true : null,
+      scale: 1,
+      builder: (context, states) => _row(context, hovered: states.hovered),
+    ),
   );
 }

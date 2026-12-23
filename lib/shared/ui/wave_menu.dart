@@ -110,7 +110,19 @@ class _WaveMenuPanelState<T> extends State<WaveMenuPanel<T>> {
       final next = (from + step * i) % _items.length;
       if (!_items[next].enabled) continue;
       _nodes[next].requestFocus();
+      _reveal(_nodes[next].context);
       return;
+    }
+  }
+
+  /// Scrolls a long menu just enough, whichever way the item lies.
+  void _reveal(BuildContext? item) {
+    if (item == null) return;
+    for (final policy in [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(item, alignmentPolicy: policy);
     }
   }
 

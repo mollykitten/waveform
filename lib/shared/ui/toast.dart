@@ -102,6 +102,7 @@ class _ToastCardState extends State<_ToastCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _in = AnimationController(vsync: this);
   Timer? _timer;
+  bool _leaving = false;
 
   @override
   void initState() {
@@ -124,6 +125,8 @@ class _ToastCardState extends State<_ToastCard>
 
   void _leave() {
     _timer?.cancel();
+    if (_leaving) return;
+    setState(() => _leaving = true);
     _in.animateTo(0, duration: WaveMotion.fade(context, WaveMotion.page)).then((
       _,
     ) {
@@ -149,9 +152,12 @@ class _ToastCardState extends State<_ToastCard>
         final t = WaveMotion.drawer.transform(_in.value);
         return Opacity(
           opacity: t,
-          child: FractionalTranslation(
-            translation: Offset(0, still ? 0 : 1 - t),
-            child: child,
+          child: IgnorePointer(
+            ignoring: _leaving,
+            child: FractionalTranslation(
+              translation: Offset(0, still ? 0 : 1 - t),
+              child: child,
+            ),
           ),
         );
       },
