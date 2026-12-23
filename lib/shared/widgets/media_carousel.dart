@@ -1,123 +1,168 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
-import '../../app/theme/wave_colors.dart';
-import '../../app/theme/app_theme.dart';
-import 'section_header.dart';
+import '../../app/theme/wave_icons.dart';
+import '../../app/theme/wave_motion.dart';
+import '../../app/theme/wave_shape.dart';
+import '../ui/ui.dart';
 
-/// Горизонтальная карусель секции: заголовок + стрелки прокрутки (десктоп)
-/// + плавное затухание правого края как намёк на продолжение.
+/// A section that scrolls sideways. The arrows are there only when not
+/// everything fits; an edge fades where there is more behind it.
 class MediaCarousel extends StatefulWidget {
   const MediaCarousel({
     super.key,
     required this.title,
     required this.height,
     required this.children,
-    this.seeAll = true,
+    this.onSeeAll,
   });
 
   final String title;
   final double height;
   final List<Widget> children;
-  final bool seeAll;
+
+  /// Shows "See all".
+  final VoidCallback? onSeeAll;
 
   @override
   State<MediaCarousel> createState() => _MediaCarouselState();
 }
 
 class _MediaCarouselState extends State<MediaCarousel> {
-  final _ctrl = ScrollController();
+  final _controller = ScrollController();
+  bool _back = false;
+  bool _forward = false;
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
-  void _nudge(int dir) {
-    if (!_ctrl.hasClients) return;
-    final target = (_ctrl.offset + dir * 480).clamp(
+  bool _measured(ScrollMetrics metrics) {
+    final back = metrics.extentBefore > 0.5;
+    final forward = metrics.extentAfter > 0.5;
+    if (back == _back && forward == _forward) return false;
+    void apply() => setState(() {
+      _back = back;
+      _forward = forward;
+    });
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      scheduler
+        ..addPostFrameCallback((_) {
+          if (mounted) apply();
+        })
+        ..ensureVisualUpdate();
+    } else {
+      apply();
+    }
+    return false;
+  }
+
+  /// Moves by a page less one tile, so that the last one seen stays in sight.
+  void _page(int direction) {
+    final position = _controller.position;
+    final step = position.viewportDimension - 150 + WaveShape.tileGap * 3;
+    final target = (position.pixels + direction * step).clamp(
       0.0,
-      _ctrl.position.maxScrollExtent,
+      position.maxScrollExtent,
     );
-    _ctrl.animateTo(
+    if (WaveInput.keyboard || WaveMotion.reduced(context)) {
+      _controller.jumpTo(target);
+      return;
+    }
+    _controller.animateTo(
       target,
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
+      duration: WaveMotion.cover,
+      curve: WaveMotion.easeInOut,
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(
-          title: widget.title,
-          trailing: Row(
-            children: [
-              if (widget.seeAll) ...[
-                Text(
-                  'see all',
-                  style: AppTheme.mono(size: 11, color: context.colors.textLow),
-                ),
-                const SizedBox(width: 14),
-              ],
-              _Arrow(icon: Icons.chevron_left, onTap: () => _nudge(-1)),
-              const SizedBox(width: 6),
-              _Arrow(icon: Icons.chevron_right, onTap: () => _nudge(1)),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppTheme.headerGap),
-        SizedBox(
-          height: widget.height,
-          child: ShaderMask(
-            shaderCallback: (rect) => const LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Colors.white, Colors.white, Colors.transparent],
-              stops: [0, 0.95, 1],
-            ).createShader(rect),
-            blendMode: BlendMode.dstIn,
-            child: ListView.separated(
-              controller: _ctrl,
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(right: 24),
-              itemCount: widget.children.length,
-              separatorBuilder: (_, _) =>
-                  const SizedBox(width: AppTheme.cardGap),
-              itemBuilder: (_, i) => widget.children[i],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SectionHeader(
+        title: widget.title,
+        actionLabel: widget.onSeeAll == null ? null : 'See all',
+        onAction: widget.onSeeAll,
+        trailing: !_back && !_forward
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  WaveIconButton(
+                    icon: WaveIcons.back,
+                    label: 'Scroll back',
+                    size: 16,
+                    box: 28,
+                    onTap: _back ? () => _page(-1) : null,
+                  ),
+                  WaveIconButton(
+                    icon: WaveIcons.forward,
+                    label: 'Scroll forward',
+                    size: 16,
+                    box: 28,
+                    onTap: _forward ? () => _page(1) : null,
+                  ),
+                ],
+              ),
+      ),
+      const SizedBox(height: WaveShape.headerGap),
+      SizedBox(
+        height: widget.height,
+        child: _EdgeFade(
+          left: _back,
+          right: _forward,
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (event) => _measured(event.metrics),
+            child: NotificationListener<ScrollUpdateNotification>(
+              onNotification: (event) => _measured(event.metrics),
+              child: ListView.separated(
+                controller: _controller,
+                scrollDirection: Axis.horizontal,
+                itemCount: widget.children.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: WaveShape.tileGap),
+                itemBuilder: (_, i) => widget.children[i],
+              ),
             ),
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }
 
-class _Arrow extends StatelessWidget {
-  const _Arrow({required this.icon, required this.onTap});
+class _EdgeFade extends StatelessWidget {
+  const _EdgeFade({
+    required this.left,
+    required this.right,
+    required this.child,
+  });
 
-  final IconData icon;
-  final VoidCallback onTap;
+  static const _width = 32.0;
+
+  final bool left;
+  final bool right;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(
-            color: context.colors.surface2,
-            borderRadius: AppTheme.borderRadius,
-            border: AppTheme.border(context.colors.line),
-          ),
-          child: Icon(icon, size: 16, color: context.colors.textMid),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (rect) {
+      final edge = (_width / rect.width).clamp(0.0, 0.5);
+      return LinearGradient(
+        colors: [
+          left ? Colors.transparent : Colors.white,
+          Colors.white,
+          Colors.white,
+          right ? Colors.transparent : Colors.white,
+        ],
+        stops: [0, edge, 1 - edge, 1],
+      ).createShader(rect);
+    },
+    child: child,
+  );
 }

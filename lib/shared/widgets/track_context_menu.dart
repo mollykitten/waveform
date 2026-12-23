@@ -100,14 +100,17 @@ Future<void> showTrackContextMenu({
   required List<Track>? queue,
   required Offset globalPosition,
 }) async {
+  // The row may leave the list under the open menu, when the next track starts
+  // for one, so what the actions need is taken now.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final router = GoRouter.maybeOf(context);
   final action = await showWaveMenu<_Action>(
     context,
     position: globalPosition,
     entries: _entries(ref, track),
   );
-  // The row may have scrolled away or left the list under the open menu.
-  if (action == null || !context.mounted) return;
-  final player = ref.read(playerControllerProvider.notifier);
+  if (action == null) return;
+  final player = container.read(playerControllerProvider.notifier);
   switch (action) {
     case _Action.play:
       player.play(track, queue: queue);
@@ -116,24 +119,28 @@ Future<void> showTrackContextMenu({
     case _Action.playNext:
       player.playNext(track);
     case _Action.station:
-      await startStation(context, ref, trackStationId(track.id));
+      if (context.mounted) {
+        await startStation(context, ref, trackStationId(track.id));
+      }
     case _Action.like:
-      final outcome = await ref
+      final outcome = await container
           .read(likedTracksProvider.notifier)
           .toggle(track.id, track: track);
       if (context.mounted) showWriteOutcome(context, outcome, verb: 'like');
     case _Action.repost:
-      final outcome = await ref
+      final outcome = await container
           .read(repostedTracksProvider.notifier)
           .toggle(track.id);
       if (context.mounted) showWriteOutcome(context, outcome, verb: 'repost');
     case _Action.copyLink:
-      await copyToClipboard(context, track.permalinkUrl!, ref: ref);
+      if (context.mounted) {
+        await copyToClipboard(context, track.permalinkUrl!, ref: ref);
+      }
     case _Action.openSite:
       await openExternalUrl(track.permalinkUrl!);
     case _Action.artist:
-      context.push('/artist/${Uri.encodeComponent(track.artistHandle)}');
+      router?.push('/artist/${Uri.encodeComponent(track.artistHandle)}');
     case _Action.track:
-      context.push('/track/${track.id}');
+      router?.push('/track/${track.id}');
   }
 }

@@ -21,6 +21,7 @@ import 'package:waveform_app/core/recommendations/models.dart';
 import 'package:waveform_app/core/recommendations/providers.dart';
 import 'package:waveform_app/core/recommendations/seen_store.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
+import 'package:waveform_app/features/queue/queue_visibility.dart';
 import 'package:waveform_app/features/recommendations/recommendations_screen.dart';
 import 'package:waveform_app/features/recommendations/wave_controller.dart';
 import 'package:waveform_app/features/recommendations/widgets/wave_ribbon.dart';
@@ -260,6 +261,28 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('Stop My wave in the queue leaves the track and the button', (
+    tester,
+  ) async {
+    service.scripted = [10, 10];
+    await show(tester, size: const Size(1440, 900));
+    await play(tester);
+    container.read(queueVisibleProvider.notifier).show();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(WaveRibbon), findsOneWidget);
+    await tester.tap(find.text('Stop My wave'));
+    await tester.pumpAndSettle();
+    expect(playing(), 't1');
+    expect(find.text('Starts from your likes and recent plays'), findsOne);
+    expect(button(tester).playing, isFalse);
+    final calls = service.calls;
+    await play(tester);
+    expect(service.calls, calls + 1);
+    expect(button(tester).playing, isTrue);
+    await close(tester);
+  });
+
   testWidgets('searching can be cancelled', (tester) async {
     service.holdFirst = Completer<void>();
     await show(tester);
@@ -383,6 +406,50 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('the menu still works when the track changes under it', (
+    tester,
+  ) async {
+    service.scripted = [10];
+    await show(tester);
+    await play(tester);
+    await tester.tap(find.text('track t1'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    container.read(playerControllerProvider.notifier).next();
+    await tester.pumpAndSettle();
+    expect(playing(), 't2');
+    await tester.tap(find.text('Like'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(container.read(likedTracksProvider), contains('t1'));
+    await close(tester);
+  });
+
+  testWidgets('a wave that goes on hides the failure of a refill', (
+    tester,
+  ) async {
+    // Ten of twelve play, the search for more fails, two are left to add.
+    service.scripted = [12];
+    await show(tester);
+    await tester.tap(primary);
+    await tester.pump();
+    service.failure = WaveFailure.network;
+    await tester.pumpAndSettle();
+    final player = container.read(playerControllerProvider.notifier);
+    for (var i = 0; i < 9; i++) {
+      if (container.read(recommendationsProvider).error != null &&
+          container.read(waveControllerProvider).active) {
+        break;
+      }
+      player.next();
+      await tester.pumpAndSettle();
+    }
+    expect(container.read(waveControllerProvider).active, isTrue);
+    expect(container.read(recommendationsProvider).error, WaveFailure.network);
+    expect(find.text("Couldn't load your wave"), findsNothing);
+    expect(find.text('Close to tracks you like'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('every source has a reason of its own', (tester) async {
     service
       ..scripted = [10]
@@ -488,7 +555,8 @@ void main() {
       'playing': null,
       'exhausted': null,
     };
-    for (final size in [const Size(1440, 900), const Size(960, 640)]) {
+    // The page of a 1440x900 and of a 960x640 window.
+    for (final size in [const Size(1184, 848), const Size(704, 588)]) {
       for (final scale in [1.0, 1.5]) {
         testWidgets('fits ${size.width.toInt()} at scale $scale', (
           tester,

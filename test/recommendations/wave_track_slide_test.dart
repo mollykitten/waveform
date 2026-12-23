@@ -87,6 +87,17 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
   });
 
+  testWidgets('a long title leaves whole when a short one comes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(slide('a rather long title'));
+    final width = tester.getSize(find.text('a rather long title')).width;
+    await tester.pumpWidget(slide('b'));
+    await tester.pump(frame);
+    expect(tester.getSize(find.text('a rather long title')).width, width);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('leaves nothing behind when closed halfway', (tester) async {
     await tester.pumpWidget(slide('one'));
     await tester.pumpWidget(slide('two'));

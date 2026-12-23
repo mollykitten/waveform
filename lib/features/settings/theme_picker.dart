@@ -12,9 +12,16 @@ import 'sample_cover.dart';
 /// Three small windows to pick the theme from. One tab stop; arrows move
 /// between them.
 class ThemePicker extends ConsumerStatefulWidget {
-  const ThemePicker({super.key, this.spacing = 18});
+  const ThemePicker({
+    super.key,
+    this.spacing = 18,
+    this.labels = CrossAxisAlignment.start,
+  });
 
   final double spacing;
+
+  /// Where the names stand under the pictures.
+  final CrossAxisAlignment labels;
 
   @override
   ConsumerState<ThemePicker> createState() => _ThemePickerState();
@@ -71,6 +78,7 @@ class _ThemePickerState extends ConsumerState<ThemePicker> {
           for (final (i, (option, label)) in _options.indexed)
             _ThemeTile(
               mode: option,
+              align: widget.labels,
               label: label,
               selected: option == mode,
               focusNode: _nodes[i],
@@ -86,6 +94,7 @@ class _ThemePickerState extends ConsumerState<ThemePicker> {
 class _ThemeTile extends StatelessWidget {
   const _ThemeTile({
     required this.mode,
+    required this.align,
     required this.label,
     required this.selected,
     required this.focusNode,
@@ -94,6 +103,7 @@ class _ThemeTile extends StatelessWidget {
   });
 
   final ThemeMode mode;
+  final CrossAxisAlignment align;
   final String label;
   final bool selected;
   final FocusNode focusNode;
@@ -114,7 +124,7 @@ class _ThemeTile extends StatelessWidget {
       builder: (context, states) => SizedBox(
         width: 132,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: align,
           spacing: 8,
           children: [
             Container(

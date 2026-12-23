@@ -288,6 +288,40 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('the menu still works when its row has left the list', (
+    tester,
+  ) async {
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    final stage = await pumpStage(
+      tester,
+      _at(
+        1100,
+        ValueListenableBuilder(
+          valueListenable: shown,
+          builder: (_, value, _) =>
+              value ? TrackRow(track: sample('1')) : const SizedBox(height: 40),
+        ),
+      ),
+    );
+    Future<void> pick(String label) async {
+      shown.value = true;
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TrackRow), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      shown.value = false;
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await pick('Play next');
+    expect(stage.player.calls, ['next 1']);
+    await pick('Open track page');
+    expect(stage.place, '/track/1');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the fill reaches 8 px past the content on both sides', (
     tester,
   ) async {

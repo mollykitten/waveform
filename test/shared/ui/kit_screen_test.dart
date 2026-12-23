@@ -107,7 +107,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await _show(
         tester,
-        const Size(1440, 3200),
+        const Size(1440, 4000),
         brightness,
         boundary: boundary,
       );

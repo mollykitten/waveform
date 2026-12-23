@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:waveform_app/shared/ui/ui.dart';
+import 'package:waveform_app/app/theme/app_theme.dart';
 import 'package:waveform_app/shared/widgets/cover_art.dart';
 import 'package:waveform_app/shared/widgets/cover_hero.dart';
 import 'package:waveform_app/shared/widgets/track_row.dart';
@@ -84,5 +86,49 @@ void main() {
 
     expect(_flying(tester), isEmpty);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a row that got another track gives up the old one', (
+    tester,
+  ) async {
+    final reused = GlobalKey<CoverHeroState>();
+    final other = GlobalKey<CoverHeroState>();
+    Future<void> show(String tag) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: Column(
+          children: [
+            CoverHero(
+              key: reused,
+              tag: tag,
+              child: const CoverArt(seed: 'a', size: 36),
+            ),
+            CoverHero(
+              key: other,
+              tag: 'cover-track-1',
+              child: const CoverArt(seed: 'b', size: 36),
+            ),
+          ],
+        ),
+      ),
+    );
+    bool travels(GlobalKey key) => tester
+        .widget<HeroMode>(
+          find
+              .descendant(of: find.byKey(key), matching: find.byType(HeroMode))
+              .first,
+        )
+        .enabled;
+
+    WaveInput.keyboard = false;
+    await show('cover-track-1');
+    reused.currentState!.depart();
+    await show('cover-track-2');
+    reused.currentState!.depart();
+    other.currentState!.depart();
+    await tester.pump();
+
+    expect(travels(reused), isTrue);
+    expect(travels(other), isTrue);
   });
 }

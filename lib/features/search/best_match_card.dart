@@ -5,11 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/wave_colors.dart';
 import '../../app/theme/wave_icons.dart';
 import '../../app/theme/wave_type.dart';
-import '../../core/api/feeds.dart';
-import '../../core/api/followed_users.dart';
 import '../../core/api/providers.dart';
-import '../../core/api/soundcloud_auth.dart';
-import '../../shared/action_feedback.dart';
 import '../../shared/format.dart';
 import '../../shared/models/artist.dart';
 import '../../shared/models/collection.dart';
@@ -19,7 +15,7 @@ import '../../shared/start_station.dart';
 import '../../shared/ui/ui.dart';
 import '../../shared/widgets/cover_art.dart';
 import '../../shared/widgets/cover_hero.dart';
-import '../auth/login_dialog.dart';
+import '../artist/widgets/follow_button.dart';
 import '../player/player_controller.dart';
 import 'best_match.dart';
 
@@ -158,7 +154,12 @@ class _BestMatchCardState extends ConsumerState<BestMatchCard> {
                   spacing: 8,
                   children: [
                     _playButton(),
-                    if (artist != null) _FollowButton(artist: artist),
+                    if (artist != null)
+                      FollowButton(
+                        artist: artist,
+                        kind: WaveButtonKind.secondary,
+                        height: 34,
+                      ),
                   ],
                 ),
               ],
@@ -195,36 +196,6 @@ class _BestMatchCardState extends ConsumerState<BestMatchCard> {
       height: 34,
       loading: _loading,
       onTap: _play,
-    );
-  }
-}
-
-class _FollowButton extends ConsumerWidget {
-  const _FollowButton({required this.artist});
-
-  final Artist artist;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // One does not follow oneself.
-    final me = ref.watch(railProvider).value?.me?.id;
-    if (me == artist.id) return const SizedBox.shrink();
-    final following = ref.watch(
-      followedUsersProvider.select((ids) => ids.contains(artist.id)),
-    );
-    return WaveButton(
-      label: following ? 'Following' : 'Follow',
-      icon: following ? WaveIcons.check : null,
-      height: 34,
-      onTap: () async {
-        if (!ref.read(authControllerProvider).isAuthenticated) {
-          return showLoginDialog(context);
-        }
-        final outcome = await ref
-            .read(followedUsersProvider.notifier)
-            .toggle(artist.id);
-        if (context.mounted) showWriteOutcome(context, outcome, verb: 'follow');
-      },
     );
   }
 }

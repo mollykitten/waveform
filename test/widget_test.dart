@@ -13,8 +13,16 @@ import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
 import 'package:waveform_app/core/log/talker.dart';
+import 'package:waveform_app/features/artist/widgets/artist_header.dart';
 import 'package:waveform_app/features/home/mock_tracks.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
+import 'package:waveform_app/features/track/widgets/track_header.dart';
+
+/// Кнопка в шапке страницы трека; такая же есть в плеере сайдбара.
+Finder headerPlay() => find.descendant(
+  of: find.byType(TrackHeader),
+  matching: find.byType(WavePlayButton),
+);
 
 /// Заглушка звукового движка — без плагина just_audio в тестах.
 class _FakeAudioEngine implements AudioEngine {
@@ -128,12 +136,11 @@ void main() {
     await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
-    await tester.tap(find.byIcon(Icons.play_arrow).first);
-    await tester.pump();
+    await tester.tap(headerPlay());
+    await load(tester);
 
     expect(find.textContaining('Nothing playing.'), findsNothing);
-    final button = tester.widget<WavePlayButton>(find.byType(WavePlayButton));
-    expect(button.playing, isTrue);
+    expect(tester.widget<WavePlayButton>(headerPlay()).playing, isTrue);
   });
 
   testWidgets('Track page keeps the queue when the track is already in it', (
@@ -147,8 +154,8 @@ void main() {
 
     appRouter.go('/track/${likes[1].id}');
     await load(tester);
-    await tester.tap(find.byIcon(Icons.play_arrow).first);
-    await tester.pump();
+    await tester.tap(headerPlay());
+    await load(tester);
 
     expect(container.read(playerControllerProvider).track?.id, likes[1].id);
     expect(pc.queueSnapshot.map((t) => t.id), likes.map((t) => t.id));
@@ -177,14 +184,16 @@ void main() {
     await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
-    expect(find.text('#downtempo'), findsOneWidget);
-    // «related tracks» может быть под фолдом — ListView ленивый. Скроллим.
+    expect(find.byType(TrackHeader), findsOneWidget);
+    expect(find.textContaining('Downtempo, posted'), findsOneWidget);
+    await load(tester);
+    // Под фолдом: список ленивый.
     await tester.scrollUntilVisible(
-      find.text('related tracks'),
+      find.text('More like this'),
       300,
       scrollable: pageScrollable(),
     );
-    expect(find.text('related tracks'), findsOneWidget);
+    expect(find.text('More like this'), findsOneWidget);
   });
 
   testWidgets('Tapping an artist opens the artist screen', (tester) async {
@@ -196,11 +205,20 @@ void main() {
     await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
-    await tester.tap(find.text('proof.of.stake').first);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TrackHeader),
+        matching: find.text('proof.of.stake'),
+      ),
+    );
     await load(tester);
 
-    expect(find.text('popular tracks'), findsOneWidget);
-    expect(find.text('followers'), findsOneWidget);
+    expect(find.byType(ArtistHeader), findsOneWidget);
+    expect(find.text('Popular'), findsOneWidget);
+    expect(
+      find.textContaining('followers', findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Feed is gated behind login when anon', (tester) async {
@@ -209,8 +227,8 @@ void main() {
     await tester.tap(find.text('Feed'));
     await load(tester);
 
-    expect(find.text('your feed'), findsOneWidget);
-    expect(find.text('this is your feed'), findsNothing);
+    expect(find.text('Hear from the people you follow'), findsOneWidget);
+    expect(find.text('Everything'), findsNothing);
   });
 
   testWidgets('Library is gated behind login when anon', (tester) async {
@@ -219,7 +237,10 @@ void main() {
     await tester.tap(find.text('Likes'));
     await load(tester);
 
-    expect(find.text('your library'), findsOneWidget);
+    expect(
+      find.text('Sign in to see your likes, playlists and history'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Login/logout toggles the account UI', (tester) async {

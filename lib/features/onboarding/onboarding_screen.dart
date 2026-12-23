@@ -7,17 +7,21 @@ import 'package:go_router/go_router.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../app/theme/wave_colors.dart';
-import '../../app/theme/app_theme.dart';
+import '../../app/theme/wave_motion.dart';
+import '../../shared/ui/ui.dart';
+import '../../shared/widgets/wave_logo.dart';
 import '../auth/login_dialog.dart';
+import 'onboarding_backdrop.dart';
 import 'onboarding_gate.dart';
-import 'onboarding_kit.dart';
 import 'steps/account_step.dart';
 import 'steps/ready_step.dart';
 import 'steps/shortcuts_step.dart';
 import 'steps/wave_step.dart';
 import 'steps/welcome_step.dart';
 
-const _names = ['welcome', 'account', 'my wave', 'shortcuts', 'ready'];
+const _steps = 5;
+const _waveStep = 2;
+const _last = _steps - 1;
 
 /// First-run tour at `/welcome`, outside the shell. Return/→ next, ← back,
 /// Esc skips; finishing or skipping stores the "seen" flag.
@@ -30,20 +34,35 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  late int _step = widget.initialStep.clamp(0, _names.length - 1);
+  static const _shift = 24.0;
+
+  final _focus = FocusNode(debugLabel: 'onboarding', skipTraversal: true);
+  late int _step = widget.initialStep.clamp(0, _last);
   bool _forward = true;
   bool _leaving = false;
 
+  /// A step called from the keyboard is there at once.
+  bool _instant = false;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
   void _go(int index) {
-    final next = index.clamp(0, _names.length - 1);
+    final next = index.clamp(0, _last);
     if (next == _step) return;
     setState(() {
       _forward = next > _step;
+      _instant = WaveInput.keyboard;
       _step = next;
     });
+    // The pressed button may leave with its step; keys must keep working.
+    _focus.requestFocus();
   }
 
-  void _next() => _step >= _names.length - 1 ? _leave() : _go(_step + 1);
+  void _next() => _step >= _last ? _leave() : _go(_step + 1);
 
   void _back() => _go(_step - 1);
 
@@ -61,17 +80,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter ||
-        key == LogicalKeyboardKey.arrowRight) {
-      _next();
-    } else if (key == LogicalKeyboardKey.arrowLeft) {
-      _back();
-    } else if (key == LogicalKeyboardKey.escape) {
-      _leave();
-    } else {
-      return KeyEventResult.ignored;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
+        _next();
+      case LogicalKeyboardKey.arrowRight:
+        // The themes stand in a row on the last step: → must not end the tour.
+        _go(_step + 1);
+      case LogicalKeyboardKey.arrowLeft:
+        _back();
+      case LogicalKeyboardKey.escape:
+        _leave();
+      default:
+        return KeyEventResult.ignored;
     }
     return KeyEventResult.handled;
   }
@@ -79,54 +99,95 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _stepView(int step) => switch (step) {
     0 => WelcomeStep(onNext: _next),
     1 => AccountStep(onSignIn: _signIn, onSkip: _next),
-    2 => const WaveStep(),
+    _waveStep => const WaveStep(),
     3 => const ShortcutsStep(),
     _ => ReadyStep(onFinish: _leave),
   };
 
+  /// The new step comes in from the side it lies on; the old one only fades.
+  /// Which one this is comes from the animation: the switcher does not call
+  /// this again for a step on its way out.
   Widget _transition(Widget child, Animation<double> animation) {
-    final incoming = child.key == ValueKey(_step);
-    final dx = (_forward ? 1 : -1) * .02;
-    final slide = Tween(
-      begin: Offset(incoming ? dx : -dx, 0),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: animation, curve: kEase));
+    final still = WaveMotion.reduced(context);
+    final from = _forward ? _shift : -_shift;
     return FadeTransition(
       opacity: animation,
-      child: SlideTransition(position: slide, child: child),
+      child: AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (context, child) {
+          final leaving = animation.status == AnimationStatus.reverse;
+          final left = 1 - WaveMotion.easeOut.transform(animation.value);
+          return Transform.translate(
+            offset: Offset(still || leaving ? 0 : from * left, 0),
+            child: IgnorePointer(ignoring: leaving, child: child),
+          );
+        },
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    return Scaffold(
-      backgroundColor: context.colors.bg,
-      body: Focus(
-        autofocus: true,
-        onKeyEvent: _onKey,
-        child: Column(
-          children: [
-            _Header(step: _step),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: reduced
-                    ? Duration.zero
-                    : const Duration(milliseconds: 360),
-                transitionBuilder: _transition,
-                layoutBuilder: (current, previous) => Stack(
-                  fit: StackFit.expand,
-                  children: [...previous, ?current],
+    final duration = _instant
+        ? Duration.zero
+        : WaveMotion.fade(context, WaveMotion.cover);
+    // Taken above the cover sample, which has an accent of its own.
+    final orange = context.colors.accent;
+    return CoverSample(
+      on: _step == _waveStep,
+      duration: duration,
+      child: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: context.colors.bg,
+          body: Focus(
+            focusNode: _focus,
+            autofocus: true,
+            onKeyEvent: _onKey,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: OnboardingWave(
+                    visible: _step == 0 || _step == _waveStep,
+                    showPlay: _step == _waveStep,
+                    duration: duration,
+                  ),
                 ),
-                child: KeyedSubtree(
-                  key: ValueKey(_step),
-                  child: _stepView(_step),
+                Column(
+                  children: [
+                    _Header(
+                      orange: orange,
+                      onSkip: _step < _last ? _leave : null,
+                    ),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: duration,
+                        reverseDuration: _instant
+                            ? Duration.zero
+                            : WaveMotion.hover,
+                        transitionBuilder: _transition,
+                        layoutBuilder: (current, previous) => Stack(
+                          fit: StackFit.expand,
+                          children: [...previous, ?current],
+                        ),
+                        child: KeyedSubtree(
+                          key: ValueKey(_step),
+                          child: _stepView(_step),
+                        ),
+                      ),
+                    ),
+                    _Footer(
+                      step: _step,
+                      orange: orange,
+                      onBack: _back,
+                      onNext: _next,
+                      onGo: _go,
+                    ),
+                  ],
                 ),
-              ),
+              ],
             ),
-            if (_step > 0 && _step < _names.length - 1)
-              _Footer(step: _step, onBack: _back, onNext: _next, onGo: _go),
-          ],
+          ),
         ),
       ),
     );
@@ -134,30 +195,83 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.step});
-  final int step;
+  const _Header({required this.orange, required this.onSkip});
+
+  final Color orange;
+  final VoidCallback? onSkip;
 
   @override
-  Widget build(BuildContext context) => DragToMoveArea(
-    child: Container(
-      // The hidden title bar leaves the macOS window buttons over the top-left
-      // corner; sink the header below them.
-      height: Platform.isMacOS ? 92 : 72,
-      padding: EdgeInsets.fromLTRB(40, Platform.isMacOS ? 20 : 0, 40, 0),
+  Widget build(BuildContext context) => SizedBox(
+    height: 52,
+    child: DragToMoveArea(
+      child: Padding(
+        // macOS keeps its window buttons in the left corner.
+        padding: EdgeInsets.only(left: Platform.isMacOS ? 88 : 24, right: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            ExcludeSemantics(child: WaveLogo(color: orange)),
+            if (onSkip != null)
+              WaveButton(
+                label: 'Skip',
+                kind: WaveButtonKind.quiet,
+                onTap: onSkip,
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer({
+    required this.step,
+    required this.orange,
+    required this.onBack,
+    required this.onNext,
+    required this.onGo,
+  });
+
+  final int step;
+  final Color orange;
+  final VoidCallback onBack;
+  final VoidCallback onNext;
+  final ValueChanged<int> onGo;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 84,
+    child: Padding(
+      padding: const EdgeInsets.only(left: 24, right: 40),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            spacing: 10,
-            children: [_MiniLogo(), _Wordmark()],
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: step == 0
+                  ? null
+                  : WaveButton(
+                      label: 'Back',
+                      kind: WaveButtonKind.quiet,
+                      onTap: onBack,
+                    ),
+            ),
           ),
-          Text(
-            '0${step + 1} / 05 · ${_names[step]}',
-            style: AppTheme.mono(
-              color: context.colors.textMid,
-              size: 12,
-              letterSpacing: .48,
+          Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: _Progress(step: step, orange: orange, onGo: onGo),
+          ),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: step == _waveStep || step == 3
+                  ? WaveButton(
+                      label: 'Continue',
+                      kind: WaveButtonKind.primary,
+                      onTap: onNext,
+                    )
+                  : null,
             ),
           ),
         ],
@@ -166,125 +280,45 @@ class _Header extends StatelessWidget {
   );
 }
 
-class _Wordmark extends StatelessWidget {
-  const _Wordmark();
-
-  @override
-  Widget build(BuildContext context) => const Text(
-    'waveform',
-    style: TextStyle(
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -.15,
-      height: 1,
-    ),
-  );
-}
-
-class _MiniLogo extends StatelessWidget {
-  const _MiniLogo();
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.colors.accent;
-    final idle = context.colors.waveLow;
-    final bars = [
-      (9.0, accent),
-      (18.0, accent),
-      (6.0, accent),
-      (14.0, idle),
-      (11.0, idle),
-    ];
-    return ExcludeSemantics(
-      child: SizedBox(
-        height: 18,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: 2,
-          children: [
-            for (final (height, color) in bars)
-              Container(
-                width: 3,
-                height: height,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(1),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Footer extends StatelessWidget {
-  const _Footer({
+/// The bars of the logo, lit up to the current step. Each opens its step;
+/// the arrows do the same, so the bars are not tab stops.
+class _Progress extends StatelessWidget {
+  const _Progress({
     required this.step,
-    required this.onBack,
-    required this.onNext,
+    required this.orange,
     required this.onGo,
   });
+
   final int step;
-  final VoidCallback onBack;
-  final VoidCallback onNext;
+  final Color orange;
   final ValueChanged<int> onGo;
 
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 88,
-    padding: const EdgeInsets.symmetric(horizontal: 40),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        OnbButton(
-          label: 'back',
-          primary: false,
-          hPad: 18,
-          weight: FontWeight.w500,
-          onTap: onBack,
-        ),
-        _Dots(step: step, onGo: onGo),
-        OnbButton(label: step == 3 ? 'finish' : 'continue', onTap: onNext),
-      ],
-    ),
-  );
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots({required this.step, required this.onGo});
-  final int step;
-  final ValueChanged<int> onGo;
+  static const _heights = [12.0, 20.0, 26.0, 20.0, 12.0];
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
-    spacing: 6,
     children: [
-      for (var i = 0; i < _names.length; i++)
-        Semantics(
-          button: true,
-          label: 'go to ${_names[i]}',
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onGo(i),
-              child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                alignment: Alignment.center,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 360),
-                  curve: const Cubic(.2, .9, .25, 1),
-                  width: i == step ? 28 : 10,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: i == step
-                        ? context.colors.accent
-                        : context.colors.waveLow,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      for (final (i, height) in _heights.indexed)
+        WavePressable(
+          onTap: () => onGo(i),
+          label: 'Step ${i + 1} of $_steps',
+          selected: i == step,
+          skipTraversal: true,
+          builder: (context, states) => SizedBox.square(
+            dimension: 28,
+            child: Center(
+              child: AnimatedContainer(
+                duration: WaveMotion.fade(context, WaveMotion.hover),
+                width: 4,
+                height: height,
+                decoration: BoxDecoration(
+                  color: i <= step
+                      ? orange
+                      : states.hovered
+                      ? context.colors.wave
+                      : context.colors.waveLow,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
