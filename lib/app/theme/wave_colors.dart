@@ -63,9 +63,6 @@ class WaveColors extends ThemeExtension<WaveColors> {
   final Color accent;
 
   // Removed once every screen is rebuilt.
-  Color get lineDim => line;
-  Color get textLow => textMid;
-  Color get lime => textMid;
 
   List<Color> get _roles => [
     bg,

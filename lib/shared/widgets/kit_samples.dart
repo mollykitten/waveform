@@ -5,10 +5,7 @@ import '../models/collection.dart';
 import '../models/track.dart';
 import '../ui/ui.dart';
 import 'collection_card.dart';
-import 'collection_row.dart';
-import 'media_carousel.dart';
 import 'track_row.dart';
-import 'view_toggle.dart';
 import 'waveform_view.dart';
 
 Track _track(
@@ -121,7 +118,7 @@ class TrackSamples extends StatelessWidget {
         ),
       ),
       const SizedBox(height: WaveShape.headerGap),
-      const SectionHeader(title: 'Waveforms', trailing: ViewToggle()),
+      const SectionHeader(title: 'Waveforms'),
       const SizedBox(height: WaveShape.headerGap),
       Align(
         alignment: Alignment.centerLeft,
@@ -165,22 +162,6 @@ class TrackSamples extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: WaveShape.headerGap),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: SizedBox(
-          width: 620,
-          child: MediaCarousel(
-            title: 'Carousel',
-            height: 206,
-            onSeeAll: () {},
-            children: [
-              for (final item in _collections) CollectionCard(item: item),
-            ],
-          ),
-        ),
-      ),
-      for (final item in _collections.take(3)) CollectionRow(item: item),
     ],
   );
 }

@@ -112,45 +112,49 @@ class _TrackActionsState extends ConsumerState<TrackActions> {
       spacing: 16,
       children: [
         Expanded(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              WaveChip(
-                icon: liked ? WaveIcons.heartFill : WaveIcons.heart,
-                label: likes,
-                selected: liked,
-                semanticLabel: '${liked ? 'Unlike' : 'Like'}, $likes likes',
-                onTap: _like,
-              ),
-              WaveChip(
-                icon: WaveIcons.repost,
-                label: reposts,
-                selected: reposted,
-                semanticLabel:
-                    '${reposted ? 'Remove repost' : 'Repost'}, '
-                    '$reposts reposts',
-                onTap: _repost,
-              ),
-              WaveChip(
-                icon: WaveIcons.link,
-                label: 'Copy link',
-                onTap: _copyLink,
-              ),
-              WaveChip(
-                icon: WaveIcons.station,
-                label: 'Start station',
-                onTap: _starting ? null : _station,
-              ),
-              Builder(
-                builder: (button) => WaveIconButton(
-                  icon: WaveIcons.more,
-                  label: 'More',
-                  box: 34,
-                  onTap: () => _more(button),
+          child: LayoutBuilder(
+            builder: (context, size) => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                WaveChip(
+                  icon: liked ? WaveIcons.heartFill : WaveIcons.heart,
+                  label: likes,
+                  selected: liked,
+                  semanticLabel: '${liked ? 'Unlike' : 'Like'}, $likes likes',
+                  onTap: _like,
                 ),
-              ),
-            ],
+                WaveChip(
+                  icon: WaveIcons.repost,
+                  label: reposts,
+                  selected: reposted,
+                  semanticLabel:
+                      '${reposted ? 'Remove repost' : 'Repost'}, '
+                      '$reposts reposts',
+                  onTap: _repost,
+                ),
+                // The menu has it too, so it goes first when the row is short.
+                if (size.maxWidth >= 480)
+                  WaveChip(
+                    icon: WaveIcons.link,
+                    label: 'Copy link',
+                    onTap: _copyLink,
+                  ),
+                WaveChip(
+                  icon: WaveIcons.station,
+                  label: 'Start station',
+                  onTap: _starting ? null : _station,
+                ),
+                Builder(
+                  builder: (button) => WaveIconButton(
+                    icon: WaveIcons.more,
+                    label: 'More',
+                    box: 34,
+                    onTap: () => _more(button),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         _FollowAuthor(handle: _track.artistHandle),

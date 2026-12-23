@@ -8,7 +8,6 @@ import 'package:waveform_app/features/playlist/playlist_screen.dart';
 import 'package:waveform_app/shared/models/collection.dart';
 import 'package:waveform_app/shared/models/track.dart';
 import 'package:waveform_app/shared/ui/ui.dart';
-import 'package:waveform_app/shared/widgets/ambient_backdrop.dart';
 import 'package:waveform_app/shared/widgets/cover_hero.dart';
 import 'package:waveform_app/shared/widgets/track_row.dart';
 
@@ -88,7 +87,6 @@ void main() {
     expect(find.text('Night trains'), findsOneWidget);
     expect(find.text('3 tracks, 9 minutes'), findsOneWidget);
     expect(find.byType(TrackRow), findsNWidgets(3));
-    expect(find.byType(AmbientBackdrop), findsNothing);
   });
 
   testWidgets('an album is called one', (tester) async {

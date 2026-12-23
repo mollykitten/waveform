@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'wave_colors.dart';
@@ -7,58 +5,8 @@ import 'wave_shape.dart';
 import 'wave_type.dart';
 
 /// Темы Waveform: [dark] и [light] собираются одной функцией из ролей
-/// [WaveColors]. Размеры и [mono] ниже нужны экранам, которые ещё не переделаны.
+/// [WaveColors].
 abstract final class AppTheme {
-  /// Радиус скруглений — брутальные углы.
-  static const double radius = 3;
-  static const BorderRadius borderRadius = BorderRadius.all(
-    Radius.circular(radius),
-  );
-
-  /// Толщина границ.
-  static const double borderWidth = 0.5;
-
-  // Nothing floats over the content any more; removed with the last old page.
-  static const double topBarHeight = 0;
-  static const double playerHeight = 0;
-
-  // Ритмика отступов (кратно 4) — единая по всем экранам.
-  static const double pagePad = 28; // горизонтальные поля контента
-  static const double sectionGap = 40; // между секциями-каруселями
-  static const double headerGap = 16; // от заголовка секции до контента
-  static const double cardGap = 14; // между карточками в карусели
-
-  /// Длительность hover/press-переходов (UX-гайд: 150–300ms).
-  static const Duration motion = Duration(milliseconds: 180);
-
-  static Border border(Color color) =>
-      Border.all(color: color, width: borderWidth);
-
-  static BorderSide borderSide(Color color) =>
-      BorderSide(color: color, width: borderWidth);
-
-  /// Табличные цифры заданного размера, но не мельче 13. Осталось от
-  /// моноширинного шрифта; новый код берёт `context.type.numbers`.
-  static TextStyle mono({
-    required Color color,
-    double size = 13,
-    FontWeight weight = FontWeight.w400,
-    double? letterSpacing,
-    double? height,
-  }) => WaveType.of(high: color, mid: color).numbers.copyWith(
-    fontSize: math.max(size, 13),
-    fontWeight: weight,
-    // Обычный текст набран 450, остальные начертания — своим значением.
-    fontVariations: [
-      FontVariation(
-        'wght',
-        weight == FontWeight.w400 ? 450 : weight.value.toDouble(),
-      ),
-    ],
-    letterSpacing: letterSpacing,
-    height: height,
-  );
-
   static final ThemeData dark = of(WaveColors.dark, Brightness.dark);
   static final ThemeData light = of(WaveColors.light, Brightness.light);
 
@@ -107,11 +55,7 @@ abstract final class AppTheme {
         bodyColor: c.textHi,
         displayColor: c.textHi,
       ),
-      dividerTheme: DividerThemeData(
-        color: c.line,
-        thickness: borderWidth,
-        space: borderWidth,
-      ),
+      dividerTheme: DividerThemeData(color: c.line, thickness: 0.5, space: 0.5),
       iconTheme: IconThemeData(color: c.textMid, size: 18),
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,

@@ -14,7 +14,6 @@ import 'package:waveform_app/shared/models/collection.dart';
 import 'package:waveform_app/shared/models/comment.dart';
 import 'package:waveform_app/shared/models/track.dart';
 import 'package:waveform_app/shared/ui/ui.dart';
-import 'package:waveform_app/shared/widgets/ambient_backdrop.dart';
 import 'package:waveform_app/shared/widgets/cover_art.dart';
 import 'package:waveform_app/shared/widgets/cover_hero.dart';
 import 'package:waveform_app/shared/widgets/go_plus_badge.dart';
@@ -87,7 +86,6 @@ void main() {
       find.text('Ambient, posted 2 hours ago, 341K plays'),
       findsOneWidget,
     );
-    expect(find.byType(AmbientBackdrop), findsNothing);
 
     await tester.tap(_play());
     await settle(tester);

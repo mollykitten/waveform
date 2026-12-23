@@ -7,7 +7,6 @@ import 'package:waveform_app/shared/models/collection.dart';
 import 'package:waveform_app/shared/models/track.dart';
 import 'package:waveform_app/shared/ui/ui.dart';
 import 'package:waveform_app/shared/widgets/collection_card.dart';
-import 'package:waveform_app/shared/widgets/collection_row.dart';
 import 'package:waveform_app/shared/widgets/cover_art.dart';
 
 import '../ui/support.dart' show mouse, press, tab;
@@ -190,32 +189,26 @@ void main() {
     }
   });
 
-  for (final row in [false, true]) {
-    testWidgets('loading keeps the keyboard on play, row=$row', (tester) async {
-      final stage = await pumpStage(
-        tester,
-        Center(
-          child: row
-              ? CollectionRow(item: _item())
-              : CollectionCard(item: _item()),
-        ),
-      );
-      final answer = Completer<List<Track>>();
-      stage.api.pending = answer.future;
-      await tab(tester);
-      if (!row) await tab(tester);
-      final focus = FocusManager.instance.primaryFocus;
-      await press(tester, LogicalKeyboardKey.enter);
-      await tester.pump();
-      expect(find.byType(WaveSpinner), findsOneWidget);
-      expect(FocusManager.instance.primaryFocus, focus);
+  testWidgets('loading keeps the keyboard on play', (tester) async {
+    final stage = await pumpStage(
+      tester,
+      Center(child: CollectionCard(item: _item())),
+    );
+    final answer = Completer<List<Track>>();
+    stage.api.pending = answer.future;
+    await tab(tester);
+    await tab(tester);
+    final focus = FocusManager.instance.primaryFocus;
+    await press(tester, LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(find.byType(WaveSpinner), findsOneWidget);
+    expect(FocusManager.instance.primaryFocus, focus);
 
-      await press(tester, LogicalKeyboardKey.enter);
-      answer.complete([sample('s1')]);
-      await tester.pumpAndSettle();
-      expect(stage.api.asked, ['playlist 7']);
-      expect(stage.player.calls, ['play s1']);
-      expect(FocusManager.instance.primaryFocus, focus);
-    });
-  }
+    await press(tester, LogicalKeyboardKey.enter);
+    answer.complete([sample('s1')]);
+    await tester.pumpAndSettle();
+    expect(stage.api.asked, ['playlist 7']);
+    expect(stage.player.calls, ['play s1']);
+    expect(FocusManager.instance.primaryFocus, focus);
+  });
 }

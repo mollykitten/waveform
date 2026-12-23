@@ -43,22 +43,4 @@ void main() {
       expect(theme.textTheme.bodyMedium!.color, c.textHi);
     });
   }
-
-  test('mono is Geologica with tabular figures, never below 13', () {
-    TextStyle mono(double size, [FontWeight weight = FontWeight.w400]) =>
-        AppTheme.mono(
-          color: WaveColors.dark.textMid,
-          size: size,
-          weight: weight,
-        );
-
-    expect(mono(9).fontSize, 13);
-    expect(mono(32).fontSize, 32);
-    expect(mono(13).fontFamily, WaveType.fontFamily);
-    expect(mono(13).color, WaveColors.dark.textMid);
-    expect(mono(13).fontFeatures, contains(const FontFeature.tabularFigures()));
-    expect(mono(13, FontWeight.w700).fontVariations, [
-      const FontVariation('wght', 700),
-    ]);
-  });
 }

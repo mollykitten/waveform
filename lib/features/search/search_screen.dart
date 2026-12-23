@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/shell/page_frame.dart';
+import '../../app/shell/queue_actions.dart';
+import '../omnibox/recent_queries.dart';
+import '../player/player_controller.dart';
 import '../../app/shell/up_next_section.dart';
 import '../../app/theme/wave_icons.dart';
 import '../../app/theme/wave_shape.dart';
@@ -54,11 +57,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void _search() => ref.read(omniboxOpenProvider.notifier).open();
 
   @override
-  Widget build(BuildContext context) => PageFrame(
-    rail: const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [RecentSearchesSection(), UpNextSection()],
-    ),
+  Widget build(BuildContext context) {
+    ref.watch(playerControllerProvider.select(queueOrder));
+    final hasRail =
+        ref.watch(recentQueriesProvider.select((all) => all.isNotEmpty)) ||
+        ref.read(playerControllerProvider.notifier).upcomingTracks.isNotEmpty;
+    return _page(hasRail);
+  }
+
+  Widget _page(bool hasRail) => PageFrame(
+    // An empty column would be a line beside nothing.
+    rail: hasRail
+        ? const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [RecentSearchesSection(), UpNextSection()],
+          )
+        : null,
     child: _query.isEmpty
         ? EmptyState(
             icon: WaveIcons.search,
