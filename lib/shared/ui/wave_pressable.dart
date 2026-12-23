@@ -104,6 +104,7 @@ class WavePressable extends StatefulWidget {
     this.autofocus = false,
     this.skipTraversal = false,
     this.onKeyEvent,
+    this.passive = false,
   });
 
   final Widget Function(BuildContext context, WaveStates states) builder;
@@ -128,6 +129,10 @@ class WavePressable extends StatefulWidget {
 
   /// Sees keys before the element does, for arrow navigation.
   final FocusOnKeyEventCallback? onKeyEvent;
+
+  /// A surface around real buttons: it takes the pointer, and the menu key from
+  /// inside, but is no Tab stop and no button for a screen reader.
+  final bool passive;
 
   @override
   State<WavePressable> createState() => _WavePressableState();
@@ -237,7 +242,8 @@ class _WavePressableState extends State<WavePressable>
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     final custom = widget.onKeyEvent?.call(node, event);
     if (custom == KeyEventResult.handled) return custom!;
-    if (!node.hasPrimaryFocus || !_enabled) return KeyEventResult.ignored;
+    final active = widget.passive ? node.hasFocus : node.hasPrimaryFocus;
+    if (!active || !_enabled) return KeyEventResult.ignored;
     final key = event.logicalKey;
     final menu =
         key == LogicalKeyboardKey.contextMenu ||
@@ -250,6 +256,7 @@ class _WavePressableState extends State<WavePressable>
       }
       return KeyEventResult.handled;
     }
+    if (widget.passive) return KeyEventResult.ignored;
     if (key != LogicalKeyboardKey.enter &&
         key != LogicalKeyboardKey.numpadEnter &&
         key != LogicalKeyboardKey.space) {
@@ -288,6 +295,7 @@ class _WavePressableState extends State<WavePressable>
           ? widget.builder(context, states)
           : WaveForceStates(child: widget.builder(context, states)),
     );
+    if (widget.passive) return _interactive(states, content);
     return Semantics(
       container: true,
       explicitChildNodes: widget.label == null,
@@ -299,40 +307,42 @@ class _WavePressableState extends State<WavePressable>
       focusable: _enabled,
       focused: _enabled ? states.focused : null,
       onTap: _enabled ? _tap : null,
-      child: Focus(
-        focusNode: _node,
-        autofocus: widget.autofocus,
-        canRequestFocus: _enabled,
-        skipTraversal: !_enabled || widget.skipTraversal,
-        includeSemantics: false,
-        onKeyEvent: _key,
-        onFocusChange: (_) => setState(() {}),
-        child: WaveFocusRing(
-          visible: states.focused,
-          radius: widget.radius,
-          child: MouseRegion(
-            cursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
-            onEnter: (_) => setState(() => _hovered = true),
-            onExit: (_) => setState(() => _hovered = false),
-            child: Listener(
-              onPointerDown: _pointerDown,
-              onPointerMove: _pointerMove,
-              onPointerUp: (_) => _release(completed: true),
-              onPointerCancel: (_) => _release(),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                // A disabled button still takes the tap from what is under it.
-                onTap: _enabled ? _tap : () {},
-                child: ExcludeSemantics(
-                  excluding: widget.label != null,
-                  child: content,
-                ),
-              ),
+      child: _interactive(states, content),
+    );
+  }
+
+  Widget _interactive(WaveStates states, Widget content) => Focus(
+    focusNode: _node,
+    autofocus: widget.autofocus,
+    canRequestFocus: _enabled && !widget.passive,
+    skipTraversal: !_enabled || widget.skipTraversal,
+    includeSemantics: false,
+    onKeyEvent: _key,
+    onFocusChange: (_) => setState(() {}),
+    child: WaveFocusRing(
+      visible: states.focused,
+      radius: widget.radius,
+      child: MouseRegion(
+        cursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Listener(
+          onPointerDown: _pointerDown,
+          onPointerMove: _pointerMove,
+          onPointerUp: (_) => _release(completed: true),
+          onPointerCancel: (_) => _release(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            // A disabled button still takes the tap from what is under it.
+            onTap: _enabled ? _tap : () {},
+            child: ExcludeSemantics(
+              excluding: widget.label != null,
+              child: content,
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

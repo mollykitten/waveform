@@ -9,6 +9,7 @@ import '../../app/theme/wave_shape.dart';
 import '../../app/theme/wave_type.dart';
 import '../../core/cover/cover_palette.dart';
 import '../../core/cover/cover_seed.dart';
+import '../widgets/kit_samples.dart';
 import 'ui.dart';
 
 /// Colour roles on a cover palette, as `CoverTone` hands them to widgets.
@@ -85,6 +86,7 @@ class _KitScreenState extends State<KitScreen> {
                 const _Controls(),
                 _CoverSample(brightness: _brightness),
                 const _Lists(),
+                const TrackSamples(),
                 const _Layers(),
                 const _Loading(),
               ],

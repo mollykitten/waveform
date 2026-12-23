@@ -16,6 +16,7 @@ class WaveIconButton extends StatelessWidget {
     this.size = 20,
     this.box = 36,
     this.selected = false,
+    this.semanticLabel,
   });
 
   final IconData icon;
@@ -29,6 +30,9 @@ class WaveIconButton extends StatelessWidget {
   final double box;
   final bool selected;
 
+  /// A longer name for a screen reader, where [label] repeats down a list.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -36,7 +40,7 @@ class WaveIconButton extends StatelessWidget {
       message: label,
       child: WavePressable(
         onTap: onTap,
-        label: label,
+        label: semanticLabel ?? label,
         selected: selected ? true : null,
         builder: (context, states) {
           // Washes of the text colour show on any surface, cover ones too.
