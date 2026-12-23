@@ -357,6 +357,7 @@ class _RowWaveform extends ConsumerWidget {
       progress: progress,
       buffered: buffered,
       height: 22,
+      duration: track.duration,
       onSeek: current
           ? ref.read(playerControllerProvider.notifier).seekFraction
           : null,
