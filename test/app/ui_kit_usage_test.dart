@@ -12,7 +12,6 @@ const _notRedone = <String>{
   'lib/features/feed/feed_screen.dart',
   'lib/features/feed/widgets/feed_post_card.dart',
   'lib/features/home/widgets/track_feed_card.dart',
-  'lib/features/library/library_screen.dart',
   'lib/features/onboarding/onboarding_kit.dart',
   'lib/features/onboarding/onboarding_screen.dart',
   'lib/features/onboarding/steps/ready_step.dart',
