@@ -49,6 +49,8 @@ void main() {
     addTearDown(tester.view.reset);
     final engine = FakeAudioEngine();
     addTearDown(engine.dispose);
+    // The router outlives a test: start each window at home.
+    appRouter.go('/');
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -120,7 +122,7 @@ void main() {
     tester,
   ) async {
     final c = await pumpShell(tester);
-    appRouter.go('/settings');
+    appRouter.go('/stats');
     await settle(tester);
     c.read(queueVisibleProvider.notifier).show();
     await settle(tester);
@@ -197,6 +199,61 @@ void main() {
     await tester.tap(find.text('Feed'));
     await settle(tester);
     expect(enabled('Forward'), isFalse);
+    await close(tester);
+  });
+
+  testWidgets('back unwinds pages lying on each other', (tester) async {
+    await pumpShell(tester);
+    String path() => appRouter.state.uri.toString();
+    final first = '/track/${mockTracks[0].id}';
+    final second = '/track/${mockTracks[1].id}';
+    appRouter.push(first);
+    await settle(tester);
+    appRouter.push(second);
+    await settle(tester);
+
+    await tester.tap(iconButton('Back'));
+    await settle(tester);
+    expect(path(), first);
+    // Closed by the page itself, not by the arrow.
+    appRouter.pop();
+    await settle(tester);
+    expect(path(), '/');
+    expect(tester.widget<WaveIconButton>(iconButton('Back')).onTap, isNull);
+    for (final next in [first, second]) {
+      await tester.tap(iconButton('Forward'));
+      await settle(tester);
+      expect(path(), next);
+    }
+    await close(tester);
+  });
+
+  testWidgets('an emptied queue keeps the keyboard where it was', (
+    tester,
+  ) async {
+    final c = await pumpShell(tester);
+    c.read(queueVisibleProvider.notifier).show();
+    await settle(tester);
+    final player = c.read(playerControllerProvider.notifier);
+    final last = player.upcomingTracks.last;
+    for (final track in [...player.upcomingTracks]) {
+      if (track != last) player.removeFromQueue(track.id);
+    }
+    await settle(tester);
+    Focus.of(
+      tester.element(
+        find.descendant(
+          of: iconButton('Remove ${last.title} from queue'),
+          matching: find.byType(Icon),
+        ),
+      ),
+    ).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump();
+    expect(player.upcomingTracks, isEmpty);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'queue empty');
     await close(tester);
   });
 
