@@ -9,9 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// test fails on an entry that no longer breaks a rule. Do not add to it.
 const _notRedone = <String>{
   'lib/features/artist/artist_screen.dart',
-  'lib/features/feed/feed_screen.dart',
-  'lib/features/feed/widgets/feed_post_card.dart',
-  'lib/features/home/widgets/track_feed_card.dart',
   'lib/features/library/library_screen.dart',
   'lib/features/onboarding/onboarding_kit.dart',
   'lib/features/onboarding/onboarding_screen.dart',
