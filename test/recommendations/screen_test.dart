@@ -200,7 +200,10 @@ void main() {
     expect(button(tester).onTap, isNull);
     await tester.tap(find.text('Sign in'));
     await tester.pump();
-    expect(find.text('Continue with SoundCloud'), findsOneWidget);
+    expect(
+      find.text('Use your SoundCloud account. A free one is enough.'),
+      findsOneWidget,
+    );
     expect(service.calls, 0);
     await close(tester);
   });
@@ -375,8 +378,8 @@ void main() {
     await play(tester);
     await tester.tap(find.text('track t1'), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
-    expect(find.text('repost'), findsOneWidget);
-    expect(find.text('open track page'), findsOneWidget);
+    expect(find.text('Repost'), findsOneWidget);
+    expect(find.text('Open track page'), findsOneWidget);
     await close(tester);
   });
 

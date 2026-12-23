@@ -74,7 +74,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   bool _editing = false;
 
   final PageFrameRegistry _frames = PageFrameRegistry();
-  bool _couldPop = false;
+
+  /// Pages lying on each other at the last visit.
+  int _depth = 0;
 
   @override
   void initState() {
@@ -90,13 +92,21 @@ class _AppShellState extends ConsumerState<AppShell> {
     return false;
   }
 
+  static int _pageDepth(List<RouteMatchBase> matches) => matches.fold(
+    0,
+    (depth, match) =>
+        depth + (match is ShellRouteMatch ? _pageDepth(match.matches) : 1),
+  );
+
   void _recordVisit() {
     if (!mounted) return;
-    final canPop = context.canPop();
+    final depth = _pageDepth(
+      GoRouter.of(context).routerDelegate.currentConfiguration.matches,
+    );
     ref
         .read(navHistoryProvider.notifier)
-        .visited(widget.uri.toString(), popped: _couldPop && !canPop);
-    _couldPop = canPop;
+        .visited(widget.uri.toString(), popped: depth < _depth);
+    _depth = depth;
   }
 
   void _onFocusChange() {

@@ -10,6 +10,18 @@ const _banned = [
       'dark',
 ];
 
+/// Files that need the colours of a theme other than the current one.
+const _bothThemes = [
+  // Shows every control in both themes.
+  'lib/shared/ui/kit_screen.dart',
+  // Previews of the themes to choose from.
+  'lib/features/settings/theme_picker.dart',
+  // The brand orange, also where the cover has replaced the accent.
+  'lib/features/recommendations/widgets/wave_ribbon.dart',
+  // The scrim stays dark in both themes.
+  'lib/features/shortcuts/shortcuts_overlay.dart',
+];
+
 void main() {
   test('widgets read colours from the theme', () {
     final offenders = [
@@ -17,9 +29,7 @@ void main() {
         if (entry is File &&
             entry.path.endsWith('.dart') &&
             !entry.uri.path.contains('lib/app/theme/') &&
-            // These show both themes side by side by design.
-            !entry.path.endsWith('lib/shared/ui/kit_screen.dart') &&
-            !entry.path.endsWith('lib/features/settings/theme_picker.dart') &&
+            !_bothThemes.any(entry.path.endsWith) &&
             _banned.any(entry.readAsStringSync().contains))
           entry.path,
     ];
