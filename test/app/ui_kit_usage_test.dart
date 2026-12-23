@@ -19,7 +19,6 @@ const _notRedone = <String>{
   'lib/features/onboarding/steps/step_layout.dart',
   'lib/features/onboarding/steps/wave_step.dart',
   'lib/features/onboarding/steps/welcome_step.dart',
-  'lib/features/stats/stats_screen.dart',
   'lib/features/track/track_screen.dart',
 };
 
