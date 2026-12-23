@@ -220,6 +220,9 @@ class _Avatar extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     final handle = ref.read(railProvider).asData?.value.me?.handle;
+    // The avatar may be rebuilt under the open menu.
+    final auth = ref.read(authControllerProvider.notifier);
+    final router = GoRouter.of(context);
     final action = await showWaveMenu<_AccountAction>(
       context,
       entries: [
@@ -237,11 +240,11 @@ class _Avatar extends ConsumerWidget {
       ],
     );
     switch (action) {
-      case _AccountAction.profile when context.mounted:
-        context.go('/artist/${Uri.encodeComponent(handle!)}');
+      case _AccountAction.profile:
+        router.go('/artist/${Uri.encodeComponent(handle!)}');
       case _AccountAction.signOut:
-        ref.read(authControllerProvider.notifier).signOut();
-      case _:
+        auth.signOut();
+      case null:
     }
   }
 

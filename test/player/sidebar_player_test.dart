@@ -208,10 +208,12 @@ void main() {
         .singleWhere((focus) => focus.debugLabel == 'seek');
     Focus.of(
       tester.element(
-        find.descendant(
-          of: find.byWidget(focus),
-          matching: find.byType(LiveWaveform),
-        ),
+        find
+            .descendant(
+              of: find.byWidget(focus),
+              matching: find.byType(MouseRegion),
+            )
+            .first,
       ),
     ).requestFocus();
     await tester.pump();
@@ -304,5 +306,29 @@ void main() {
       isNot(Tristate.isFalse),
     );
     semantics.dispose();
+  });
+
+  testWidgets('the waveform tells the time under the pointer', (tester) async {
+    await pump(tester, queue: [track('1')]);
+    final mark = find.byKey(const ValueKey('waveform-time'));
+    double opacity() => tester.widget<AnimatedOpacity>(mark).opacity;
+    expect(opacity(), 0);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.byType(LiveWaveform)));
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
+    expect(
+      find.descendant(of: mark, matching: find.text('0:50')),
+      findsOneWidget,
+    );
+    // One stop for Tab: the slider around it.
+    final inside = find.descendant(
+      of: find.byType(LiveWaveform),
+      matching: find.byType(MouseRegion),
+    );
+    expect(Focus.of(tester.element(inside.first)).debugLabel, 'WaveformView');
+    expect(Focus.of(tester.element(inside.first)).canRequestFocus, isFalse);
   });
 }

@@ -32,9 +32,5 @@ void playFromQueue(WidgetRef ref, Track track) {
 }
 
 /// Drops everything that would play after the current track.
-void clearUpcoming(WidgetRef ref) {
-  final player = ref.read(playerControllerProvider.notifier);
-  for (final track in [...player.upcomingTracks]) {
-    player.removeFromQueue(track.id);
-  }
-}
+void clearUpcoming(WidgetRef ref) =>
+    ref.read(playerControllerProvider.notifier).clearUpcoming();

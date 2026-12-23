@@ -50,76 +50,13 @@ class PageFrame extends StatelessWidget {
   }
 }
 
-/// How many page frames are on screen, so the shell knows whether the current
-/// page hosts the queue itself.
-class PageFrameRegistry extends ValueNotifier<int> {
-  PageFrameRegistry() : super(0);
-
-  bool _disposed = false;
-
-  /// Frames register while building, so listeners hear about it afterwards.
-  void _change(int delta) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_disposed) value += delta;
-    });
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
-}
-
-/// Makes a [PageFrameRegistry] visible to the pages under it.
-class PageFrameScope extends InheritedWidget {
-  const PageFrameScope({
-    super.key,
-    required this.registry,
-    required super.child,
-  });
-
-  final PageFrameRegistry registry;
-
-  @override
-  bool updateShouldNotify(PageFrameScope oldWidget) =>
-      registry != oldWidget.registry;
-}
-
-class _RightColumn extends ConsumerStatefulWidget {
+class _RightColumn extends ConsumerWidget {
   const _RightColumn({required this.rail});
 
   final Widget? rail;
 
   @override
-  ConsumerState<_RightColumn> createState() => _RightColumnState();
-}
-
-class _RightColumnState extends ConsumerState<_RightColumn> {
-  PageFrameRegistry? _registry;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // A page covered by another one is off stage and must not count.
-    final onStage = TickerMode.valuesOf(context).enabled;
-    final registry = onStage
-        ? context.dependOnInheritedWidgetOfExactType<PageFrameScope>()?.registry
-        : null;
-    if (registry == _registry) return;
-    _registry?._change(-1);
-    registry?._change(1);
-    _registry = registry;
-  }
-
-  @override
-  void dispose() {
-    _registry?._change(-1);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (!ShellLayout.hasRailRoom(MediaQuery.sizeOf(context).width)) {
       return const SizedBox.shrink();
     }
@@ -133,7 +70,7 @@ class _RightColumnState extends ConsumerState<_RightColumn> {
   /// tree is the same either way, so an open queue keeps its focus and scroll
   /// when the rail empties under it.
   Widget _column(BuildContext context, Animation<double> shown) {
-    final rail = widget.rail;
+    final rail = this.rail;
     if (rail == null && shown.isDismissed) return const SizedBox.shrink();
     return ClipRect(
       child: Align(
@@ -167,36 +104,6 @@ class _RightColumnState extends ConsumerState<_RightColumn> {
       ),
     );
   }
-}
-
-/// The queue as a column of its own, for a page that has no frame.
-class QueueColumn extends StatelessWidget {
-  const QueueColumn({super.key, required this.open});
-
-  final bool open;
-
-  @override
-  Widget build(BuildContext context) => SidePanelMotion(
-    open: open,
-    builder: (context, shown) => _OpeningColumn(shown: shown),
-  );
-}
-
-class _OpeningColumn extends StatelessWidget {
-  const _OpeningColumn({required this.shown});
-
-  final Animation<double> shown;
-
-  @override
-  Widget build(BuildContext context) => shown.isDismissed
-      ? const SizedBox.shrink()
-      : ClipRect(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            widthFactor: shown.value,
-            child: const _Column(child: QueuePanel()),
-          ),
-        );
 }
 
 /// The column itself; the divider is part of its width.

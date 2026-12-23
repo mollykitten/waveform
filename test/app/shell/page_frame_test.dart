@@ -31,21 +31,17 @@ Future<ProviderContainer> _pump(
   required double width,
   Widget? rail,
   double? maxWidth,
-  PageFrameRegistry? registry,
 }) async {
   final engine = FakeAudioEngine();
   addTearDown(engine.dispose);
   tester.view.physicalSize = Size(width, 640);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  Widget frame = PageFrame(
+  final frame = PageFrame(
     rail: rail,
     maxWidth: maxWidth,
     child: const SizedBox.expand(key: ValueKey('page')),
   );
-  if (registry != null) {
-    frame = PageFrameScope(registry: registry, child: frame);
-  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -98,17 +94,6 @@ void main() {
     await tester.pump();
     expect(find.byType(QueuePanel), findsNothing);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('frames register themselves while on screen', (tester) async {
-    final registry = PageFrameRegistry();
-    addTearDown(registry.dispose);
-    await _pump(tester, width: 1440, registry: registry);
-    await tester.pump();
-    expect(registry.value, 1);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump();
-    expect(registry.value, 0);
   });
 
   testWidgets('up next lists the queue and hides when there is none', (
