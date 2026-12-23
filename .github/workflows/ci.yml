@@ -46,5 +46,20 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      # the windows/linux player backend is tested against a real libmpv
+      # libmpv can hang while it looks for an output on a machine without a
+      # sound server, so the tests get one.
+      - name: Install libmpv and start a sound server
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libmpv2 pipewire
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          nohup pipewire > "$RUNNER_TEMP/pipewire.log" 2>&1 &
+          timeout 15 sh -c 'until [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; do sleep 0.2; done'
+
       - name: Test
+        env:
+          WAVEFORM_LIBMPV: /usr/lib/x86_64-linux-gnu/libmpv.so.2
         run: flutter test

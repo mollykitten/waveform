@@ -5,7 +5,6 @@ import 'package:desktop_webview_window/desktop_webview_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderBase;
-import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:talker_riverpod_logger/talker_riverpod_logger.dart';
 import 'package:window_manager/window_manager.dart';
@@ -15,6 +14,7 @@ import 'app/theme/appearance_prefs.dart';
 import 'app/theme/font_license.dart';
 import 'app/theme/theme_mode_provider.dart';
 import 'core/audio/media_controls.dart';
+import 'core/audio/media_kit_platform.dart';
 import 'core/audio/waveform_audio_handler.dart';
 import 'core/cover/cover_providers.dart';
 import 'core/log/talker.dart';
@@ -41,7 +41,7 @@ Future<void> main(List<String> args) async {
   // route those platforms through the media_kit (libmpv) backend. macOS keeps
   // the vendored darwin plugin.
   if (Platform.isWindows || Platform.isLinux) {
-    JustAudioMediaKit.ensureInitialized();
+    MediaKitAudioPlatform.ensureInitialized();
   }
 
   // Window manager — для динамического title и базового sizing на desktop.
