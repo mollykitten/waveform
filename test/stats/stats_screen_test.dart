@@ -47,6 +47,7 @@ Future<PageStage> _pump(
   _Api api, {
   Size size = const Size(1440, 1200),
   bool signedIn = true,
+  _Api? otherApi,
   Map<WaveSource, SourceTally> wave = const {},
 }) => pumpPage(
   tester,
@@ -54,6 +55,7 @@ Future<PageStage> _pump(
   path: '/stats',
   build: (_) => const StatsScreen(),
   api: api,
+  otherApi: otherApi,
   size: size,
   signedIn: signedIn,
   overrides: [waveSourceSummaryProvider.overrideWith((_) async => wave)],
@@ -121,6 +123,22 @@ void main() {
     await _pump(tester, api, signedIn: false);
     expect(find.text('Sign in'), findsOneWidget);
     expect(api.calls, 0);
+  });
+
+  testWidgets('another account never sees the numbers of the last', (
+    tester,
+  ) async {
+    final other = _Api(5)
+      ..gate = Completer()
+      ..failFrom = 0;
+    final stage = await _pump(tester, _Api(60), otherApi: other);
+    stage.signInAs('other');
+    await settlePage(tester);
+    expect(find.text('Top artists'), findsNothing);
+    other.gate!.complete();
+    await settlePage(tester);
+    expect(find.text('Top artists'), findsNothing);
+    expect(find.text("Couldn't load your listening"), findsOneWidget);
   });
 
   testWidgets('nothing played yet', (tester) async {

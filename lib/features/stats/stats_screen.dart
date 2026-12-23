@@ -35,7 +35,9 @@ class StatsScreen extends ConsumerWidget {
 
   Widget _loaded(BuildContext context, WidgetRef ref) {
     final loading = ref.watch(statsProvider);
-    final stats = loading.value;
+    // After a change of account the old value is somebody else's.
+    final stale = loading.isReloading || loading.hasError;
+    final stats = stale ? null : loading.value;
     if (stats == null) {
       return loading.hasError
           ? LoadFailed(

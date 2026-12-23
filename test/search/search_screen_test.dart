@@ -248,7 +248,9 @@ void main() {
       expect(find.text('Album by mira'), findsOneWidget);
       await tester.tap(find.text('Play'));
       await settlePage(tester);
-      expect(stage.player.calls, hasLength(1));
+      final set = await _Api().allPlaylistTracks('a0');
+      expect(stage.player.calls, ['play ${set.first.id}']);
+      expect(stage.player.queue, hasLength(set.length));
     });
   });
 

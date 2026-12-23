@@ -10,6 +10,7 @@ import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
 import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/api/soundcloud_api.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
+import 'package:waveform_app/core/recommendations/listening_event.dart';
 import 'package:waveform_app/features/library/library_screen.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/shared/models/collection.dart';
@@ -40,6 +41,13 @@ class PlayerSpy extends support.PlayerSpy {
 
   @override
   void setShuffle(bool on) => shuffled = on;
+
+  /// As when the user starts [track] from somewhere else.
+  void pick(Track track) => state = state.copyWith(
+    track: track,
+    transitionCause: ListeningTransitionCause.directSelection,
+    sessionVersion: state.sessionVersion + 1,
+  );
 }
 
 /// Serves [likes] in pages, newest first, and counts what is asked.
@@ -109,13 +117,16 @@ LibraryData libraryOf({
   history: history,
 );
 
-class _Auth extends AuthController {
-  _Auth(this.signedIn);
+class StageAuth extends AuthController {
+  StageAuth(this.signedIn);
   final bool signedIn;
 
   @override
   SoundcloudAuth build() =>
       SoundcloudAuth(clientId: 'cid', userToken: signedIn ? 'tok' : null);
+
+  void signInAs(String? token) =>
+      state = SoundcloudAuth(clientId: 'cid', userToken: token);
 }
 
 class SyncedLikes extends StubLikedTracks {
@@ -138,10 +149,14 @@ class _View extends ViewModeController {
 }
 
 class LibraryStage {
-  LibraryStage(this.player, this.liked, this.router);
+  LibraryStage(this.player, this.liked, this.router, this.auth);
+  final StageAuth auth;
   final PlayerSpy player;
   final SyncedLikes liked;
   final GoRouter router;
+
+  /// Null signs out; 'other' is served by the `otherApi` of the stage.
+  void signInAs(String? account) => auth.signInAs(account);
 
   String get address =>
       router.routerDelegate.currentConfiguration.last.matchedLocation;
@@ -157,6 +172,8 @@ Future<LibraryStage> pumpLibrary(
   bool signedIn = true,
   PlayerState player = const PlayerState(),
   Brightness brightness = Brightness.dark,
+  LibraryApi? otherApi,
+  bool retries = false,
 }) async {
   WaveInput.keyboard = false;
   tester.view.physicalSize = size;
@@ -164,6 +181,7 @@ Future<LibraryStage> pumpLibrary(
   addTearDown(tester.view.reset);
   final spy = PlayerSpy(player);
   final liked = SyncedLikes();
+  final auth = StageAuth(signedIn);
   Widget page(String text) => Scaffold(body: Text(text));
   final router = GoRouter(
     initialLocation: '/library?tab=$tab',
@@ -183,10 +201,16 @@ Future<LibraryStage> pumpLibrary(
   addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      retry: (_, _) => null,
+      // Riverpod's own retries, as in the app, only where a test asks.
+      retry: retries ? null : (_, _) => null,
       overrides: [
-        soundcloudApiProvider.overrideWithValue(api),
-        authControllerProvider.overrideWith(() => _Auth(signedIn)),
+        soundcloudApiProvider.overrideWith((ref) {
+          final account = ref.watch(
+            authControllerProvider.select((auth) => auth.accountKey),
+          );
+          return account == 'other' ? otherApi ?? api : api;
+        }),
+        authControllerProvider.overrideWith(() => auth),
         likedTracksProvider.overrideWith(() => liked),
         playerControllerProvider.overrideWith(() => spy),
         viewModeProvider.overrideWith(() => _View(mode)),
@@ -198,7 +222,7 @@ Future<LibraryStage> pumpLibrary(
     ),
   );
   if (api.gate == null) await settleLibrary(tester);
-  return LibraryStage(spy, liked, router);
+  return LibraryStage(spy, liked, router, auth);
 }
 
 /// Lets the pages in and the fades end, without waiting for spinners.

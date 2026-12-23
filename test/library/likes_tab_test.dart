@@ -186,8 +186,10 @@ void main() {
     await settleLibrary(tester);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 9000));
     await settleLibrary(tester);
+    expect(api.pages, 2, reason: 'page two is on its way');
     await tester.enterText(_field, 'track 199');
     await tester.pump();
+    expect(api.pages, 2);
     api.gate!.complete();
     api.gate = null;
     await settleLibrary(tester);
@@ -277,6 +279,54 @@ void main() {
     expect(find.textContaining('only 50 are here'), findsOneWidget);
   });
 
+  testWidgets('shuffle all gives way to a track picked meanwhile', (
+    tester,
+  ) async {
+    final api = _api(130);
+    final stage = await pumpLibrary(tester, api);
+    api.gate = Completer();
+    await tester.tap(find.text('Shuffle all'));
+    await tester.pump();
+    stage.player.pick(like(7));
+    api.gate!.complete();
+    await settleLibrary(tester);
+    expect(stage.player.calls, isEmpty);
+    expect(stage.player.shuffled, isFalse);
+  });
+
+  testWidgets('the failure is gone once scrolling has brought the rest', (
+    tester,
+  ) async {
+    final api = _api(90)..failFrom = 1;
+    await pumpLibrary(tester, api);
+    await tester.tap(find.text('Shuffle all'));
+    await settleLibrary(tester);
+    expect(find.textContaining('only 50 are here'), findsOneWidget);
+    api.failFrom = null;
+    await tester.tap(iconButton('Refresh'));
+    await settleLibrary(tester);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -9000));
+    await settleLibrary(tester);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 9000));
+    await settleLibrary(tester);
+    expect(find.textContaining('90 tracks'), findsOneWidget);
+    expect(find.textContaining('are here'), findsNothing);
+  });
+
+  testWidgets('another account gets its own likes', (tester) async {
+    final stage = await pumpLibrary(
+      tester,
+      _api(3),
+      otherApi: LibraryApi([like(77)]),
+    );
+    expect(_rows(tester), ['t0', 't1', 't2']);
+    stage.signInAs(null);
+    await settleLibrary(tester);
+    stage.signInAs('other');
+    await settleLibrary(tester);
+    expect(_rows(tester), ['t77']);
+  });
+
   testWidgets('new likes: on opening, on return and on demand', (tester) async {
     final api = _api(3);
     final stage = await pumpLibrary(tester, api);
@@ -362,7 +412,9 @@ void main() {
 
     testWidgets('the cover opens the track', (tester) async {
       final stage = await pumpLibrary(tester, _api(6), mode: ViewMode.tiles);
-      await tester.tap(find.text('Track 2'));
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(CoverArt).at(2)) + const Offset(12, 12),
+      );
       await settleLibrary(tester);
       expect(stage.address, '/track/t2');
     });

@@ -167,6 +167,27 @@ void main() {
     expect(find.text('30 tracks, 1 hour 30 minutes'), findsOneWidget);
   });
 
+  testWidgets('shuffle asks again for a rest that failed', (tester) async {
+    final api = _Api(total: 30, filled: 5)..restError = StateError('offline');
+    final stage = await _pump(tester, api);
+    api.restError = null;
+    await tester.tap(find.text('Shuffle'));
+    await settlePage(tester);
+    expect(stage.player.queue, hasLength(30));
+  });
+
+  testWidgets('shuffle gives way to a track picked meanwhile', (tester) async {
+    final api = _Api(total: 30, filled: 5)..restGate = Completer();
+    final stage = await _pump(tester, api);
+    await tester.tap(find.text('Shuffle'));
+    await tester.pump();
+    stage.player.pick(like(99));
+    api.restGate!.complete();
+    await settlePage(tester);
+    expect(stage.player.calls, isEmpty);
+    expect(stage.player.shuffled, isFalse);
+  });
+
   testWidgets('no tracks: one phrase and a way on', (tester) async {
     final stage = await _pump(tester, _Api(total: 0));
     expect(find.text('No tracks to play here'), findsOneWidget);

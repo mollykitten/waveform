@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +20,7 @@ import '../library/widgets/growing_slivers.dart';
 import '../library/widgets/page_parts.dart';
 import '../library/widgets/row_skeleton.dart';
 import '../player/player_controller.dart';
+import '../library/play_shuffled.dart';
 import 'playlist_providers.dart';
 import 'would_fit_section.dart';
 
@@ -273,32 +272,31 @@ class _Shuffle extends ConsumerStatefulWidget {
 }
 
 class _ShuffleState extends ConsumerState<_Shuffle> {
-  static final _random = Random();
   bool _busy = false;
 
   Future<void> _run() async {
     setState(() => _busy = true);
-    final player = ref.read(playerControllerProvider.notifier);
-    var tracks = widget.loaded;
+    final container = ProviderScope.containerOf(context, listen: false);
+    await playShuffled(container, () => _whole(container));
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<List<Track>> _whole(ProviderContainer container) async {
+    final loaded = widget.loaded;
+    final whole = playlistTracksProvider(widget.id);
+    // It keeps an error until asked again.
+    if (container.read(whole).hasError) container.invalidate(whole);
     // Leaving the page must not drop the load the user is waiting for.
-    final load = ProviderScope.containerOf(
-      context,
-      listen: false,
-    ).listen(playlistTracksProvider(widget.id).future, (_, _) {});
+    final load = container.listen(whole.future, (_, _) {});
     try {
       final all = await load.read();
-      if (all.isNotEmpty) tracks = all;
+      return all.isEmpty ? loaded : all;
     } catch (_) {
       // Logged by the provider and shown under the list: what is loaded plays.
+      return loaded;
     } finally {
       load.close();
     }
-    final mixed = [...tracks]..shuffle(_random);
-    // Before the play, so that next and previous follow the new order.
-    player
-      ..setShuffle(true)
-      ..play(mixed.first, queue: mixed);
-    if (mounted) setState(() => _busy = false);
   }
 
   @override

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/me_likes.dart';
+import '../../core/api/soundcloud_auth.dart';
 import '../../shared/models/track.dart';
 import 'likes_query.dart';
 
@@ -17,8 +18,32 @@ class LikesLoadController extends Notifier<LikesLoad> {
 
   Future<bool>? _run;
 
+  String? _account;
+
   @override
-  LikesLoad build() => LikesLoad.idle;
+  LikesLoad build() {
+    ref.listen(meLikesPagedProvider, (_, likes) {
+      // Refreshing or scrolling can bring what this load could not.
+      final over = likes.isInitial || !likes.hasMore;
+      if (state == LikesLoad.failed && over) state = LikesLoad.idle;
+    });
+    // The list itself outlives a change of account.
+    ref.listen(
+      authControllerProvider.select((auth) => auth.accountKey),
+      (_, account) {
+        if (account == null) return;
+        final last = _account;
+        _account = account;
+        if (last == null || last == account) return;
+        // This can come in the middle of a build, where nothing may change.
+        Future.microtask(() {
+          if (ref.mounted) ref.read(meLikesPagedProvider.notifier).reset();
+        });
+      },
+      fireImmediately: true,
+    );
+    return LikesLoad.idle;
+  }
 
   /// True once everything is in. Calls made meanwhile share one run.
   Future<bool> loadAll() =>
