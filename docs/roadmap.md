@@ -160,7 +160,7 @@ need their own budget and access arrangements.
   machines; both are implemented but only unit tested.
 - verify the Windows sign-in fixes on Windows; validate Google popup behavior.
 - `waveform://` links on windows and linux; Windows code signing.
-- light theme following the system; a full VoiceOver pass.
+- a full VoiceOver pass.
 - hour-of-week listening heatmap after confirming the live `played_at` contract.
 - lyrics with a permitted external source, drag between playlists, and an
   always-on-top mini player.

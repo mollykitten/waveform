@@ -62,8 +62,6 @@ class WaveColors extends ThemeExtension<WaveColors> {
   /// Playing now, the main action, the active tab and keyboard focus.
   final Color accent;
 
-  // Removed once every screen is rebuilt.
-
   List<Color> get _roles => [
     bg,
     surface,
