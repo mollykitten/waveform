@@ -18,11 +18,9 @@ abstract final class AppTheme {
   /// Толщина границ.
   static const double borderWidth = 0.5;
 
-  // Высоты постоянной «хромы» оболочки (контент скроллится под ними сквозь блюр).
-  // topBarHeight = 28 (traffic-lights clearance на macOS fullSize content view)
-  // + 48 (контент). Меньше — кнопки и светофор накладываются.
-  static const double topBarHeight = 76;
-  static const double playerHeight = 72;
+  // Nothing floats over the content any more; removed with the last old page.
+  static const double topBarHeight = 0;
+  static const double playerHeight = 0;
 
   // Ритмика отступов (кратно 4) — единая по всем экранам.
   static const double pagePad = 28; // горизонтальные поля контента

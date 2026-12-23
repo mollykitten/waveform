@@ -383,6 +383,50 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('the menu still works when the track changes under it', (
+    tester,
+  ) async {
+    service.scripted = [10];
+    await show(tester);
+    await play(tester);
+    await tester.tap(find.text('track t1'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    container.read(playerControllerProvider.notifier).next();
+    await tester.pumpAndSettle();
+    expect(playing(), 't2');
+    await tester.tap(find.text('like'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(container.read(likedTracksProvider), contains('t1'));
+    await close(tester);
+  });
+
+  testWidgets('a wave that goes on hides the failure of a refill', (
+    tester,
+  ) async {
+    // Ten of twelve play, the search for more fails, two are left to add.
+    service.scripted = [12];
+    await show(tester);
+    await tester.tap(primary);
+    await tester.pump();
+    service.failure = WaveFailure.network;
+    await tester.pumpAndSettle();
+    final player = container.read(playerControllerProvider.notifier);
+    for (var i = 0; i < 9; i++) {
+      if (container.read(recommendationsProvider).error != null &&
+          container.read(waveControllerProvider).active) {
+        break;
+      }
+      player.next();
+      await tester.pumpAndSettle();
+    }
+    expect(container.read(waveControllerProvider).active, isTrue);
+    expect(container.read(recommendationsProvider).error, WaveFailure.network);
+    expect(find.text("Couldn't load your wave"), findsNothing);
+    expect(find.text('Close to tracks you like'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('every source has a reason of its own', (tester) async {
     service
       ..scripted = [10]

@@ -5,11 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/features/recommendations/widgets/wave_ribbon.dart';
+import 'package:window_manager/window_manager.dart';
 
 /// Times the frames of a playing wave on a real window and quits:
 /// `flutter run --profile -d macos -t test/visual/wave_frame_benchmark.dart`
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The runner keeps its window hidden until it is asked for.
+  await windowManager.ensureInitialized();
+  await windowManager.setSize(const Size(1440, 900));
+  await windowManager.show();
+  await windowManager.focus();
   final timings = <FrameTiming>[];
   SchedulerBinding.instance.addTimingsCallback((batch) {
     timings.addAll(batch);
@@ -24,7 +30,9 @@ void main() {
 
     final view = PlatformDispatcher.instance.views.first;
     stdout
-      ..writeln('BENCH window ${view.physicalSize} at ${view.devicePixelRatio}')
+      ..writeln(
+        'BENCH window ${view.physicalSize.width}x${view.physicalSize.height} at ${view.devicePixelRatio}',
+      )
       ..writeln('BENCH build+paint ${spread((t) => t.buildDuration)}')
       ..writeln('BENCH raster ${spread((t) => t.rasterDuration)}');
     exit(0);
