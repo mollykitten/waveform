@@ -12,6 +12,7 @@ import 'package:waveform_app/core/api/reposted_tracks.dart';
 import 'package:waveform_app/core/api/soundcloud_api.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
+import 'package:waveform_app/features/recommendations/wave_controller.dart';
 import 'package:waveform_app/shared/models/collection.dart';
 import 'package:waveform_app/shared/models/feed_post.dart';
 import 'package:waveform_app/shared/models/track.dart';
@@ -213,6 +214,23 @@ class _NoReposts extends RepostedTracksController {
   Set<String> build() => const {};
 }
 
+/// A wave that owns [owned] and only counts how often it was started.
+class WaveSpy extends WaveController {
+  WaveSpy({this.owned});
+
+  final String? owned;
+  int starts = 0;
+
+  @override
+  WaveState build() => WaveState(active: owned != null);
+
+  @override
+  bool ownsTrack(String trackId) => trackId == owned;
+
+  @override
+  Future<void> start() async => starts++;
+}
+
 class HomeStage {
   HomeStage(this.container, this.player, this.api, this.router);
 
@@ -238,6 +256,7 @@ Future<HomeStage> pumpHome(
   Size size = const Size(1184, 1800),
   PlayerState player = const PlayerState(),
   double textScale = 1,
+  WaveSpy? wave,
 }) async {
   WaveInput.keyboard = false;
   tester.view.physicalSize = size;
@@ -251,6 +270,7 @@ Future<HomeStage> pumpHome(
       playerControllerProvider.overrideWith(() => spy),
       likedTracksProvider.overrideWith(StubLikedTracks.new),
       repostedTracksProvider.overrideWith(_NoReposts.new),
+      if (wave != null) waveControllerProvider.overrideWith(() => wave),
     ],
   );
   addTearDown(container.dispose);
