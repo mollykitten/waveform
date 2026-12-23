@@ -145,6 +145,7 @@ class _Links extends StatelessWidget {
           message: link.url,
           child: WaveLink(
             text: link.title.isEmpty ? Uri.parse(link.url).host : link.title,
+            style: context.type.small.copyWith(color: context.colors.textHi),
             onTap: () => openExternalUrl(link.url),
           ),
         ),

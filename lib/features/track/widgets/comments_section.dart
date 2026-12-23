@@ -50,13 +50,11 @@ class _CommentsSectionState extends State<CommentsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          spacing: 12,
-          children: [
-            Expanded(child: SectionHeader(title: _title)),
-            if (all.length > 1)
-              Text('In track order', style: context.type.small),
-          ],
+        SectionHeader(
+          title: _title,
+          trailing: all.length > 1
+              ? Text('In track order', style: context.type.small)
+              : null,
         ),
         const SizedBox(height: WaveShape.headerGap - 7),
         if (all.isEmpty)
