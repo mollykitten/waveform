@@ -67,6 +67,7 @@ class MeLikesPageController extends Notifier<LikesPageState> {
 
   void _forget() {
     _gen++;
+    _all = null;
     _refreshToken++;
     _page = null;
   }
@@ -180,13 +181,21 @@ class MeLikesPageController extends Notifier<LikesPageState> {
   /// Догрузить ВСЕ оставшиеся страницы лайков — чтобы поиск шёл по всем лайкам,
   /// а не только по подгруженным (и для «shuffle all»). Повторный вызов во время
   /// загрузки ждёт её же конца. После ошибки останавливается, она в `state`.
-  Future<void> loadAll() => _all ??= _loadAll().whenComplete(() => _all = null);
+  Future<void> loadAll() {
+    final running = _all;
+    if (running != null) return running;
+    final gen = _gen;
+    return _all = _loadAll().whenComplete(() {
+      if (gen == _gen) _all = null;
+    });
+  }
 
   /// Кап в 200 страниц (≈10k треков) — страховка от бесконечного цикла.
   Future<void> _loadAll() async {
+    final gen = _gen;
     for (var i = 0; i < 200 && state.hasMore; i++) {
       await loadNext();
-      if (!ref.mounted || state.error != null) return;
+      if (!ref.mounted || gen != _gen || state.error != null) return;
     }
   }
 }

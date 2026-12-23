@@ -69,6 +69,32 @@ void main() {
     expect(c.read(playerControllerProvider).track?.id, '2');
   });
 
+  test('the last track waits at its start and can play again', () async {
+    final engine = FakeAudioEngine();
+    final c = harness(engine);
+    addTearDown(c.dispose);
+    final pc = c.read(playerControllerProvider.notifier);
+    final only = t('1', playable: true);
+    pc.play(only, queue: [only]);
+    await pumpEventQueue();
+    await Future<void>.delayed(const Duration(milliseconds: 5100));
+    engine.emitPosition(const Duration(seconds: 99));
+    await pumpEventQueue();
+    engine.emitCompleted();
+    await pumpEventQueue();
+
+    var state = c.read(playerControllerProvider);
+    expect(state.isPlaying, isFalse);
+    expect(state.position, Duration.zero);
+    expect(engine.lastSeek, Duration.zero);
+
+    final session = state.sessionVersion;
+    pc.toggle();
+    state = c.read(playerControllerProvider);
+    expect(state.isPlaying, isTrue);
+    expect(state.sessionVersion, session + 1);
+  });
+
   test('a chain of blocked tracks stops after the dead-skip limit', () {
     final engine = FakeAudioEngine();
     final c = harness(engine);

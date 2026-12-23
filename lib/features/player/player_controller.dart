@@ -167,6 +167,9 @@ class PlayerController extends Notifier<PlayerState> {
   /// «мгновенного completed» (битый HLS), который иначе устраивал skip-storm.
   DateTime? _startedAt;
 
+  /// The queue ran out and the last track waits at its start.
+  bool _ended = false;
+
   /// Максимальная виденная позиция текущего трека (мс). Сбрасывается на смене
   /// трека. Используется completion-гейтом — см. completedStream listener.
   int _maxPosMs = 0;
@@ -361,6 +364,7 @@ class PlayerController extends Notifier<PlayerState> {
     _startListening(track, positionMs: from.inMilliseconds);
     _startedAt = null;
     _maxPosMs = 0;
+    _ended = false;
     state = state.copyWith(
       track: track,
       isPlaying: true,
@@ -447,7 +451,9 @@ class PlayerController extends Notifier<PlayerState> {
     _queue
       ..clear()
       ..add(current);
-    _order.clear();
+    // Shuffle keeps its place too, or what is added next could land before it.
+    _order = [current];
+    _orderSource = _queue;
     if (_histIdx >= 0 && _histIdx < _history.length - 1) {
       _history.removeRange(_histIdx + 1, _history.length);
     }
@@ -920,8 +926,9 @@ class PlayerController extends Notifier<PlayerState> {
   }) {
     final track = _upNext;
     if (track == null) {
-      if (reason == ListeningTransitionCause.naturalCompletion ||
-          reason == ListeningTransitionCause.unplayable) {
+      if (reason == ListeningTransitionCause.naturalCompletion) {
+        _stopAtEnd();
+      } else if (reason == ListeningTransitionCause.unplayable) {
         _listening.finish(reason);
         state = state.copyWith(transitionCause: reason);
       }
@@ -929,6 +936,29 @@ class PlayerController extends Notifier<PlayerState> {
     }
     _stepHistoryForward(track);
     _activate(track, reason: reason);
+  }
+
+  /// The last track is over: wait at its start, so that play plays it again.
+  void _stopAtEnd() {
+    _listening.finish(ListeningTransitionCause.naturalCompletion);
+    _engine.pause();
+    _engine.seek(Duration.zero);
+    _ended = true;
+    state = state.copyWith(
+      isPlaying: false,
+      position: Duration.zero,
+      seekVersion: state.seekVersion + 1,
+      transitionCause: ListeningTransitionCause.naturalCompletion,
+    );
+  }
+
+  /// Playing a finished track again is a new listen.
+  void _startOver() {
+    _ended = false;
+    _startedAt = DateTime.now();
+    _maxPosMs = 0;
+    _startListening(state.track!, positionMs: state.position.inMilliseconds);
+    state = state.copyWith(sessionVersion: state.sessionVersion + 1);
   }
 
   /// Предыдущий трек (или начало текущего, если прошло >3с). Ретрейс назад по
@@ -1034,6 +1064,7 @@ class PlayerController extends Notifier<PlayerState> {
       _engine.pause();
       state = state.copyWith(isPlaying: false);
     } else {
+      if (_ended) _startOver();
       if (_sourceReady) _listening.setPlaying(true);
       _engine.resume();
       state = state.copyWith(isPlaying: true);

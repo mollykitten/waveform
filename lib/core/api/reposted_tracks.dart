@@ -17,6 +17,10 @@ class RepostedTracksController extends Notifier<Set<String>> {
   Set<String> _loaded = const {};
   final _edits = <String, bool>{};
 
+  /// What SoundCloud accepted, and how many writes each track has had.
+  final _saved = <String, bool>{};
+  final _writes = <String, int>{};
+
   @override
   Set<String> build() {
     ref.watch(
@@ -25,6 +29,8 @@ class RepostedTracksController extends Notifier<Set<String>> {
     _epoch++;
     _loaded = const {};
     _edits.clear();
+    _saved.clear();
+    _writes.clear();
     _load();
     return const {};
   }
@@ -48,15 +54,21 @@ class RepostedTracksController extends Notifier<Set<String>> {
   Future<LikeOutcome> toggle(String trackId) async {
     final repost = !state.contains(trackId);
     final epoch = _epoch;
-    final before = _edits[trackId];
+    final write = _writes[trackId] = (_writes[trackId] ?? 0) + 1;
     _edits[trackId] = repost;
     _publish();
     final outcome = await ref
         .read(soundcloudApiProvider)
         .setReposted(trackId, repost);
     if (!ref.mounted || epoch != _epoch) return outcome;
-    if (outcome != LikeOutcome.ok) {
-      before == null ? _edits.remove(trackId) : _edits[trackId] = before;
+    if (outcome == LikeOutcome.ok) {
+      _saved[trackId] = repost;
+      _edits.putIfAbsent(trackId, () => repost);
+      _publish();
+    } else if (write == _writes[trackId]) {
+      // Back to what SoundCloud last accepted, not to another refused change.
+      final saved = _saved[trackId];
+      saved == null ? _edits.remove(trackId) : _edits[trackId] = saved;
       _publish();
     }
     return outcome;

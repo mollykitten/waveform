@@ -83,6 +83,17 @@ void main() {
     expect(reposted(), {'old'});
   });
 
+  test('two refused in a row leave nothing behind', () async {
+    api.loads.single.complete({});
+    await pumpEventQueue();
+    api.write = Completer();
+    final toggled = [toggle('x'), toggle('x')];
+    api.write!.complete(LikeOutcome.failed);
+    await Future.wait(toggled);
+
+    expect(reposted(), isEmpty);
+  });
+
   test('another account keeps nothing of the last one', () async {
     api.write = Completer();
     final toggled = toggle('mine');

@@ -240,5 +240,21 @@ void main() {
       pc.next();
       expect(cur(c), '9');
     });
+
+    test('so do tracks added in shuffle, whatever the order drawn', () {
+      for (var run = 0; run < 20; run++) {
+        final c = harness(FakeAudioEngine());
+        final pc = start(c)
+          ..setShuffle(true)
+          ..clearUpcoming()
+          ..addToQueue(t('8'))
+          ..addToQueue(t('9'));
+        expect(pc.upcomingTracks.map((x) => x.id), ['8', '9']);
+        pc.next();
+        expect(cur(c), '8');
+        pc.next();
+        expect(cur(c), '9');
+      }
+    });
   });
 }

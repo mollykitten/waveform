@@ -136,6 +136,25 @@ void main() {
     expect(ids(), ['two-0-a', 'two-0-b']);
   });
 
+  test('loadAll stops when the account changes', () async {
+    start(pages: 3);
+    await pumpEventQueue();
+    final gate = one.gate = Completer();
+    var done = false;
+    container
+        .read(meLikesPagedProvider.notifier)
+        .loadAll()
+        .then((_) => done = true);
+    two = _Api('two', pages: 3);
+    signInAs('two');
+    await pumpEventQueue();
+    gate.complete();
+    await pumpEventQueue();
+
+    expect(done, isTrue);
+    expect(ids(), ['two-0-a', 'two-0-b']);
+  });
+
   test('loadAll waits for the page that is on its way', () async {
     start(pages: 3);
     final gate = one.gate = Completer();
