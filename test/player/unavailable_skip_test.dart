@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:waveform_app/core/recommendations/listening_event.dart';
 import 'package:waveform_app/core/api/liked_tracks.dart';
 import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
 import 'package:waveform_app/core/api/providers.dart';
@@ -93,6 +94,29 @@ void main() {
     state = c.read(playerControllerProvider);
     expect(state.isPlaying, isTrue);
     expect(state.sessionVersion, session + 1);
+  });
+
+  test('a track queued after the end is one listen, paused or not', () async {
+    final engine = FakeAudioEngine();
+    final c = harness(engine);
+    addTearDown(c.dispose);
+    final pc = c.read(playerControllerProvider.notifier);
+    final only = t('1', playable: true);
+    pc.play(only, queue: [only]);
+    await pumpEventQueue();
+    pc.next(reason: ListeningTransitionCause.naturalCompletion);
+    expect(c.read(playerControllerProvider).isPlaying, isFalse);
+
+    pc.addToQueue(t('2', playable: true));
+    pc.next();
+    await pumpEventQueue();
+    expect(c.read(playerControllerProvider).track?.id, '2');
+    final session = c.read(playerControllerProvider).sessionVersion;
+    pc
+      ..toggle()
+      ..toggle();
+    expect(c.read(playerControllerProvider).isPlaying, isTrue);
+    expect(c.read(playerControllerProvider).sessionVersion, session);
   });
 
   test('a chain of blocked tracks stops after the dead-skip limit', () {

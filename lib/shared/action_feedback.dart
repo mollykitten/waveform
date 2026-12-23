@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api/soundcloud_api.dart';
 import '../core/api/webview_login.dart';
 import '../features/auth/login_dialog.dart';
-import 'widgets/toast.dart';
+import 'ui/toast.dart';
 
 /// Реакция UI на исход API-write (лайк/репост). Тихо при [LikeOutcome.ok]; при
 /// `blocked` — предложение пройти верификацию в браузере (капча/анти-абуз,

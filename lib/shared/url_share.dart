@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/deeplinks/clipboard_watcher.dart';
-import 'widgets/toast.dart';
+import 'ui/toast.dart';
 
 /// Opens a web page in the browser of the system. Anything but `http` and
 /// `https` is ignored: links come from descriptions and profiles, and another

@@ -782,6 +782,7 @@ class PlayerController extends Notifier<PlayerState> {
     ++_preloadToken;
     _stepHistoryForward(n);
     _maxPosMs = 0;
+    _ended = false;
     // ВАЖНО: state.track обновляем СРАЗУ, до await на swap. При crossfade
     // swap блокируется на длительность рампы (до 6с) — иначе UI всё это
     // время рисует старый трек, хотя звук уже от нового. На gapless (0с)
