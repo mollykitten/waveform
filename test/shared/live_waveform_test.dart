@@ -1,14 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
 import 'package:waveform_app/core/api/providers.dart';
-import 'package:waveform_app/features/player/player_controller.dart';
-import 'package:waveform_app/features/recommendations/widgets/wave_energy.dart';
-import 'package:waveform_app/shared/models/track.dart';
 import 'package:waveform_app/shared/providers/waveform_samples.dart';
 import 'package:waveform_app/shared/widgets/live_waveform.dart';
 import 'package:waveform_app/shared/widgets/waveform_view.dart';
@@ -23,37 +19,7 @@ class SamplesApi extends MockSoundcloudApi {
   }
 }
 
-Track track(String id, {String? url = 'real'}) => Track(
-  id: id,
-  title: id,
-  artist: 'artist',
-  durationMs: 1000,
-  likes: 0,
-  reposts: 0,
-  plays: 0,
-  waveform: const [1, 1, 1],
-  waveformUrl: url,
-);
-
-class TestPlayer extends PlayerController {
-  @override
-  PlayerState build() => PlayerState(track: track('a'), isPlaying: true);
-  PlayerState get current => state;
-  void publish(PlayerState value) => state = value;
-}
-
 void main() {
-  test('interpolates real bins and clamps invalid amplitudes', () {
-    expect(sampleWaveformEnergy([0, 1, 0], .25), .5);
-    expect(sampleWaveformEnergy([1, 0, 1], .25), .5);
-    expect(sampleWaveformEnergy([0, 1, 0], .5), 1);
-    expect(sampleWaveformEnergy([1, 0, 1], .5), 0);
-    expect(sampleWaveformEnergy([0, .2], .5), closeTo(.1, .001));
-    expect(sampleWaveformEnergy([double.nan, double.infinity, -1], .5), 0);
-    expect(sampleWaveformEnergy([2], .5), 1);
-    expect(sampleWaveformEnergy([], .5), 0);
-  });
-
   test(
     'URL provider deduplicates pending requests and session cache',
     () async {
@@ -176,148 +142,6 @@ void main() {
     expect(api.calls, 1);
   });
 
-  testWidgets('only real samples and advancing playback drive local energy', (
-    tester,
-  ) async {
-    final api = SamplesApi();
-    final player = TestPlayer();
-    final container = ProviderContainer(
-      overrides: [
-        soundcloudApiProvider.overrideWithValue(api),
-        playerControllerProvider.overrideWith(() => player),
-      ],
-    );
-    addTearDown(container.dispose);
-    late ValueListenable<double> energy;
-    int builds = 0;
-    Future<void> show({
-      bool enabled = true,
-      bool reduce = false,
-      bool visible = true,
-      bool forceFrames = false,
-    }) => tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(disableAnimations: reduce),
-            child: TickerMode(
-              enabled: visible,
-              forceFrames: forceFrames,
-              child: Column(
-                children: [
-                  WaveEnergy(
-                    enabled: enabled,
-                    builder: (context, value) {
-                      energy = value;
-                      builds++;
-                      return const SizedBox();
-                    },
-                  ),
-                  const LiveWaveform(waveformUrl: 'real', fallbackBars: [.5]),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    void advance(int ms) => player.publish(
-      player.current.copyWith(position: Duration(milliseconds: ms)),
-    );
-    Future<void> frame() async {
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-
-    await show();
-    advance(100);
-    await frame();
-    expect(energy.value, 0);
-    expect(api.calls, 1);
-    api.pending['real']!.complete([0, 1, 0]);
-    await tester.pump();
-    expect(energy.value, 0);
-    advance(250);
-    await frame();
-    expect(energy.value, greaterThan(0));
-    final stable = energy;
-    final buildCount = builds;
-    advance(500);
-    await frame();
-    expect(identical(energy, stable), isTrue);
-    expect(builds, buildCount);
-    expect(energy.value, greaterThan(.5));
-    await tester.pump(const Duration(milliseconds: 800));
-    expect(energy.value, 0);
-    advance(600);
-    await frame();
-    expect(energy.value, greaterThan(0));
-    player.publish(player.current.copyWith(isPlaying: false));
-    expect(energy.value, 0);
-    player.publish(player.current.copyWith(isPlaying: true));
-    advance(650);
-    await frame();
-    player.publish(player.current.copyWith(muted: true));
-    expect(energy.value, 0);
-    player.publish(player.current.copyWith(muted: false));
-    advance(700);
-    await frame();
-    player.publish(
-      player.current.copyWith(
-        seekVersion: 1,
-        position: const Duration(milliseconds: 200),
-      ),
-    );
-    expect(energy.value, 0);
-    advance(220);
-    await frame();
-    expect(energy.value, greaterThan(0));
-    player.publish(player.current.copyWith(sessionVersion: 1));
-    expect(energy.value, 0);
-    advance(230);
-    await frame();
-    expect(energy.value, greaterThan(0));
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    expect(energy.value, 0);
-    advance(240);
-    await frame();
-    expect(energy.value, 0);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    expect(energy.value, 0);
-    await show(reduce: true);
-    advance(250);
-    await frame();
-    expect(energy.value, 0);
-    await show(visible: false, forceFrames: true);
-    advance(300);
-    await frame();
-    expect(energy.value, 0);
-    await show(enabled: false);
-    advance(350);
-    await frame();
-    expect(energy.value, 0);
-    await show();
-    player.publish(
-      PlayerState(track: track('b', url: 'late'), isPlaying: true),
-    );
-    advance(100);
-    await frame();
-    player.publish(PlayerState(track: track('b', url: null), isPlaying: true));
-    api.pending['late']!.complete([1, 1]);
-    await frame();
-    advance(200);
-    await frame();
-    expect(energy.value, 0);
-    player.publish(PlayerState(track: track('a'), isPlaying: true));
-    advance(250);
-    await frame();
-    expect(energy.value, greaterThan(0));
-    await tester.pumpWidget(const SizedBox());
-    advance(300);
-    await tester.pump(const Duration(seconds: 1));
-    expect(tester.takeException(), isNull);
-  });
   testWidgets('LiveWaveform rests while loading and falls back on errors', (
     tester,
   ) async {

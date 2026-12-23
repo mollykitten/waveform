@@ -92,7 +92,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            // The test font is far wider than Inter; keep the dialog's rows
+            // The test font is far wider than ours; keep the dialog's rows
             // from overflowing for that reason alone.
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(
@@ -117,7 +117,7 @@ void main() {
     Future<void> paste(WidgetTester tester, String value) async {
       await tester.enterText(find.byType(TextField), value);
       await tester.pump();
-      await tester.tap(find.text('save'));
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
     }
 

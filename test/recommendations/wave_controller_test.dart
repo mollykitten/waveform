@@ -17,10 +17,10 @@ import 'package:waveform_app/core/recommendations/recommendation_service.dart';
 import 'package:waveform_app/core/recommendations/seen_store.dart';
 import 'package:waveform_app/core/recommendations/providers.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
-import 'package:waveform_app/features/player/player_ui_state.dart';
-import 'package:waveform_app/features/player/widgets/bottom_player.dart';
+import 'package:waveform_app/features/player/widgets/sidebar_player.dart';
 import 'package:waveform_app/features/recommendations/wave_controller.dart';
 
+import '../support/kit_finders.dart';
 import '../support/fake_audio_engine.dart';
 import '../support/stub_liked_tracks.dart';
 import 'pool_service.dart';
@@ -257,35 +257,35 @@ void main() {
       UncontrolledProviderScope(
         container: other,
         child: const MaterialApp(
-          home: Scaffold(body: Column(children: [Spacer(), BottomPlayer()])),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomLeft,
+              child: SizedBox(width: 256, child: SidebarPlayer()),
+            ),
+          ),
         ),
       ),
     );
-    const label = 'dislike, do not suggest again';
-    expect(find.byTooltip(label), findsOneWidget);
+    final button = iconButton('Not for me');
+    expect(button, findsOneWidget);
     expect(other.read(playerControllerProvider).track?.id, 't1');
 
-    await tester.tap(find.byTooltip(label));
+    await tester.tap(button);
     await tester.pump();
     await tester.pump();
     expect(other.read(playerControllerProvider).track?.id, 't2');
-    expect(find.text("won't suggest this again"), findsOneWidget);
+    expect(find.text("Won't suggest this again"), findsOneWidget);
     expect(memory.kinds['t1'], SeenKind.disliked);
 
-    // The toast rises first.
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('undo'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Undo'));
     await tester.pump();
     await tester.pump();
     expect(memory.kinds.containsKey('t1'), isFalse);
 
-    other.read(playerCollapsedProvider.notifier).collapse();
-    await tester.pump();
-    expect(find.byTooltip(label), findsOneWidget);
-
     other.read(playerControllerProvider.notifier).play(realTrack('foreign'));
     await tester.pump(const Duration(seconds: 5));
-    expect(find.byTooltip(label), findsNothing);
+    expect(button, findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

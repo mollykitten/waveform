@@ -94,14 +94,14 @@ class _MediaCarouselState extends State<MediaCarousel> {
                 children: [
                   WaveIconButton(
                     icon: WaveIcons.back,
-                    label: 'Back',
+                    label: 'Scroll back',
                     size: 16,
                     box: 28,
                     onTap: _back ? () => _page(-1) : null,
                   ),
                   WaveIconButton(
                     icon: WaveIcons.forward,
-                    label: 'Forward',
+                    label: 'Scroll forward',
                     size: 16,
                     box: 28,
                     onTap: _forward ? () => _page(1) : null,

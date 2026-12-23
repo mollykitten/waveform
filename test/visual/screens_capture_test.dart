@@ -241,7 +241,7 @@ void main() {
         await shoot(tester, 'home-anon');
         await open('/feed');
         await shoot(tester, 'feed-anon');
-        await tester.tap(find.text('log in').first);
+        await tester.tap(find.text('Sign in').first);
         await settle();
         await shoot(tester, 'login-dialog');
 
