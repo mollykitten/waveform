@@ -51,19 +51,22 @@ class _Runner extends FakeJsRunner {
   }
 }
 
-WebviewApiExecutor _build(_Webviews views, {Duration? idleTimeout = _idle}) =>
-    WebviewApiExecutor(
-      createRunner: views.create,
-      tokenGetter: () async => 'tok',
-      clientIdGetter: () async => 'cid',
-      log: TalkerFlutter.init(),
-      pollInterval: Duration.zero,
-      maxPolls: 4,
-      warmAttempts: 3,
-      warmSettle: Duration.zero,
-      warmRetryDelay: Duration.zero,
-      idleTimeout: idleTimeout,
-    );
+WebviewApiExecutor _build(
+  _Webviews views, {
+  Duration? idleTimeout = _idle,
+  Duration warmRetryDelay = Duration.zero,
+}) => WebviewApiExecutor(
+  createRunner: views.create,
+  tokenGetter: () async => 'tok',
+  clientIdGetter: () async => 'cid',
+  log: TalkerFlutter.init(),
+  pollInterval: Duration.zero,
+  maxPolls: 4,
+  warmAttempts: 3,
+  warmSettle: Duration.zero,
+  warmRetryDelay: warmRetryDelay,
+  idleTimeout: idleTimeout,
+);
 
 /// Sends a like and lets it finish.
 int? _send(FakeAsync async, WebviewApiExecutor ex) {
@@ -243,7 +246,7 @@ void main() {
       final ex = _build(views);
       _send(async, ex);
       async.elapse(_idle);
-      // /me probe, then refresh-token.
+      // /me probe, then refresh-token, which brings the new cookie.
       views.scripts.add([200, 200]);
       TokenExchange? result;
       ex
@@ -254,16 +257,66 @@ void main() {
           )
           .then((r) => result = r);
       async.flushMicrotasks();
-      views.opened.last.tokens = ['new'];
+      final renewed = views.opened.last;
+      renewed.onRefresh = () => renewed.tokens = ['new'];
       async.elapse(const Duration(seconds: 1));
 
       expect(views.opened, hasLength(2));
+      expect(renewed.injected.last, contains('refresh-token'));
       expect(
         result,
         isA<ExchangedToken>().having((t) => t.token, 'token', 'new'),
       );
       async.elapse(_idle);
-      expect(views.opened.last.closeCount, 1);
+      expect(renewed.closeCount, 1);
+    });
+  });
+
+  test('dispose waits for the running operation and drops the queued', () {
+    fakeAsync((async) {
+      final views = _Webviews();
+      final ex = _build(views);
+      _send(async, ex);
+      final runner = views.opened.single..stalled = Completer<void>();
+      int? running;
+      Object? queued;
+      ex.send(method: 'PUT', path: _like).then((s) => running = s);
+      ex
+          .send(method: 'PUT', path: _like)
+          .then(
+            (_) {},
+            onError: (Object e) {
+              queued = e;
+            },
+          );
+      async.flushMicrotasks();
+
+      ex.dispose();
+      expect(runner.closeCount, 0);
+      runner.stalled!.complete();
+      async.elapse(const Duration(seconds: 1));
+
+      expect(running, 200);
+      expect(queued, isA<StateError>());
+      expect(views.opened, hasLength(1));
+      expect(runner.closeCount, 1);
+      expect(async.pendingTimers, isEmpty);
+    });
+  });
+
+  test('dispose during a cold warm-up closes the webview at once', () {
+    fakeAsync((async) {
+      final views = _Webviews()..scripts.add(List.filled(3, 403));
+      const delay = Duration(seconds: 5);
+      final ex = _build(views, warmRetryDelay: delay);
+      ex.send(method: 'PUT', path: _like).then((_) {}, onError: (_) {});
+      async.elapse(const Duration(seconds: 1));
+
+      ex.dispose();
+      async.elapse(delay);
+
+      expect(views.opened.single.closeCount, 1);
+      expect(views.opened.single.injected, hasLength(1));
     });
   });
 }

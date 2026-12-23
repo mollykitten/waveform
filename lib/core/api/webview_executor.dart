@@ -223,6 +223,8 @@ window.__wfRefresh = null;
     // паузы пробы летят раньше, чем сессия готова (спайк ждал ~7с).
     await Future<void>.delayed(_warmSettle);
     for (var i = 0; i < _warmAttempts; i++) {
+      // Signed out meanwhile: give up, so the webview goes away at once.
+      if (_disposed) throw StateError('executor disposed');
       var s = -1; // -1 = проба бросила (окно/сеть не готовы)
       Object? err;
       try {
