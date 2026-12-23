@@ -223,7 +223,7 @@ class _ShuffleAllState extends ConsumerState<_ShuffleAll> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(),
+          border: AppTheme.border(context.colors.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

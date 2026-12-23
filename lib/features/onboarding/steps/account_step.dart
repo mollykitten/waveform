@@ -77,7 +77,11 @@ class _AccountStepState extends State<AccountStep>
             delay: 520,
             child: Text(
               'you can sign in later from settings.',
-              style: AppTheme.mono(size: 11, height: 1.6),
+              style: AppTheme.mono(
+                color: context.colors.textMid,
+                size: 11,
+                height: 1.6,
+              ),
             ),
           ),
         ],
@@ -142,7 +146,11 @@ class _Skeleton extends StatelessWidget {
                         children: [
                           Text(
                             label,
-                            style: AppTheme.mono(size: 11, letterSpacing: .66),
+                            style: AppTheme.mono(
+                              color: context.colors.textMid,
+                              size: 11,
+                              letterSpacing: .66,
+                            ),
                           ),
                           Skel(
                             factor: width,
@@ -188,7 +196,13 @@ class _Skeleton extends StatelessWidget {
                             color: context.colors.line,
                           ),
                         ),
-                        Text('stream', style: AppTheme.mono(size: 11)),
+                        Text(
+                          'stream',
+                          style: AppTheme.mono(
+                            color: context.colors.textMid,
+                            size: 11,
+                          ),
+                        ),
                       ],
                     ),
                   ),

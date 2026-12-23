@@ -18,7 +18,7 @@ class ViewToggle extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

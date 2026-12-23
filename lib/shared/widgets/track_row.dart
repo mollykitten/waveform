@@ -157,7 +157,10 @@ class TrackRow extends ConsumerWidget {
             const SizedBox(width: 16),
             Icon(Icons.play_arrow, size: 12, color: context.colors.textLow),
             const SizedBox(width: 4),
-            Text(Fmt.count(track.plays), style: AppTheme.mono(size: 11)),
+            Text(
+              Fmt.count(track.plays),
+              style: AppTheme.mono(color: context.colors.textMid, size: 11),
+            ),
             const SizedBox(width: 16),
             Pressable(
               onTap: () async {
@@ -174,7 +177,10 @@ class TrackRow extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 16),
-            Text(Fmt.time(track.duration), style: AppTheme.mono(size: 11)),
+            Text(
+              Fmt.time(track.duration),
+              style: AppTheme.mono(color: context.colors.textMid, size: 11),
+            ),
           ],
         ),
       ),

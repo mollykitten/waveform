@@ -93,7 +93,7 @@ class ShortcutsOverlay extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: context.colors.surface,
                     borderRadius: AppTheme.borderRadius,
-                    border: AppTheme.border(),
+                    border: AppTheme.border(context.colors.line),
                   ),
                   child: SingleChildScrollView(
                     child: Column(

@@ -383,8 +383,8 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: AppTheme.borderSideStatic),
+      decoration: BoxDecoration(
+        border: Border(bottom: AppTheme.borderSide(context.colors.line)),
       ),
       child: Row(
         children: [

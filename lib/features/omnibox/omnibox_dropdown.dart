@@ -314,7 +314,7 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown>
             decoration: BoxDecoration(
               color: context.colors.surface.withValues(alpha: 0.94),
               borderRadius: AppTheme.borderRadius,
-              border: AppTheme.border(),
+              border: AppTheme.border(context.colors.line),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.55),
@@ -354,7 +354,7 @@ class _OmniboxDropdownState extends ConsumerState<OmniboxDropdown>
                               ),
                               decoration: BoxDecoration(
                                 borderRadius: AppTheme.borderRadius,
-                                border: AppTheme.border(),
+                                border: AppTheme.border(context.colors.line),
                               ),
                               child: Text(
                                 'esc',

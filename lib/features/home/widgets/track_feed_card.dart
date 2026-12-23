@@ -36,7 +36,7 @@ class TrackFeedCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: context.colors.surface,
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: SizedBox(
         height: 160,
@@ -178,7 +178,10 @@ class _MetaRow extends StatelessWidget {
         _Stat(icon: Icons.favorite_border, value: Fmt.count(track.likes)),
         _Stat(icon: Icons.repeat, value: Fmt.count(track.reposts)),
         const Spacer(),
-        Text(Fmt.time(track.duration), style: AppTheme.mono(size: 11)),
+        Text(
+          Fmt.time(track.duration),
+          style: AppTheme.mono(color: context.colors.textMid, size: 11),
+        ),
       ],
     );
   }
@@ -198,7 +201,10 @@ class _Stat extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: context.colors.textLow),
           const SizedBox(width: 4),
-          Text(value, style: AppTheme.mono(size: 11)),
+          Text(
+            value,
+            style: AppTheme.mono(color: context.colors.textMid, size: 11),
+          ),
         ],
       ),
     );

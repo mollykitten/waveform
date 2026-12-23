@@ -463,7 +463,10 @@ class _Action extends StatelessWidget {
             Icon(icon, size: 16, color: color),
             if (value != null) ...[
               const SizedBox(width: 5),
-              Text(value!, style: AppTheme.mono(size: 11)),
+              Text(
+                value!,
+                style: AppTheme.mono(color: context.colors.textMid, size: 11),
+              ),
             ],
           ],
         ),
@@ -483,7 +486,7 @@ class _TagChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surface2,
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Text(
         text,

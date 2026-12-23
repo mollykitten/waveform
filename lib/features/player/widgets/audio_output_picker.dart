@@ -32,9 +32,9 @@ class AudioOutputPicker extends ConsumerWidget {
         elevation: 0,
         menuPadding: const EdgeInsets.symmetric(vertical: 6),
         constraints: const BoxConstraints(minWidth: 280, maxWidth: 320),
-        shape: const RoundedRectangleBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: AppTheme.borderRadius,
-          side: AppTheme.borderSideStatic,
+          side: AppTheme.borderSide(context.colors.line),
         ),
         padding: EdgeInsets.zero,
         style: IconButton.styleFrom(

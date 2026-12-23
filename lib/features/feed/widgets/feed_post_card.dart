@@ -42,7 +42,7 @@ class FeedPostCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: context.colors.surface,
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,7 +201,7 @@ class _TagChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surface2,
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Text(
         '#$tag',
@@ -255,7 +255,10 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
         const Spacer(),
         Icon(Icons.play_arrow, size: 13, color: context.colors.textLow),
         const SizedBox(width: 3),
-        Text(Fmt.count(t.plays), style: AppTheme.mono(size: 11)),
+        Text(
+          Fmt.count(t.plays),
+          style: AppTheme.mono(color: context.colors.textMid, size: 11),
+        ),
         const SizedBox(width: 14),
         Icon(
           Icons.mode_comment_outlined,
@@ -263,7 +266,10 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
           color: context.colors.textLow,
         ),
         const SizedBox(width: 4),
-        Text(Fmt.count(widget.post.comments), style: AppTheme.mono(size: 11)),
+        Text(
+          Fmt.count(widget.post.comments),
+          style: AppTheme.mono(color: context.colors.textMid, size: 11),
+        ),
       ],
     );
   }
@@ -290,7 +296,10 @@ class _Action extends StatelessWidget {
               Icon(icon, size: 15, color: iconColor ?? context.colors.textMid),
               if (value != null) ...[
                 const SizedBox(width: 5),
-                Text(value!, style: AppTheme.mono(size: 11)),
+                Text(
+                  value!,
+                  style: AppTheme.mono(color: context.colors.textMid, size: 11),
+                ),
               ],
             ],
           ),

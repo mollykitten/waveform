@@ -50,7 +50,7 @@ class BottomPlayer extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: context.colors.surface.withValues(alpha: 0.72),
-        border: const Border(top: AppTheme.borderSideStatic),
+        border: Border(top: AppTheme.borderSide(context.colors.line)),
       ),
       child: Row(
         children: [
@@ -138,7 +138,10 @@ class BottomPlayer extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 20),
-            Text(Fmt.time(player.position), style: AppTheme.mono(size: 11)),
+            Text(
+              Fmt.time(player.position),
+              style: AppTheme.mono(color: context.colors.textMid, size: 11),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: LiveWaveform(
@@ -151,7 +154,10 @@ class BottomPlayer extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Text(Fmt.time(track.duration), style: AppTheme.mono(size: 11)),
+            Text(
+              Fmt.time(track.duration),
+              style: AppTheme.mono(color: context.colors.textMid, size: 11),
+            ),
             const SizedBox(width: 18),
             if (ref.watch(currentTrackInWaveProvider))
               _IconBtn(
@@ -438,7 +444,7 @@ class _CollapsedBar extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: context.colors.surface.withValues(alpha: 0.72),
-        border: const Border(top: AppTheme.borderSideStatic),
+        border: Border(top: AppTheme.borderSide(context.colors.line)),
       ),
       child: Row(
         children: [
@@ -473,7 +479,10 @@ class _CollapsedBar extends ConsumerWidget {
                 ),
               ),
             ),
-            Text(Fmt.time(position), style: AppTheme.mono(size: 11)),
+            Text(
+              Fmt.time(position),
+              style: AppTheme.mono(color: context.colors.textMid, size: 11),
+            ),
           ] else
             Expanded(
               child: Text(
