@@ -303,6 +303,13 @@ class HttpSoundcloudApi implements SoundcloudApi {
     }
   }
 
+  Future<String> _requireMeId() async {
+    final id = await _meId();
+    if (id != null) return id;
+    if (_expired) throw const SessionExpiredException();
+    throw StateError('could not resolve the account id');
+  }
+
   void _noteUserId(String userId) {
     final token = _token;
     if (token != null) _onUserId?.call(token, userId);
@@ -310,8 +317,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
 
   // /users/{id}/track_likes отдаёт обёртки `{created_at, track:{…}}`.
   Future<List<Track>> _meLikes([int limit = 50]) async {
-    final id = await _meId();
-    if (id == null) return const [];
+    final id = await _requireMeId();
     return _page(
       await _get('/users/$id/track_likes', {'limit': limit}, true),
       _likedTrack,
@@ -330,8 +336,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
   }
 
   Future<List<Collection>> _mePlaylists() async {
-    final id = await _meId();
-    if (id == null) return const [];
+    final id = await _requireMeId();
     return _page(
       await _get('/users/$id/playlists_without_albums', {'limit': 40}, true),
       (j) => PlaylistDto.fromJson(asMap(j['playlist'] ?? j)),
@@ -341,8 +346,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
   /// Saved playlists and albums of others, ten pages at most. A page that
   /// fails after the first keeps what was already loaded.
   Future<List<PlaylistDto>> _likedSets() async {
-    final id = await _meId();
-    if (id == null) return const [];
+    final id = await _requireMeId();
     var data = await _get('/users/$id/playlist_likes', {'limit': 100}, true);
     final sets = <PlaylistDto>[];
     for (var page = 1; ; page++) {
@@ -364,9 +368,8 @@ class HttpSoundcloudApi implements SoundcloudApi {
   }
 
   Future<List<Collection>> _meAlbums() async {
-    final id = await _meId();
-    if (id == null) return const [];
-    return _userPlaylists(int.parse(id), albums: true, limit: 100);
+    final id = await _requireMeId();
+    return _userSets(int.parse(id), albums: true, limit: 100);
   }
 
   /// [first] then [then], each id once.
@@ -430,11 +433,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
       // достаточно подмешать наш свежий client_id и токен.
       data = await _getUrl(nextHref, true);
     } else {
-      final id = await _meId();
-      if (id == null) {
-        if (_expired) throw const SessionExpiredException();
-        throw StateError('could not resolve the account id');
-      }
+      final id = await _requireMeId();
       data = await _get('/users/$id/track_likes', {'limit': limit}, true);
     }
     final page = _page(data, _likedTrack);
@@ -505,23 +504,25 @@ class HttpSoundcloudApi implements SoundcloudApi {
 
   /// Реальные плейлисты/альбомы конкретного пользователя (НЕ глобальный поиск
   /// по нику — тот выдавал чужие коллекции). Анонимные публичные ручки.
-  Future<List<Collection>> _userPlaylists(
+  Future<List<Collection>> _userPlaylists(int userId, {bool albums = false}) =>
+      _publicOrEmpty(
+        'user ${albums ? 'albums' : 'playlists'}',
+        () => _userSets(userId, albums: albums, limit: 20),
+      );
+
+  /// Like [_userPlaylists], but a failure is thrown.
+  Future<List<Collection>> _userSets(
     int userId, {
-    bool albums = false,
-    int limit = 20,
+    required bool albums,
+    required int limit,
   }) async {
     final path = albums
         ? '/users/$userId/albums'
         : '/users/$userId/playlists_without_albums';
-    try {
-      return _page(
-        await _get(path, {'limit': limit}),
-        (j) => PlaylistDto.fromJson(asMap(j['playlist'] ?? j)),
-      ).mapList((d) => d.toDomain());
-    } catch (e, st) {
-      _log.warning('user playlists ($path) failed', e, st);
-      return const [];
-    }
+    return _page(
+      await _get(path, {'limit': limit}),
+      (j) => PlaylistDto.fromJson(asMap(j['playlist'] ?? j)),
+    ).mapList((d) => d.toDomain());
   }
 
   // ── Агрегаты под экраны ─────────────────────────────────────────────────────
@@ -569,29 +570,22 @@ class HttpSoundcloudApi implements SoundcloudApi {
   @override
   Future<LibraryData> library() async {
     // «Recently played» = реальная история прослушивания (а не дискавери).
-    final recent = _tryAuthed(
-      () async => _cards(await _playHistory(16)),
-      () async => const <Collection>[],
-    );
-    // Личные секции: при отсутствии/провале авторизации — пусто, НЕ чужой контент.
-    final likes = _tryAuthed(
-      () async => _cards(await _meLikes()),
-      () async => const <Collection>[],
-    );
-    final playlists = _tryAuthed(
-      () => _mePlaylists(),
-      () async => const <Collection>[],
-    );
-    final ownAlbums = _tryAuthed(_meAlbums, () async => const <Collection>[]);
-    final saved = _tryAuthed(_likedSets, () async => const <PlaylistDto>[]);
-    final following = _tryAuthed(
-      () => _meFollowings(),
-      () async => const <Collection>[],
-    );
-    final history = _tryAuthed(
-      () => _playHistory(),
-      () async => const <Track>[],
-    );
+    final recent = _personal(() async => _cards(await _playHistory(16)));
+    final likes = _personal(() async => _cards(await _meLikes()));
+    final playlists = _personal(_mePlaylists);
+    final ownAlbums = _personal(_meAlbums);
+    final saved = _personal(_likedSets);
+    final following = _personal(_meFollowings);
+    final history = _personal(_playHistory);
+    await Future.wait<Object>([
+      recent,
+      likes,
+      playlists,
+      ownAlbums,
+      saved,
+      following,
+      history,
+    ], eagerError: true);
     final own = await playlists;
     final sets = await saved;
     final ownIds = {for (final p in own) p.id};
@@ -614,6 +608,20 @@ class HttpSoundcloudApi implements SoundcloudApi {
     );
   }
 
+  /// A section of the library: empty when signed out or when SoundCloud has no
+  /// such list (404). Any other failure is thrown, as an empty section would
+  /// read as "you have none".
+  Future<List<T>> _personal<T>(Future<List<T>> Function() load) async {
+    if (!_authed) return <T>[];
+    try {
+      return await load();
+    } on DioException catch (e, st) {
+      if (e.response?.statusCode != 404) rethrow;
+      _log.warning('no such section of the library → empty', e, st);
+      return <T>[];
+    }
+  }
+
   /// An optional section: a failure empties it instead of failing the screen.
   Future<List<T>> _publicOrEmpty<T>(
     String what,
@@ -628,8 +636,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
   }
 
   Future<List<Collection>> _meFollowings() async {
-    final id = await _meId();
-    if (id == null) return const [];
+    final id = await _requireMeId();
     return _page(
       await _get('/users/$id/followings', {'limit': 40}, true),
       UserDto.fromJson,
@@ -646,18 +653,17 @@ class HttpSoundcloudApi implements SoundcloudApi {
     );
   }
 
+  /// Personal: empty when signed out. A failure is thrown, as an empty feed
+  /// would read as "nobody posted".
   @override
-  Future<List<FeedPost>> feed() => _tryAuthed(
-    () async {
-      final data = await _get('/stream', {'limit': 20}, true);
-      return _page(
-        data,
-        StreamItemDto.fromJson,
-      ).collection.map((e) => e.toFeedPost()).whereType<FeedPost>().toList();
-    },
-    // Лента — личная: без рабочего токена пусто, не подменяем дискавери.
-    () async => const <FeedPost>[],
-  );
+  Future<List<FeedPost>> feed() async {
+    if (!_authed) return const [];
+    final data = await _get('/stream', {'limit': 20}, true);
+    return _page(
+      data,
+      StreamItemDto.fromJson,
+    ).collection.map((e) => e.toFeedPost()).whereType<FeedPost>().toList();
+  }
 
   @override
   Future<RailData> rail() async {
@@ -889,9 +895,11 @@ class HttpSoundcloudApi implements SoundcloudApi {
     return _hydrateTracks(asMapList(raw['tracks']));
   }
 
+  /// A batch that fails twice fails the whole, unless a [partial] list will do.
   Future<List<Track>> _hydrateTracks(
-    List<Map<String, dynamic>> tracksJson,
-  ) async {
+    List<Map<String, dynamic>> tracksJson, {
+    bool partial = false,
+  }) async {
     // Восстановим порядок плейлиста через map trackId → index.
     final order = <int, int>{};
     final hydrated = <Track>[];
@@ -912,7 +920,12 @@ class HttpSoundcloudApi implements SoundcloudApi {
     for (var i = 0; i < missing.length; i += batch) {
       final ids = missing.skip(i).take(batch).join(',');
       try {
-        final data = await _get('/tracks', {'ids': ids});
+        dynamic data;
+        try {
+          data = await _get('/tracks', {'ids': ids});
+        } catch (_) {
+          data = await _get('/tracks', {'ids': ids});
+        }
         if (data is List) {
           for (final t in data) {
             final m = asMap(t);
@@ -922,6 +935,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
           }
         }
       } catch (e, st) {
+        if (!partial) rethrow;
         _log.warning('hydrate batch ($i+) failed', e, st);
       }
     }
@@ -939,8 +953,9 @@ class HttpSoundcloudApi implements SoundcloudApi {
     final raw = asMap(await _get(_playlistPath(id)));
     final dto = PlaylistDto.fromJson(raw);
     // У системных плейлистов все треки — огрызки (только id): гидрируем.
+    // What is missing shows in `trackCount`, and [allPlaylistTracks] asks again.
     final tracks = id.startsWith('soundcloud:system-playlists:')
-        ? await _hydrateTracks(asMapList(raw['tracks']))
+        ? await _hydrateTracks(asMapList(raw['tracks']), partial: true)
         : [for (final t in dto.tracks) t.toDomain()];
     return (playlist: dto.toDomain(), tracks: tracks);
   }
@@ -1022,8 +1037,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
 
   // /users/{id}/track_reposts отдаёт обёртки `{created_at, track:{…}}`.
   Future<List<Track>> _meReposts([int limit = 200]) async {
-    final id = await _meId();
-    if (id == null) return const [];
+    final id = await _requireMeId();
     return _page(
       await _get('/users/$id/track_reposts', {'limit': limit}, true),
       (j) => TrackDto.fromJson(asMap(j['track'] ?? j)),
@@ -1062,8 +1076,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
     if (nextHref != null) {
       data = await _getUrl(nextHref, true);
     } else {
-      final id = await _meId();
-      if (id == null) throw StateError('followings: /me id unavailable');
+      final id = await _requireMeId();
       data = await _get('/users/$id/followings', {'limit': limit}, true);
     }
     final page = _page(data, UserDto.fromJson);
