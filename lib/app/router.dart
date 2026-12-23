@@ -17,38 +17,33 @@ import '../features/stats/stats_screen.dart';
 import '../features/track/track_screen.dart';
 import '../shared/ui/kit_screen.dart';
 import 'app_shell.dart';
+import 'theme/wave_motion.dart';
 
-/// Мягкий переход экрана: fade + лёгкий подъём (apple-like).
+/// Screens cross-fade in place; nothing moves.
 CustomTransitionPage<void> _page(BuildContext context, Widget child) {
-  final reducedMotion = MediaQuery.disableAnimationsOf(context);
+  final duration = MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : WaveMotion.page;
   return AppTransitionPage(
     child: child,
-    transitionDuration: reducedMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 240),
-    reverseTransitionDuration: reducedMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 160),
-    transitionsBuilder: (context, animation, secondary, child) {
-      final reducedMotion = MediaQuery.disableAnimationsOf(context);
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-      );
-      return FadeTransition(
-        opacity: reducedMotion ? const AlwaysStoppedAnimation(1) : curved,
-        child: SlideTransition(
-          position: reducedMotion
-              ? const AlwaysStoppedAnimation(Offset.zero)
-              : Tween(
-                  begin: const Offset(0, 0.015),
-                  end: Offset.zero,
-                ).animate(curved),
+    transitionDuration: duration,
+    reverseTransitionDuration: duration,
+    transitionsBuilder: (context, animation, secondary, child) =>
+        FadeTransition(
+          opacity: MediaQuery.disableAnimationsOf(context)
+              ? const AlwaysStoppedAnimation(1)
+              : animation.drive(CurveTween(curve: WaveMotion.easeOut)),
           child: child,
         ),
-      );
-    },
   );
+}
+
+/// Tabs of the library that are gone, and what opens instead.
+const _movedTabs = {'overview': 'likes', 'stations': 'playlists'};
+
+String? _redirectMovedTab(BuildContext context, GoRouterState state) {
+  final tab = _movedTabs[state.uri.queryParameters['tab']];
+  return tab == null ? null : '/library?tab=$tab';
 }
 
 /// Keeps route animation timing in sync with accessibility preference changes.
@@ -111,7 +106,7 @@ final appRouter = GoRouter(
   routes: [
     ShellRoute(
       builder: (context, state, child) =>
-          AppShell(location: state.uri.path, child: child),
+          AppShell(uri: state.uri, child: child),
       routes: [
         GoRoute(path: '/', pageBuilder: (c, s) => _page(c, const HomeScreen())),
         GoRoute(
@@ -124,6 +119,7 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/library',
+          redirect: _redirectMovedTab,
           pageBuilder: (c, s) =>
               _page(c, LibraryScreen(initialTab: s.uri.queryParameters['tab'])),
         ),
