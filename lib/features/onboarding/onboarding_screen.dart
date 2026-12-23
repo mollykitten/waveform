@@ -23,12 +23,6 @@ const _steps = 5;
 const _waveStep = 2;
 const _last = _steps - 1;
 
-/// The brand orange, also where the cover sample replaces the accent.
-Color _orange(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? WaveColors.dark.accent
-    : WaveColors.light.accent;
-
 /// First-run tour at `/welcome`, outside the shell. Return/→ next, ← back,
 /// Esc skips; finishing or skipping stores the "seen" flag.
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -111,20 +105,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   };
 
   /// The new step comes in from the side it lies on; the old one only fades.
+  /// Which one this is comes from the animation: the switcher does not call
+  /// this again for a step on its way out.
   Widget _transition(Widget child, Animation<double> animation) {
-    final incoming = child.key == ValueKey(_step);
-    final still = !incoming || WaveMotion.reduced(context);
+    final still = WaveMotion.reduced(context);
     final from = _forward ? _shift : -_shift;
-    final eased = CurvedAnimation(parent: animation, curve: WaveMotion.easeOut);
     return FadeTransition(
       opacity: animation,
       child: AnimatedBuilder(
-        animation: eased,
+        animation: animation,
         child: child,
-        builder: (context, child) => Transform.translate(
-          offset: Offset(still ? 0 : from * (1 - eased.value), 0),
-          child: IgnorePointer(ignoring: !incoming, child: child),
-        ),
+        builder: (context, child) {
+          final leaving = animation.status == AnimationStatus.reverse;
+          final left = 1 - WaveMotion.easeOut.transform(animation.value);
+          return Transform.translate(
+            offset: Offset(still || leaving ? 0 : from * left, 0),
+            child: IgnorePointer(ignoring: leaving, child: child),
+          );
+        },
       ),
     );
   }
@@ -134,6 +132,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final duration = _instant
         ? Duration.zero
         : WaveMotion.fade(context, WaveMotion.cover);
+    // Taken above the cover sample, which has an accent of its own.
+    final orange = context.colors.accent;
     return CoverSample(
       on: _step == _waveStep,
       duration: duration,
@@ -155,7 +155,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
                 Column(
                   children: [
-                    _Header(onSkip: _step < _last ? _leave : null),
+                    _Header(
+                      orange: orange,
+                      onSkip: _step < _last ? _leave : null,
+                    ),
                     Expanded(
                       child: AnimatedSwitcher(
                         duration: duration,
@@ -175,6 +178,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                     _Footer(
                       step: _step,
+                      orange: orange,
                       onBack: _back,
                       onNext: _next,
                       onGo: _go,
@@ -191,8 +195,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onSkip});
+  const _Header({required this.orange, required this.onSkip});
 
+  final Color orange;
   final VoidCallback? onSkip;
 
   @override
@@ -205,9 +210,7 @@ class _Header extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            ExcludeSemantics(
-              child: WaveLogo(size: 24, color: _orange(context)),
-            ),
+            ExcludeSemantics(child: WaveLogo(color: orange)),
             if (onSkip != null)
               WaveButton(
                 label: 'Skip',
@@ -224,12 +227,14 @@ class _Header extends StatelessWidget {
 class _Footer extends StatelessWidget {
   const _Footer({
     required this.step,
+    required this.orange,
     required this.onBack,
     required this.onNext,
     required this.onGo,
   });
 
   final int step;
+  final Color orange;
   final VoidCallback onBack;
   final VoidCallback onNext;
   final ValueChanged<int> onGo;
@@ -255,7 +260,7 @@ class _Footer extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(left: 16),
-            child: _Progress(step: step, onGo: onGo),
+            child: _Progress(step: step, orange: orange, onGo: onGo),
           ),
           Expanded(
             child: Align(
@@ -278,9 +283,14 @@ class _Footer extends StatelessWidget {
 /// The bars of the logo, lit up to the current step. Each opens its step;
 /// the arrows do the same, so the bars are not tab stops.
 class _Progress extends StatelessWidget {
-  const _Progress({required this.step, required this.onGo});
+  const _Progress({
+    required this.step,
+    required this.orange,
+    required this.onGo,
+  });
 
   final int step;
+  final Color orange;
   final ValueChanged<int> onGo;
 
   static const _heights = [12.0, 20.0, 26.0, 20.0, 12.0];
@@ -304,7 +314,7 @@ class _Progress extends StatelessWidget {
                 height: height,
                 decoration: BoxDecoration(
                   color: i <= step
-                      ? _orange(context)
+                      ? orange
                       : states.hovered
                       ? context.colors.wave
                       : context.colors.waveLow,

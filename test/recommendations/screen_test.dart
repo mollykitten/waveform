@@ -200,7 +200,7 @@ void main() {
     expect(button(tester).onTap, isNull);
     await tester.tap(find.text('Sign in'));
     await tester.pump();
-    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.text('Continue with SoundCloud'), findsOneWidget);
     expect(service.calls, 0);
     await close(tester);
   });

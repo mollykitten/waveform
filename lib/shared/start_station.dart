@@ -5,7 +5,8 @@ import '../core/api/providers.dart';
 import '../core/log/talker.dart';
 import '../core/recommendations/listening_event.dart';
 import '../features/player/player_controller.dart';
-import 'widgets/toast.dart';
+import 'models/track.dart';
+import 'ui/toast.dart';
 
 /// SoundCloud's station of a track; it begins with the track itself.
 String trackStationId(String trackId) =>
@@ -28,20 +29,37 @@ const _notAPick = {
   ListeningTransitionCause.manualRestart,
 };
 
-/// Loads the station and plays it from the top. One load at a time. A track the
-/// user picks meanwhile is left alone, and so is the current one when the
-/// station cannot be loaded.
+/// Loads the station and plays it from the top.
 Future<void> startStation(
   BuildContext context,
   WidgetRef ref,
   String stationId,
-) async {
+) => playLoaded(
+  context,
+  name: 'station $stationId',
+  failed: "Couldn't start the station",
+  load: () => ref.read(soundcloudApiProvider).allPlaylistTracks(stationId),
+);
+
+/// Plays what [load] brings, from the top. One load at a time. A track the user
+/// picks meanwhile is left alone, and so is the current one when nothing could
+/// be loaded: then [failed] is shown.
+Future<void> playLoaded(
+  BuildContext context, {
+  required String name,
+  required String failed,
+  required Future<List<Track>> Function() load,
+}) async {
   // Read everything up front: the caller's widget may be gone after the load.
   final container = ProviderScope.containerOf(context, listen: false);
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   final loading = container.read(_loadingProvider);
   if (loading.busy) return;
   loading.busy = true;
+
+  void sayFailed() {
+    if (overlay != null) showToastOn(overlay, failed);
+  }
 
   var userPicked = false;
   final watch = container.listen(playerControllerProvider, (previous, next) {
@@ -51,25 +69,17 @@ Future<void> startStation(
     }
   });
   try {
-    final api = container.read(soundcloudApiProvider);
-    final tracks = await api.allPlaylistTracks(stationId);
+    final tracks = await load();
     if (userPicked) return;
-    if (tracks.isEmpty) {
-      _failed(overlay);
-      return;
-    }
+    if (tracks.isEmpty) return sayFailed();
     container
         .read(playerControllerProvider.notifier)
         .play(tracks.first, queue: tracks);
   } catch (e, st) {
-    container.read(talkerProvider).warning('station $stationId failed', e, st);
-    _failed(overlay);
+    container.read(talkerProvider).warning('$name failed', e, st);
+    sayFailed();
   } finally {
     watch.close();
     loading.busy = false;
   }
-}
-
-void _failed(OverlayState? overlay) {
-  if (overlay != null) showToastOn(overlay, "couldn't start the station");
 }

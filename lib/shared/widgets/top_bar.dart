@@ -1,331 +1,268 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../app/shell/nav_history.dart';
+import '../../app/shell/shell_layout.dart';
 import '../../app/theme/wave_colors.dart';
-import '../../app/theme/app_theme.dart';
+import '../../app/theme/wave_icons.dart';
+import '../../app/theme/wave_motion.dart';
+import '../../app/theme/wave_shape.dart';
+import '../../app/theme/wave_type.dart';
 import '../../core/api/feeds.dart';
 import '../../core/api/soundcloud_auth.dart';
+import '../../core/cache/image_cache.dart';
 import '../../features/auth/login_dialog.dart';
 import '../../features/omnibox/omnibox_providers.dart';
-import '../../features/player/player_controller.dart';
-import '../../features/queue/queue_visibility.dart';
-import 'cover_art.dart';
-import 'pressable.dart';
-import 'wave_logo.dart';
+import '../../features/player/widgets/volume_button.dart';
+import '../ui/ui.dart';
 import 'window_controls.dart';
 
-/// Верхняя панель оболочки: лого, навигация Home/Feed/Library, поиск,
-/// аккаунт (логин/логаут). Активный пункт — по маршруту.
-class TopBar extends ConsumerWidget {
+/// Back and forward, search, volume, settings and the account. The window is
+/// dragged by whatever is left empty.
+class TopBar extends StatelessWidget {
   const TopBar({super.key, required this.location});
 
   final String location;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // На macOS оставляем место слева под «светофор» окна.
-    // На macOS Flutter-окно использует `titlebarAppearsTransparent` — traffic
-    // lights висят поверх контента в верхней-левой зоне. Резервируем 28px
-    // сверху на эту зону через `padding`, влево контент идёт от 16px.
-    const leftPad = 16.0;
-    // Перетаскивание окна — ТОЛЬКО за лого/заголовок и центральную пустую зону.
-    // Интерактивные кнопки (поиск, очередь, настройки, аккаунт) вынесены из
-    // DragToMoveArea: раньше весь бар был draggable, и двойной клик по кнопкам
-    // на macOS разворачивал окно (zoom), а сама draggable-зона была слишком
-    // большой. На Windows/Linux это единственный способ двигать окно
-    // (titleBarStyle: hidden).
-    // На Windows/Linux в этой верхней зоне живут кнопки окна, поэтому она
-    // чуть выше, зато контенту не нужен горизонтальный отступ справа.
+  Widget build(BuildContext context) {
     final controls = needsWindowControls;
-    final topPad = controls ? windowControlsHeight : 28.0;
-    final bar = Container(
-      height: AppTheme.topBarHeight,
-      padding: EdgeInsets.fromLTRB(leftPad, topPad, 16, 0),
-      decoration: BoxDecoration(
-        color: context.colors.surface.withValues(alpha: 0.72),
-        border: Border(bottom: AppTheme.borderSide(context.colors.line)),
-      ),
-      child: Row(
+    return SizedBox(
+      height: ShellLayout.barHeight,
+      child: Stack(
         children: [
-          DragToMoveArea(
+          // Under the buttons, so that a double click on one is not taken for
+          // a double click on the title bar.
+          const Positioned.fill(
+            child: DragToMoveArea(child: SizedBox.expand()),
+          ),
+          Padding(
+            padding: EdgeInsets.only(
+              left: 18,
+              right: controls ? windowControlsWidth + 12 : 24,
+            ),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                const WaveLogo(),
-                const SizedBox(width: 10),
-                Text(
-                  'waveform',
-                  style: AppTheme.mono(
-                    size: 15,
-                    color: context.colors.textHi,
-                    weight: FontWeight.w600,
-                    letterSpacing: 0.5,
+                const _HistoryButtons(),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: const _SearchTrigger(),
+                    ),
                   ),
                 ),
+                const SizedBox(width: 12),
+                const VolumeButton(),
+                const SizedBox(width: 6),
+                WaveIconButton(
+                  icon: WaveIcons.settings,
+                  label: 'Settings',
+                  size: 18,
+                  box: 34,
+                  selected: location == '/settings',
+                  onTap: () {
+                    if (location != '/settings') context.push('/settings');
+                  },
+                ),
+                const SizedBox(width: 18),
+                const _Account(),
               ],
             ),
           ),
-          const SizedBox(width: 32),
-          _NavLink('home', '/', location),
-          _NavLink('feed', '/feed', location),
-          _NavLink('library', '/library', location),
-          _NavLink('my wave', '/recommendations', location),
-          // Гибкая пустая зона — тоже draggable (но НЕ кнопки справа).
-          Expanded(child: DragToMoveArea(child: const SizedBox.expand())),
-          const SizedBox(width: 16),
-          Flexible(
-            flex: 4,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: SizedBox(width: 240, child: const _SearchField()),
-            ),
-          ),
-          const SizedBox(width: 16),
-          if (kDebugMode) ...[
-            Pressable(
-              onTap: () => context.push('/logs'),
-              child: Tooltip(
-                message: 'logs',
-                child: Icon(
-                  Icons.terminal,
-                  size: 16,
-                  color: context.colors.textLow,
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-          ],
-          Consumer(
-            builder: (context, ref, _) {
-              final on = ref.watch(queueVisibleProvider);
-              return Pressable(
-                onTap: () => ref.read(queueVisibleProvider.notifier).toggle(),
-                child: Tooltip(
-                  message: 'queue',
-                  child: Icon(
-                    Icons.queue_music,
-                    size: 16,
-                    color: on ? context.colors.accent : context.colors.textLow,
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 14),
-          Pressable(
-            // Гард от наслоения окон настроек: не пушим /settings, если уже на нём.
-            onTap: () {
-              if (location != '/settings') context.push('/settings');
-            },
-            child: Tooltip(
-              message: 'settings',
-              child: Icon(
-                Icons.settings_outlined,
-                size: 16,
-                color: context.colors.textLow,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          const _Account(),
+          if (controls)
+            const Positioned(top: 0, right: 0, child: WindowControls()),
         ],
       ),
     );
-    if (!controls) return bar;
-    // Кнопки окна — в правом верхнем углу, в зоне над контентом бара.
-    return Stack(
+  }
+}
+
+/// Leaves the page: closes it if it lies on another one, otherwise returns to
+/// the place visited before.
+void goBack(BuildContext context, WidgetRef ref) {
+  if (context.canPop()) {
+    context.pop();
+    return;
+  }
+  final previous = ref.read(navHistoryProvider).previous;
+  if (previous == null) return;
+  ref.read(navHistoryProvider.notifier).stepping(-1);
+  context.go(previous);
+}
+
+void goForward(BuildContext context, WidgetRef ref) {
+  final next = ref.read(navHistoryProvider).next;
+  if (next == null) return;
+  ref.read(navHistoryProvider.notifier).stepping(1);
+  context.go(next);
+}
+
+class _HistoryButtons extends ConsumerWidget {
+  const _HistoryButtons();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(navHistoryProvider);
+    return Row(
+      spacing: 6,
       children: [
-        bar,
-        const Positioned(top: 0, right: 0, child: WindowControls()),
+        WaveIconButton(
+          icon: WaveIcons.back,
+          label: 'Back',
+          size: 18,
+          box: 32,
+          onTap: history.previous == null ? null : () => goBack(context, ref),
+        ),
+        WaveIconButton(
+          icon: WaveIcons.forward,
+          label: 'Forward',
+          size: 18,
+          box: 32,
+          onTap: history.next == null ? null : () => goForward(context, ref),
+        ),
       ],
     );
   }
 }
 
-/// Аккаунт: разлогинен → кнопка «log in»; залогинен → аватар с меню (logout).
+/// Looks like a field, opens the ⌘K palette. Shows the query left in it.
+class _SearchTrigger extends ConsumerWidget {
+  const _SearchTrigger();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    final mac = Theme.of(context).platform == TargetPlatform.macOS;
+    return WavePressable(
+      onTap: ref.read(omniboxOpenProvider.notifier).open,
+      label: 'Search',
+      scale: 1,
+      builder: (context, states) => AnimatedContainer(
+        duration: WaveMotion.fade(context, WaveMotion.hover),
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: states.hovered ? colors.surface2 : colors.surface,
+          borderRadius: BorderRadius.circular(WaveShape.radiusControl),
+        ),
+        child: Row(
+          spacing: 10,
+          children: [
+            Icon(WaveIcons.search, size: 17, color: colors.textMid),
+            Expanded(
+              child: ValueListenableBuilder(
+                valueListenable: ref.watch(omniboxControllerProvider),
+                builder: (context, value, _) => Text(
+                  value.text.isEmpty ? 'Search' : value.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.body.copyWith(
+                    color: value.text.isEmpty ? colors.textMid : null,
+                  ),
+                ),
+              ),
+            ),
+            Text(mac ? '⌘K' : 'Ctrl K', style: context.type.small),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _AccountAction { profile, signOut }
+
+/// Signed out: a button. Signed in: the avatar with its menu.
 class _Account extends ConsumerWidget {
   const _Account();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
-
-    if (!auth.isAuthenticated) return const _SignInButton('log in');
-
-    // Реальная аватарка из профиля (/me через rail); до загрузки — процедурная.
-    final me = ref.watch(railProvider).asData?.value.me;
-    final menu = PopupMenuButton<String>(
-      tooltip: 'account',
-      color: context.colors.surface2,
-      shape: const RoundedRectangleBorder(borderRadius: AppTheme.borderRadius),
-      onSelected: (v) {
-        if (v == 'logout') ref.read(authControllerProvider.notifier).signOut();
-      },
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: 'logout',
-          child: Text(
-            'log out',
-            style: AppTheme.mono(size: 12, color: context.colors.textHi),
-          ),
-        ),
-      ],
-      child: CoverArt(
-        seed: 'me',
-        imageUrl: me?.avatarUrl,
-        size: 30,
-        circular: true,
-      ),
-    );
-    if (!auth.sessionExpired) return menu;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    if (!auth.isAuthenticated) return const _SignIn('Sign in');
+    if (!auth.sessionExpired) return const _Avatar();
+    return const Row(
+      spacing: 8,
       children: [
-        const Tooltip(
-          message: 'session expired',
-          child: _SignInButton('sign in again'),
+        WaveTooltip(
+          message: 'Your session has expired',
+          child: _SignIn('Sign in again'),
         ),
-        const SizedBox(width: 8),
-        menu,
+        _Avatar(),
       ],
     );
   }
 }
 
-class _SignInButton extends StatelessWidget {
-  const _SignInButton(this.label);
+class _SignIn extends StatelessWidget {
+  const _SignIn(this.label);
 
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: () => showLoginDialog(context),
-      child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: context.colors.accent,
-          borderRadius: AppTheme.borderRadius,
-        ),
-        child: Text(
-          label,
-          style: AppTheme.mono(
-            size: 12,
-            color: context.colors.bg,
-            weight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => WaveButton(
+    label: label,
+    kind: WaveButtonKind.primary,
+    height: 34,
+    onTap: () => showLoginDialog(context),
+  );
 }
 
-class _NavLink extends StatelessWidget {
-  const _NavLink(this.label, this.path, this.location);
+class _Avatar extends ConsumerWidget {
+  const _Avatar();
 
-  final String label;
-  final String path;
-  final String location;
-
-  bool get _active => path == '/' ? location == '/' : location.startsWith(path);
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => context.go(path),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: _active ? FontWeight.w600 : FontWeight.w400,
-              color: _active ? context.colors.textHi : context.colors.textMid,
-            ),
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    final handle = ref.read(railProvider).asData?.value.me?.handle;
+    final action = await showWaveMenu<_AccountAction>(
+      context,
+      entries: [
+        if (handle != null)
+          const WaveMenuItem(
+            value: _AccountAction.profile,
+            label: 'Your profile',
+            icon: WaveIcons.user,
           ),
+        const WaveMenuItem(
+          value: _AccountAction.signOut,
+          label: 'Sign out',
+          icon: WaveIcons.logout,
         ),
-      ),
+      ],
     );
+    switch (action) {
+      case _AccountAction.profile when context.mounted:
+        context.go('/artist/${Uri.encodeComponent(handle!)}');
+      case _AccountAction.signOut:
+        ref.read(authControllerProvider.notifier).signOut();
+      case _:
+    }
   }
-}
-
-/// Триггер-поле в TopBar — визуально похоже на input, но при тапе открывает
-/// центральную ⌘K-палитру. Сам ввод и результаты — в overlay'е (см. AppShell).
-/// Placeholder подмешивает now-playing для дополнительной discoverability.
-class _SearchField extends ConsumerWidget {
-  const _SearchField();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final track = ref.watch(playerControllerProvider).track;
-    final controller = ref.watch(omniboxControllerProvider);
-
-    return GestureDetector(
-      onTap: () => ref.read(omniboxOpenProvider.notifier).open(),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: Container(
-          width: double.infinity,
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: context.colors.bg,
-            borderRadius: AppTheme.borderRadius,
-            border: AppTheme.border(context.colors.line),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.search, size: 15, color: context.colors.textLow),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: controller,
-                  builder: (context, value, _) {
-                    final hasQuery = value.text.isNotEmpty;
-                    final display = hasQuery
-                        ? value.text
-                        : (track != null
-                              ? 'playing: ${track.artist} — ${track.title}'
-                              : 'search tracks, artists, playlists…');
-                    return Text(
-                      display,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: hasQuery
-                            ? context.colors.textHi
-                            : context.colors.textLow,
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Кейбординг-хинт.
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(2),
-                  border: AppTheme.border(context.colors.line),
-                ),
-                child: Text(
-                  '⌘K',
-                  style: AppTheme.mono(
-                    size: 9,
-                    color: context.colors.textLow,
-                    weight: FontWeight.w600,
+    final me = ref.watch(railProvider).asData?.value.me;
+    final url = me?.avatarUrl;
+    return WaveTooltip(
+      message: 'Account',
+      child: Builder(
+        builder: (context) => WavePressable(
+          onTap: () => _open(context, ref),
+          label: 'Account',
+          radius: 16,
+          builder: (context, _) => WaveAvatar(
+            name: me?.name ?? '',
+            image: url == null || url.isEmpty
+                ? null
+                : CachedNetworkImageProvider(
+                    url,
+                    cacheManager: waveformImageCache,
                   ),
-                ),
-              ),
-            ],
           ),
         ),
       ),

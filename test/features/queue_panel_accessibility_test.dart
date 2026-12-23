@@ -6,12 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/api/liked_tracks.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
+import 'package:waveform_app/core/recommendations/models.dart';
+import 'package:waveform_app/core/recommendations/wave_sources.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/features/queue/queue_panel.dart';
 import 'package:waveform_app/shared/models/track.dart';
-import 'package:waveform_app/shared/widgets/pressable.dart';
+import 'package:waveform_app/shared/ui/ui.dart';
 
 import '../support/fake_audio_engine.dart';
+import '../support/kit_finders.dart';
 import '../support/stub_liked_tracks.dart';
 
 Track t(String id) => Track(
@@ -57,18 +60,19 @@ List<String> upcoming(ProviderContainer c) => c
     .map((x) => x.id)
     .toList();
 
-Finder action(String verb, String id) => find.byTooltip(
-  verb == 'remove' ? 'remove T$id from queue' : 'move T$id $verb',
-);
+Finder action(String verb, String id) =>
+    iconButton(verb == 'remove' ? 'Remove T$id from queue' : 'Move T$id $verb');
 
 Finder button(Finder f) =>
-    find.descendant(of: f, matching: find.byType(Pressable));
+    find.descendant(of: f, matching: find.byType(WavePressable));
 
 Future<void> activate(WidgetTester tester, Finder f) async {
   Focus.of(
     tester.element(find.descendant(of: f, matching: find.byType(Icon))),
   ).requestFocus();
   await tester.pump();
+  WaveInput.keyboard = true;
+  addTearDown(() => WaveInput.keyboard = false);
   await tester.sendKeyEvent(LogicalKeyboardKey.enter);
   await tester.pump();
   await tester.pump();
@@ -170,5 +174,81 @@ void main() {
     await activate(tester, action('up', '3'));
     expect(upcoming(c), ['2', '3', '4']);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a click on the cross folds the row, then removes the track', (
+    tester,
+  ) async {
+    final c = await pumpPanel(tester);
+
+    await tester.tap(action('remove', '3'));
+    await tester.pump();
+    expect(upcoming(c), ['2', '3', '4']);
+    await tester.pumpAndSettle();
+    expect(upcoming(c), ['2', '4']);
+    expect(find.text('T3'), findsNothing);
+  });
+
+  testWidgets('closing the panel halfway through still removes the track', (
+    tester,
+  ) async {
+    final engine = FakeAudioEngine();
+    final c = ProviderContainer(
+      overrides: [
+        audioEngineProvider.overrideWithValue(engine),
+        likedTracksProvider.overrideWith(StubLikedTracks.new),
+      ],
+    );
+    addTearDown(c.dispose);
+    c
+        .read(playerControllerProvider.notifier)
+        .play(t('1'), queue: [t('1'), t('2'), t('3'), t('4')]);
+    Future<void> show(Widget child) => tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(home: Scaffold(body: child)),
+      ),
+    );
+    await show(const QueuePanel());
+    await tester.tap(action('remove', '3'));
+    await tester.pump();
+    await show(const SizedBox());
+    await tester.pump();
+    expect(upcoming(c), ['2', '4']);
+  });
+
+  testWidgets('a click plays a queued track and keeps the rest', (
+    tester,
+  ) async {
+    final c = await pumpPanel(tester);
+
+    await tester.tap(find.text('T3'));
+    await tester.pumpAndSettle();
+    expect(c.read(playerControllerProvider).track?.id, '3');
+    expect(upcoming(c), ['4']);
+  });
+
+  testWidgets('wave tracks form their own group with the reason', (
+    tester,
+  ) async {
+    final c = await pumpPanel(tester);
+    expect(find.text('Then from My wave'), findsNothing);
+
+    c.read(waveSourcesProvider.notifier).add({
+      '3': WaveSource.related,
+      '4': WaveSource.related,
+    });
+    await tester.pump();
+    expect(find.text('Next up'), findsOneWidget);
+    expect(find.text('Then from My wave'), findsOneWidget);
+    expect(find.text('Close to what you play'), findsOneWidget);
+
+    c.read(waveSourcesProvider.notifier).add({'4': WaveSource.stream});
+    await tester.pump();
+    expect(find.text('A, close to what you play'), findsOneWidget);
+    expect(find.text('A, from your stream'), findsOneWidget);
+    // Moving across the border of the groups counts through both.
+    await activate(tester, action('up', '3'));
+    expect(upcoming(c), ['3', '2', '4']);
   });
 }

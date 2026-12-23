@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:talker_flutter/talker_flutter.dart';
 import 'package:waveform_app/app/app.dart';
+import 'package:waveform_app/app/shell/page_frame.dart';
+import 'package:waveform_app/shared/ui/ui.dart';
+import 'package:waveform_app/shared/widgets/wave_logo.dart';
 import 'package:waveform_app/app/router.dart';
 import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
 import 'package:waveform_app/core/api/providers.dart';
@@ -62,6 +65,14 @@ void main() {
     await tester.pump();
   }
 
+  // The navigation scrolls too, and comes first.
+  Finder pageScrollable() => find
+      .descendant(
+        of: find.byType(PageFrameScope),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+
   Future<ProviderContainer> pumpApp(
     WidgetTester tester, {
     bool loggedIn = false,
@@ -97,14 +108,14 @@ void main() {
   ) async {
     await pumpApp(tester);
 
-    expect(find.text('waveform'), findsOneWidget);
+    expect(find.byType(WaveLogo), findsOneWidget);
     expect(find.text('from your stream'), findsNothing); // аноним
-    expect(find.text('select a track'), findsOneWidget);
+    expect(find.textContaining('Nothing playing.'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('mixed for you'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: pageScrollable(),
     );
     expect(find.text('mixed for you'), findsOneWidget);
   });
@@ -112,16 +123,17 @@ void main() {
   testWidgets('Playing a track from its page starts playback', (tester) async {
     await pumpApp(tester, loggedIn: true);
 
-    // Home больше не играет по тапу карточки (карусели ведут на /track).
-    // Открываем трек и играем с его страницы.
-    await tester.tap(find.text(mockTracks.first.title).first);
+    await tester.tap(find.text('Likes'));
+    await load(tester);
+    await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
     await tester.tap(find.byIcon(Icons.play_arrow).first);
     await tester.pump();
 
-    expect(find.text('select a track'), findsNothing);
-    expect(find.byIcon(Icons.pause), findsWidgets);
+    expect(find.textContaining('Nothing playing.'), findsNothing);
+    final button = tester.widget<WavePlayButton>(find.byType(WavePlayButton));
+    expect(button.playing, isTrue);
   });
 
   testWidgets('Track page keeps the queue when the track is already in it', (
@@ -152,7 +164,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('mixed for you'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: pageScrollable(),
     );
     expect(find.text('mixed for you'), findsOneWidget);
   });
@@ -160,15 +172,17 @@ void main() {
   testWidgets('Tapping a track title opens the track screen', (tester) async {
     await pumpApp(tester, loggedIn: true);
 
-    await tester.tap(find.text(mockTracks.first.title).first);
+    await tester.tap(find.text('Likes'));
+    await load(tester);
+    await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
-    expect(find.text('#ambient techno'), findsOneWidget);
+    expect(find.text('#downtempo'), findsOneWidget);
     // «related tracks» может быть под фолдом — ListView ленивый. Скроллим.
     await tester.scrollUntilVisible(
       find.text('related tracks'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: pageScrollable(),
     );
     expect(find.text('related tracks'), findsOneWidget);
   });
@@ -177,10 +191,12 @@ void main() {
     await pumpApp(tester, loggedIn: true);
 
     // Артист-линк живёт на странице трека — открываем трек, затем тапаем артиста.
-    await tester.tap(find.text(mockTracks.first.title).first);
+    await tester.tap(find.text('Likes'));
+    await load(tester);
+    await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
-    await tester.tap(find.text(mockTracks.first.artist).first);
+    await tester.tap(find.text('proof.of.stake').first);
     await load(tester);
 
     expect(find.text('popular tracks'), findsOneWidget);
@@ -190,7 +206,7 @@ void main() {
   testWidgets('Feed is gated behind login when anon', (tester) async {
     await pumpApp(tester);
 
-    await tester.tap(find.text('feed'));
+    await tester.tap(find.text('Feed'));
     await load(tester);
 
     expect(find.text('your feed'), findsOneWidget);
@@ -200,7 +216,7 @@ void main() {
   testWidgets('Library is gated behind login when anon', (tester) async {
     await pumpApp(tester);
 
-    await tester.tap(find.text('library'));
+    await tester.tap(find.text('Likes'));
     await load(tester);
 
     expect(find.text('your library'), findsOneWidget);
@@ -208,11 +224,11 @@ void main() {
 
   testWidgets('Login/logout toggles the account UI', (tester) async {
     final container = await pumpApp(tester);
-    expect(find.text('log in'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
 
     container.read(authControllerProvider.notifier).signIn('2-test-token');
     await tester.pump();
-    expect(find.text('log in'), findsNothing);
+    expect(find.text('Sign in'), findsNothing);
     expect(container.read(authControllerProvider).isAuthenticated, isTrue);
 
     container.read(authControllerProvider.notifier).signOut();
@@ -220,6 +236,6 @@ void main() {
     // logout so its timer cannot outlive the widget test.
     await load(tester);
     expect(container.read(authControllerProvider).isAuthenticated, isFalse);
-    expect(find.text('log in'), findsWidgets); // account-кнопка вернулась
+    expect(find.text('Sign in'), findsWidgets); // account-кнопка вернулась
   });
 }

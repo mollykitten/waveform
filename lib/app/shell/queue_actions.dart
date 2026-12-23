@@ -4,6 +4,11 @@ import '../../core/recommendations/wave_sources.dart';
 import '../../features/player/player_controller.dart';
 import '../../shared/models/track.dart';
 
+/// Changes whenever what comes next may have changed: watch this, then read
+/// `upcomingTracks`.
+Object queueOrder(PlayerState player) =>
+    (player.queueVersion, player.track?.id, player.shuffle);
+
 /// Jumps to a track that is already queued, keeping the queue and, for wave
 /// tracks, the record of where each one came from.
 void playFromQueue(WidgetRef ref, Track track) {

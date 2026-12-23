@@ -190,6 +190,23 @@ void main() {
     expect(tester.getTopLeft(title).dx, end);
   });
 
+  testWidgets('the old step fades in place and takes no clicks', (
+    tester,
+  ) async {
+    final gate = OnboardingGate(store: memory, seen: false);
+    addTearDown(gate.dispose);
+    await pumpTour(tester, gate);
+    final old = find.text('Get started');
+    final place = tester.getTopLeft(old);
+    await tester.tap(old);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // A pixel or two is the button still coming back from the press.
+    expect(tester.getTopLeft(old).dx, closeTo(place.dx, 3));
+    expect(old.hitTestable(), findsNothing);
+    await settle(tester);
+  });
+
   testWidgets('one wave flows from step 1 into the colours of step 3', (
     tester,
   ) async {

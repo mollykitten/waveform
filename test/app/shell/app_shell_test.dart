@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:talker_flutter/talker_flutter.dart';
+import 'package:waveform_app/app/router.dart';
+import 'package:waveform_app/app/shell/page_frame.dart';
+import 'package:waveform_app/app/shell/shell_layout.dart';
+import 'package:waveform_app/app/shell/sidebar.dart';
+import 'package:waveform_app/app/theme/wave_colors.dart';
+import 'package:waveform_app/core/api/liked_tracks.dart';
+import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
+import 'package:waveform_app/core/api/providers.dart';
+import 'package:waveform_app/core/api/soundcloud_auth.dart';
+import 'package:waveform_app/core/audio/audio_engine.dart';
+import 'package:waveform_app/core/log/talker.dart';
+import 'package:waveform_app/features/home/mock_tracks.dart';
+import 'package:waveform_app/features/omnibox/omnibox_providers.dart';
+import 'package:waveform_app/features/player/player_controller.dart';
+import 'package:waveform_app/features/player/widgets/sidebar_player.dart';
+import 'package:waveform_app/features/queue/queue_panel.dart';
+import 'package:waveform_app/features/queue/queue_visibility.dart';
+import 'package:waveform_app/shared/ui/ui.dart';
+import 'package:waveform_app/shared/widgets/top_bar.dart';
+
+import '../../support/fake_audio_engine.dart';
+import '../../support/kit_finders.dart';
+import '../../support/stub_liked_tracks.dart';
+
+void main() {
+  setUp(() => WaveInput.keyboard = false);
+  tearDown(() => WaveInput.keyboard = false);
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<ProviderContainer> pumpShell(
+    WidgetTester tester, {
+    Size size = const Size(1440, 900),
+    WaveColors colors = WaveColors.dark,
+    bool signedIn = true,
+    bool playing = true,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final engine = FakeAudioEngine();
+    addTearDown(engine.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          soundcloudApiProvider.overrideWithValue(const MockSoundcloudApi()),
+          audioEngineProvider.overrideWithValue(engine),
+          likedTracksProvider.overrideWith(StubLikedTracks.new),
+          talkerProvider.overrideWithValue(Talker()),
+        ],
+        child: MaterialApp.router(
+          routerConfig: appRouter,
+          theme: ThemeData(extensions: [colors]),
+        ),
+      ),
+    );
+    appRouter.go('/');
+    await tester.pump();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Sidebar)),
+    );
+    if (signedIn) {
+      container.read(authControllerProvider.notifier).signIn('2-test-token');
+    }
+    if (playing) {
+      container
+          .read(playerControllerProvider.notifier)
+          .play(mockTracks.first, queue: mockTracks);
+    }
+    await settle(tester);
+    return container;
+  }
+
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  }
+
+  for (final colors in [WaveColors.dark, WaveColors.light]) {
+    for (final size in const [
+      Size(1440, 900),
+      Size(1180, 760),
+      Size(1179, 759),
+      Size(960, 640),
+    ]) {
+      final light = colors == WaveColors.light;
+      testWidgets('nothing overflows at $size, light=$light', (tester) async {
+        final c = await pumpShell(tester, size: size, colors: colors);
+        final wide = size.width >= ShellLayout.railBreakpoint;
+        expect(find.text('Up next'), wide ? findsOne : findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(Sidebar),
+            matching: find.text('late drives'),
+          ),
+          size.height >= ShellLayout.playlistsBreakpoint
+              ? findsOne
+              : findsNothing,
+        );
+        c.read(queueVisibleProvider.notifier).show();
+        await settle(tester);
+        expect(find.byType(QueuePanel), findsOne);
+        expect(tester.getRect(find.byType(QueuePanel)).right, size.width);
+        expect(tester.takeException(), isNull);
+        await close(tester);
+      });
+    }
+  }
+
+  testWidgets('a wide page without a frame makes room for the queue', (
+    tester,
+  ) async {
+    final c = await pumpShell(tester);
+    appRouter.go('/stats');
+    await settle(tester);
+    c.read(queueVisibleProvider.notifier).show();
+    await settle(tester);
+    expect(find.byType(QueuePanel), findsOne);
+    expect(
+      tester.getRect(find.byType(PageFrameScope)).right,
+      tester.getRect(find.byType(QueuePanel)).left - 1,
+    );
+    await close(tester);
+  });
+
+  testWidgets('Tab goes through navigation, bar, page and player', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    tester
+        .widgetList<Focus>(find.byType(Focus))
+        .map((focus) => focus.focusNode)
+        .whereType<FocusNode>()
+        .singleWhere((node) => node.debugLabel == 'app-shell')
+        .requestFocus();
+    await tester.pump();
+
+    final visited = <String>[];
+    for (var i = 0; i < 400; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final context = FocusManager.instance.primaryFocus!.context!;
+      final area =
+          context.findAncestorWidgetOfExactType<SidebarPlayer>() != null
+          ? 'player'
+          : context.findAncestorWidgetOfExactType<Sidebar>() != null
+          ? 'navigation'
+          : context.findAncestorWidgetOfExactType<TopBar>() != null
+          ? 'bar'
+          : 'page';
+      if (visited.isEmpty || visited.last != area) visited.add(area);
+      if (visited.length == 5) break;
+    }
+    expect(visited, ['navigation', 'bar', 'page', 'player', 'navigation']);
+    await close(tester);
+  });
+
+  testWidgets('back and forward walk the pages seen', (tester) async {
+    await pumpShell(tester);
+    String path() => appRouter.state.uri.toString();
+    bool enabled(String label) =>
+        tester.widget<WaveIconButton>(iconButton(label)).onTap != null;
+    expect(enabled('Forward'), isFalse);
+
+    await tester.tap(find.text('Albums'));
+    await settle(tester);
+    expect(path(), '/library?tab=albums');
+    appRouter.push('/track/${mockTracks.first.id}');
+    await settle(tester);
+
+    await tester.tap(iconButton('Back'));
+    await settle(tester);
+    expect(path(), '/library?tab=albums');
+    await tester.tap(iconButton('Back'));
+    await settle(tester);
+    expect(path(), '/');
+    await tester.tap(iconButton('Forward'));
+    await settle(tester);
+    expect(path(), '/library?tab=albums');
+    await tester.tap(iconButton('Forward'));
+    await settle(tester);
+    expect(path(), '/track/${mockTracks.first.id}');
+    expect(enabled('Forward'), isFalse);
+
+    // Somewhere new after going back drops what lay ahead.
+    await tester.tap(iconButton('Back'));
+    await settle(tester);
+    await tester.tap(find.text('Feed'));
+    await settle(tester);
+    expect(enabled('Forward'), isFalse);
+    await close(tester);
+  });
+
+  testWidgets('tabs that are gone lead to their heirs', (tester) async {
+    await pumpShell(tester);
+    appRouter.go('/library?tab=overview');
+    await settle(tester);
+    expect(appRouter.state.uri.queryParameters['tab'], 'likes');
+    appRouter.go('/library?tab=stations');
+    await settle(tester);
+    expect(appRouter.state.uri.queryParameters['tab'], 'playlists');
+    await close(tester);
+  });
+
+  testWidgets('Space and arrows belong to the search field while typing', (
+    tester,
+  ) async {
+    final c = await pumpShell(tester);
+    c.read(omniboxOpenProvider.notifier).open();
+    await settle(tester);
+    final before = c.read(playerControllerProvider);
+    for (final key in [
+      LogicalKeyboardKey.space,
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowUp,
+    ]) {
+      await tester.sendKeyEvent(key);
+    }
+    await tester.pump();
+    final after = c.read(playerControllerProvider);
+    expect(after.isPlaying, before.isPlaying);
+    expect(after.track, same(before.track));
+    expect(after.volume, before.volume);
+    c.read(omniboxOpenProvider.notifier).close();
+    await close(tester);
+  });
+
+  testWidgets('a click opens the queue with motion, a key at once', (
+    tester,
+  ) async {
+    final c = await pumpShell(tester);
+    double left() => tester.getRect(find.byType(QueuePanel)).left;
+
+    await tester.tap(iconButton('Queue'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    final moving = left();
+    await settle(tester);
+    expect(left(), lessThan(moving));
+    final open = left();
+    await tester.tap(iconButton('Close queue'));
+    await settle(tester);
+    expect(find.byType(QueuePanel), findsNothing);
+
+    WaveInput.keyboard = true;
+    c.read(queueVisibleProvider.notifier).show();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(left(), open);
+    await close(tester);
+  });
+}

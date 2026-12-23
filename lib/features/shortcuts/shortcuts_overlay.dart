@@ -69,7 +69,8 @@ class _ShortcutsOverlayState extends ConsumerState<ShortcutsOverlay> {
     final page = _scroll.position.viewportDimension - _line;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.escape || LogicalKeyboardKey.keyH:
-        _close();
+        // A held H would close it and open it again without end.
+        if (event is KeyDownEvent) _close();
       case LogicalKeyboardKey.arrowDown:
         _scrollBy(_line);
       case LogicalKeyboardKey.arrowUp:
@@ -91,7 +92,7 @@ class _ShortcutsOverlayState extends ConsumerState<ShortcutsOverlay> {
       children: [
         Positioned.fill(
           child: ModalBarrier(
-            color: WaveColors.dark.bg.withValues(alpha: 0.6),
+            color: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.45),
             onDismiss: _close,
             semanticsLabel: 'Close',
           ),
