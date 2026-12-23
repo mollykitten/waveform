@@ -30,6 +30,6 @@
 - **reduced motion**, from the system or from settings
 - **logs screen** at `/logs`, powered by [Talker](https://pub.dev/packages/talker_flutter)
 
-![library likes in list view with listens, likes and duration columns](../screenshots/library.png)
+![likes as a list with a waveform, plays, date liked and duration in every row](../screenshots/library.png)
 
 what doesn't work: [limitations](limitations.md)
