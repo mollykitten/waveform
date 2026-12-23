@@ -119,7 +119,11 @@ void main() {
           final response = request.response;
           switch (request.uri.path) {
             case '/good.wav':
-              response.add(_wav());
+              // without a length mpv guesses the duration from what it has read
+              final wav = _wav();
+              response
+                ..contentLength = wav.length
+                ..add(wav);
             case '/broken.mp4':
               response.add(List.filled(4096, 7));
             default:
