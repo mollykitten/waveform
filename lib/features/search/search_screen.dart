@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/shell/page_frame.dart';
 import '../../app/shell/queue_actions.dart';
-import '../omnibox/recent_queries.dart';
-import '../player/player_controller.dart';
 import '../../app/shell/up_next_section.dart';
 import '../../app/theme/wave_icons.dart';
 import '../../app/theme/wave_shape.dart';
@@ -14,6 +12,8 @@ import '../../shared/ui/ui.dart';
 import '../library/widgets/page_parts.dart';
 import '../library/widgets/row_skeleton.dart';
 import '../omnibox/omnibox_providers.dart';
+import '../omnibox/recent_queries.dart';
+import '../player/player_controller.dart';
 import 'recent_searches_section.dart';
 import 'search_results.dart';
 
