@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/theme/wave_colors.dart';
@@ -26,7 +25,9 @@ class WaveTooltip extends StatefulWidget {
 
 class _WaveTooltipState extends State<WaveTooltip>
     with SingleTickerProviderStateMixin {
-  static Duration? _lastHidden;
+  /// A timer, not frame times: those stand still while nothing is drawn.
+  static Timer? _warm;
+  static int _mounted = 0;
 
   final _portal = OverlayPortalController();
   late final AnimationController _fade;
@@ -39,18 +40,12 @@ class _WaveTooltipState extends State<WaveTooltip>
     super.initState();
     // Not lazy: a tooltip that was never shown must not build it in dispose.
     _fade = AnimationController(vsync: this);
-  }
-
-  Duration get _now => SchedulerBinding.instance.currentSystemFrameTimeStamp;
-
-  bool get _warm {
-    final last = _lastHidden;
-    return last != null && _now - last < const Duration(milliseconds: 400);
+    _mounted++;
   }
 
   void _enter() {
     _timer?.cancel();
-    if (_warm) {
+    if (_warm?.isActive ?? false) {
       _show(instant: true);
     } else {
       _timer = Timer(WaveTooltip.delay, _show);
@@ -79,7 +74,8 @@ class _WaveTooltipState extends State<WaveTooltip>
   void _hide() {
     _timer?.cancel();
     if (!_portal.isShowing) return;
-    _lastHidden = _now;
+    _warm?.cancel();
+    _warm = Timer(const Duration(milliseconds: 400), () {});
     _listen(false);
     _fade.animateTo(0, duration: const Duration(milliseconds: 80)).then((_) {
       if (mounted) _portal.hide();
@@ -107,6 +103,8 @@ class _WaveTooltipState extends State<WaveTooltip>
   @override
   void dispose() {
     _timer?.cancel();
+    // The last tooltip takes the shared timer with it.
+    if (--_mounted == 0) _warm?.cancel();
     _listen(false);
     _fade.dispose();
     super.dispose();
