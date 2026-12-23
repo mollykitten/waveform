@@ -25,7 +25,7 @@ class WaveStep extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         const StepTitle('A queue that never runs dry', align: TextAlign.center),
-        const SizedBox(height: 20),
+        const SizedBox(height: 26),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
           child: Row(
@@ -39,7 +39,7 @@ class WaveStep extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
       ],
     ),
   );
