@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// Files that have not been redone yet. Remove a file once it is clean: the
 /// test fails on an entry that no longer breaks a rule. Do not add to it.
 const _notRedone = <String>{
-  'lib/features/artist/artist_screen.dart',
   'lib/features/feed/feed_screen.dart',
   'lib/features/feed/widgets/feed_post_card.dart',
   'lib/features/home/widgets/track_feed_card.dart',
@@ -16,7 +15,6 @@ const _notRedone = <String>{
   'lib/features/playlist/playlist_screen.dart',
   'lib/features/search/search_screen.dart',
   'lib/features/stats/stats_screen.dart',
-  'lib/features/track/track_screen.dart',
 };
 
 /// Painters that draw data and may use the canvas as they like.
