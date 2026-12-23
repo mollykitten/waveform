@@ -63,8 +63,9 @@ package names vary by distribution.
   gapless/crossfade until a local output is selected.
 - DRM playback is macos-only. without a device profile, encrypted-only
   tracks are unavailable and skipped; go+ tracks still need a subscription.
-- installers and updaters on windows and linux have not been fully verified on
-  real machines yet.
+- the windows fix was tested with generated streams and the packaged player
+  library, not with this exact build on a real machine. playback on linux,
+  installers and updaters have not been verified on real machines yet.
 - the new history tab has not been checked against a live account yet.
 - this unofficial client uses soundcloud's undocumented `api-v2` and is not
   affiliated with soundcloud. use your own account and expect rough edges.

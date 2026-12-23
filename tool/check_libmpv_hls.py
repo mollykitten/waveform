@@ -42,7 +42,7 @@ def generate(folder, kind):
         text = playlist.read()
     assert ("#EXT-X-MAP" in text) == (kind == "fmp4"), text
     # soundcloud signs every segment url with a query string
-    for extension in (".m4s", ".mp3"):
+    for extension in (".mp4", ".m4s", ".mp3"):
         text = text.replace(extension, extension + "?Policy=x&Signature=y")
     with open(path, "w", encoding="utf-8") as playlist:
         playlist.write(text)
