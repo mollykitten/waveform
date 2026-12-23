@@ -13,8 +13,16 @@ import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
 import 'package:waveform_app/core/log/talker.dart';
+import 'package:waveform_app/features/artist/widgets/artist_header.dart';
 import 'package:waveform_app/features/home/mock_tracks.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
+import 'package:waveform_app/features/track/widgets/track_header.dart';
+
+/// Кнопка в шапке страницы трека; такая же есть в плеере сайдбара.
+Finder headerPlay() => find.descendant(
+  of: find.byType(TrackHeader),
+  matching: find.byType(WavePlayButton),
+);
 
 /// Заглушка звукового движка — без плагина just_audio в тестах.
 class _FakeAudioEngine implements AudioEngine {
@@ -62,9 +70,6 @@ void main() {
   Future<void> load(WidgetTester tester) async {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    // A page may ask for more once its first answer is in, like the artist of
-    // a track.
-    await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
   }
 
@@ -73,14 +78,6 @@ void main() {
       .descendant(
         of: find.byType(PageFrameScope),
         matching: find.byType(Scrollable),
-      )
-      .first;
-
-  // The one of the page header; tiles further down have their own.
-  Finder pagePlayButton() => find
-      .descendant(
-        of: find.byType(PageFrameScope),
-        matching: find.byType(WavePlayButton),
       )
       .first;
 
@@ -139,12 +136,11 @@ void main() {
     await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
-    await tester.tap(pagePlayButton());
-    await tester.pump();
+    await tester.tap(headerPlay());
+    await load(tester);
 
     expect(find.textContaining('Nothing playing.'), findsNothing);
-    final button = tester.widget<WavePlayButton>(pagePlayButton());
-    expect(button.playing, isTrue);
+    expect(tester.widget<WavePlayButton>(headerPlay()).playing, isTrue);
   });
 
   testWidgets('Track page keeps the queue when the track is already in it', (
@@ -158,8 +154,8 @@ void main() {
 
     appRouter.go('/track/${likes[1].id}');
     await load(tester);
-    await tester.tap(pagePlayButton());
-    await tester.pump();
+    await tester.tap(headerPlay());
+    await load(tester);
 
     expect(container.read(playerControllerProvider).track?.id, likes[1].id);
     expect(pc.queueSnapshot.map((t) => t.id), likes.map((t) => t.id));
@@ -188,8 +184,10 @@ void main() {
     await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
+    expect(find.byType(TrackHeader), findsOneWidget);
     expect(find.textContaining('Downtempo, posted'), findsOneWidget);
-    // «More like this» может быть под фолдом — ListView ленивый. Скроллим.
+    await load(tester);
+    // Под фолдом: список ленивый.
     await tester.scrollUntilVisible(
       find.text('More like this'),
       300,
@@ -207,11 +205,20 @@ void main() {
     await tester.tap(find.text('Ledger Lullaby').first);
     await load(tester);
 
-    await tester.tap(find.text('proof.of.stake').first);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TrackHeader),
+        matching: find.text('proof.of.stake'),
+      ),
+    );
     await load(tester);
 
+    expect(find.byType(ArtistHeader), findsOneWidget);
     expect(find.text('Popular'), findsOneWidget);
-    expect(find.textContaining('followers'), findsOneWidget);
+    expect(
+      find.textContaining('followers', findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Feed is gated behind login when anon', (tester) async {

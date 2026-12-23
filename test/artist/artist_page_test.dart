@@ -89,7 +89,7 @@ void main() {
     await tester.tap(_header(find.text('Following')));
     await settle(tester);
     expect(_header(find.text('Following')), findsOneWidget);
-    expect(find.textContaining('update follow'), findsOneWidget);
+    expect(find.text("Couldn't save your follow"), findsOneWidget);
     expect(api.writes, ['follow 5 true', 'follow 5 false']);
     await closePage(tester);
   });

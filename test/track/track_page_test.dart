@@ -305,7 +305,7 @@ void main() {
       await tester.tap(chip('10'));
       await settle(tester);
       expect(chip('10'), findsOneWidget);
-      expect(find.textContaining('update like'), findsOneWidget);
+      expect(find.text("Couldn't save your like"), findsOneWidget);
       await tester.tap(chip('20'));
       await settle(tester);
       expect(chip('20'), findsOneWidget);
