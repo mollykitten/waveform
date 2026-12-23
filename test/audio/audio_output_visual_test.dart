@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:waveform_app/app/theme/app_theme.dart';
 import 'package:waveform_app/app/theme/wave_colors.dart';
+import 'package:waveform_app/app/theme/app_theme.dart';
 import 'package:waveform_app/core/audio/audio_output.dart';
 import 'package:waveform_app/features/player/widgets/audio_output_picker.dart';
 
@@ -180,7 +180,7 @@ void main() {
         );
     await HttpOverrides.runWithHttpOverrides(() async {
       AppTheme.dark;
-      AppTheme.mono();
+      AppTheme.mono(color: WaveColors.dark.textMid);
       await GoogleFonts.pendingFonts();
     }, _FontHttpOverrides());
     await (FontLoader(

@@ -46,7 +46,7 @@ class TopBar extends ConsumerWidget {
       padding: EdgeInsets.fromLTRB(leftPad, topPad, 16, 0),
       decoration: BoxDecoration(
         color: context.colors.surface.withValues(alpha: 0.72),
-        border: const Border(bottom: AppTheme.borderSideStatic),
+        border: Border(bottom: AppTheme.borderSide(context.colors.line)),
       ),
       child: Row(
         children: [
@@ -278,7 +278,7 @@ class _SearchField extends ConsumerWidget {
           decoration: BoxDecoration(
             color: context.colors.bg,
             borderRadius: AppTheme.borderRadius,
-            border: AppTheme.border(),
+            border: AppTheme.border(context.colors.line),
           ),
           child: Row(
             children: [
@@ -314,7 +314,7 @@ class _SearchField extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(2),
-                  border: AppTheme.border(),
+                  border: AppTheme.border(context.colors.line),
                 ),
                 child: Text(
                   '⌘K',

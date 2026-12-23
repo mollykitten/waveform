@@ -190,7 +190,7 @@ class _Tooltip extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.colors.surface,
           borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(),
+          border: AppTheme.border(context.colors.line),
         ),
         child: Text(
           text,
@@ -216,7 +216,10 @@ class _DayLabels extends StatelessWidget {
               height: _rowHeight,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text(day, style: AppTheme.mono(size: 10)),
+                child: Text(
+                  day,
+                  style: AppTheme.mono(color: context.colors.textMid, size: 10),
+                ),
               ),
             ),
         ],
@@ -240,7 +243,7 @@ class _HourLabels extends StatelessWidget {
             width: width / 8,
             child: Text(
               '$hour'.padLeft(2, '0'),
-              style: AppTheme.mono(size: 10),
+              style: AppTheme.mono(color: context.colors.textMid, size: 10),
             ),
           ),
       ],

@@ -118,7 +118,7 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(),
+          border: AppTheme.border(context.colors.line),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -217,7 +217,7 @@ class _LoginDialogState extends ConsumerState<_LoginDialog> {
                 decoration: BoxDecoration(
                   color: context.colors.bg,
                   borderRadius: AppTheme.borderRadius,
-                  border: AppTheme.border(),
+                  border: AppTheme.border(context.colors.line),
                 ),
                 child: Text(
                   '1. open soundcloud.com and log in\n'
@@ -278,7 +278,7 @@ class _TokenField extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.bg,
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: TextField(

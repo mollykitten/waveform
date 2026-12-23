@@ -166,7 +166,7 @@ class _TintState extends State<_Tint> with SingleTickerProviderStateMixin {
 
   /// Recomputed on every build, so a theme change passes straight through.
   WaveColors _target(ThemeData theme) {
-    final base = theme.extension<WaveColors>() ?? WaveColors.dark;
+    final base = context.colors;
     final seed = widget.seed;
     if (seed == null) {
       return base.copyWith(

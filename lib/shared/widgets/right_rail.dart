@@ -29,7 +29,7 @@ class RightRail extends ConsumerWidget {
       width: 300,
       decoration: BoxDecoration(
         color: context.colors.surface,
-        border: const Border(left: AppTheme.borderSideStatic),
+        border: Border(left: AppTheme.borderSide(context.colors.line)),
       ),
       child: AsyncView<RailData>(
         value: rail,
@@ -58,7 +58,7 @@ class RightRail extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: context.colors.bg,
                     borderRadius: AppTheme.borderRadius,
-                    border: AppTheme.border(),
+                    border: AppTheme.border(context.colors.line),
                   ),
                   child: Row(
                     children: [
@@ -288,7 +288,7 @@ class _StatTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: context.colors.bg,
             borderRadius: AppTheme.borderRadius,
-            border: AppTheme.border(),
+            border: AppTheme.border(context.colors.line),
           ),
           child: Column(
             children: [

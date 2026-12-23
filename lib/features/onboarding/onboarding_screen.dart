@@ -154,7 +154,11 @@ class _Header extends StatelessWidget {
           ),
           Text(
             '0${step + 1} / 05 · ${_names[step]}',
-            style: AppTheme.mono(size: 12, letterSpacing: .48),
+            style: AppTheme.mono(
+              color: context.colors.textMid,
+              size: 12,
+              letterSpacing: .48,
+            ),
           ),
         ],
       ),

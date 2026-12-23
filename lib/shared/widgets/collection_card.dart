@@ -201,7 +201,7 @@ class _Plate extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.bg.withValues(alpha: 0.78),
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Text(
         text,

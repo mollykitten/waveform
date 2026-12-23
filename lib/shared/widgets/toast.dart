@@ -180,7 +180,7 @@ class _ToastCardState extends State<_ToastCard>
           decoration: BoxDecoration(
             color: context.colors.surface2,
             borderRadius: AppTheme.borderRadius,
-            border: AppTheme.border(),
+            border: AppTheme.border(context.colors.line),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.4),

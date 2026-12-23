@@ -126,7 +126,10 @@ class _Omnibox extends StatelessWidget {
             borderRadius: BorderRadius.circular(3),
             border: Border.all(width: .5, color: context.colors.line),
           ),
-          child: Text('${mod}K', style: AppTheme.mono(size: 11)),
+          child: Text(
+            '${mod}K',
+            style: AppTheme.mono(color: context.colors.textMid, size: 11),
+          ),
         ),
       ],
     ),

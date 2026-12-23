@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'colors.dart';
 import 'wave_colors.dart';
 
 /// Дизайн-система Waveform.
@@ -35,20 +34,17 @@ abstract final class AppTheme {
   /// Длительность hover/press-переходов (UX-гайд: 150–300ms).
   static const Duration motion = Duration(milliseconds: 180);
 
-  static Border border([Color color = AppColors.border]) =>
+  static Border border(Color color) =>
       Border.all(color: color, width: borderWidth);
 
-  /// Const-вариант для использования внутри `const BoxDecoration`.
-  static const BorderSide borderSideStatic = BorderSide(
-    color: AppColors.border,
-    width: borderWidth,
-  );
+  static BorderSide borderSide(Color color) =>
+      BorderSide(color: color, width: borderWidth);
 
   /// Моноширинный стиль (JetBrains Mono) для чисел, тайм-кодов
   /// и технических меток.
   static TextStyle mono({
+    required Color color,
     double size = 12,
-    Color color = AppColors.textMid,
     FontWeight weight = FontWeight.w400,
     double? letterSpacing,
     double? height,

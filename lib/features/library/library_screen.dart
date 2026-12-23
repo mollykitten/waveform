@@ -547,7 +547,7 @@ class _ShuffleAllLikesState extends ConsumerState<_ShuffleAllLikes> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(),
+          border: AppTheme.border(context.colors.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -637,7 +637,7 @@ class _RetryRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.colors.surface,
           borderRadius: AppTheme.borderRadius,
-          border: AppTheme.border(),
+          border: AppTheme.border(context.colors.line),
         ),
         child: Row(
           children: [
@@ -786,7 +786,7 @@ class _FilterField extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.bg,
         borderRadius: AppTheme.borderRadius,
-        border: AppTheme.border(),
+        border: AppTheme.border(context.colors.line),
       ),
       child: Row(
         children: [
@@ -892,8 +892,8 @@ class _TabBar extends StatelessWidget {
     return Container(
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: AppTheme.pagePad),
-      decoration: const BoxDecoration(
-        border: Border(bottom: AppTheme.borderSideStatic),
+      decoration: BoxDecoration(
+        border: Border(bottom: AppTheme.borderSide(context.colors.line)),
       ),
       child: Row(
         children: [
