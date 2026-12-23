@@ -123,21 +123,27 @@ class TrackSamples extends StatelessWidget {
       const SizedBox(height: WaveShape.headerGap),
       const SectionHeader(title: 'Waveforms', trailing: ViewToggle()),
       const SizedBox(height: WaveShape.headerGap),
-      WaveformView(
-        bars: kitTracks.first.waveform,
-        progress: 0.39,
-        buffered: 0.7,
-        height: 136,
-        mirrored: true,
-        duration: kitTracks.first.duration,
-        onSeek: (_) {},
-        comments: const [
-          WaveformComment(fraction: 0.055, name: 'Марта'),
-          WaveformComment(fraction: 0.15, name: 'Jon'),
-          WaveformComment(fraction: 0.28, name: 'Sasha'),
-          WaveformComment(fraction: 0.52, name: 'Basement Tariq'),
-          WaveformComment(fraction: 0.805, name: 'Ines Okafor'),
-        ],
+      Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: 480,
+          child: WaveformView(
+            bars: kitTracks.first.waveform,
+            progress: 0.39,
+            buffered: 0.7,
+            height: 136,
+            mirrored: true,
+            duration: kitTracks.first.duration,
+            onSeek: (_) {},
+            comments: const [
+              WaveformComment(fraction: 0.055, name: 'Марта'),
+              WaveformComment(fraction: 0.15, name: 'Jon', text: 'that drop'),
+              WaveformComment(fraction: 0.28, name: 'Sasha'),
+              WaveformComment(fraction: 0.52, name: 'Basement Tariq'),
+              WaveformComment(fraction: 0.805, name: 'Ines Okafor'),
+            ],
+          ),
+        ),
       ),
       WaveformView(
         bars: kitTracks[1].waveform,
