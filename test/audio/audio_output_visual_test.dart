@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:waveform_app/app/theme/app_theme.dart';
-import 'package:waveform_app/app/theme/colors.dart';
+import 'package:waveform_app/app/theme/wave_colors.dart';
 import 'package:waveform_app/core/audio/audio_output.dart';
 import 'package:waveform_app/features/player/widgets/audio_output_picker.dart';
 
@@ -299,7 +299,7 @@ void main() {
       final menu = tester.widget<PopupMenuButton<String>>(
         find.byType(PopupMenuButton<String>),
       );
-      expect(menu.color, AppColors.surface);
+      expect(menu.color, WaveColors.dark.surface);
       expect(menu.elevation, 0);
       expect((menu.shape! as RoundedRectangleBorder).side.width, 0.5);
       await tester.tap(find.text('USB speakers'));
