@@ -64,6 +64,30 @@ if(TARGET audio_service_win_plugin)
 endif()
 
 
+# media_kit_libs_windows_audio bundles a libmpv from 2023 that cannot read
+# fragmented mp4 hls (#EXT-X-MAP): tracks stay at 0:00 with no sound (#138).
+# ship a newer build from the same vendor in its place.
+set(WAVEFORM_LIBMPV "mpv-dev-x86_64-20261123-git-b0841e8c4d.7z")
+set(WAVEFORM_LIBMPV_SHA256
+  "437191bc801cd6f9f87c24e79a7f4afd117d07f609d196184a031634bcc1dcd3")
+set(WAVEFORM_LIBMPV_DIR "${CMAKE_BINARY_DIR}/waveform_libmpv")
+set(WAVEFORM_LIBMPV_DLL "${WAVEFORM_LIBMPV_DIR}/libmpv-2.dll")
+file(DOWNLOAD
+  "https://github.com/media-kit/libmpv-win32-video-cmake/releases/download/20261123/${WAVEFORM_LIBMPV}"
+  "${CMAKE_BINARY_DIR}/${WAVEFORM_LIBMPV}"
+  EXPECTED_HASH "SHA256=${WAVEFORM_LIBMPV_SHA256}"
+  TLS_VERIFY ON
+)
+file(ARCHIVE_EXTRACT
+  INPUT "${CMAKE_BINARY_DIR}/${WAVEFORM_LIBMPV}"
+  DESTINATION "${WAVEFORM_LIBMPV_DIR}"
+)
+if(NOT EXISTS "${WAVEFORM_LIBMPV_DLL}")
+  message(FATAL_ERROR "libmpv-2.dll not found in ${WAVEFORM_LIBMPV}")
+endif()
+list(FILTER PLUGIN_BUNDLED_LIBRARIES EXCLUDE REGEX "libmpv-2\\.dll$")
+list(APPEND PLUGIN_BUNDLED_LIBRARIES "${WAVEFORM_LIBMPV_DLL}")
+
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
 # run in place. This is done instead of making a separate bundle (as on Linux)

@@ -15,7 +15,15 @@ All notable changes to Waveform are documented here. Format follows
   where it was not open yet, the first like takes a few seconds longer to reach
   soundcloud. not yet verified against a live account.
 
+## [0.6.1] — 2026-12-23
+
+a hotfix for tracks that stayed silent on windows, plus a working history tab.
+
 ### fixed
+- **windows: tracks stuck at 0:00 with no sound (#138).** the bundled libmpv was
+  from 2023 and could not read fragmented mp4 streams, which soundcloud uses for
+  aac. the app now ships a build from november 2026, and the release workflow
+  plays such a stream with the packaged library before publishing.
 - history shows what you actually listened to: plays in waveform join the ones
   from soundcloud's own apps, newest first, and appear without a restart. a
   track counts after 10 seconds (half of a shorter one). the list loads older
