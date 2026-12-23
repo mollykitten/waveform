@@ -28,8 +28,7 @@ class RailTrackRow extends ConsumerWidget {
     return HoverRow(
       height: 56,
       selected: current,
-      onTap: () =>
-          current ? player.toggle() : player.play(track, queue: queue),
+      onTap: () => current ? player.toggle() : player.play(track, queue: queue),
       onSecondaryTap: (position) => showTrackContextMenu(
         context: context,
         ref: ref,
