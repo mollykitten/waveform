@@ -1,5 +1,6 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
+
+import 'wave_colors.dart';
 
 /// Text styles of the redesign, all set in the bundled Geologica.
 ///
@@ -61,4 +62,12 @@ class WaveType {
     letterSpacing: em * size,
     color: color,
   );
+}
+
+extension WaveTypeContext on BuildContext {
+  /// Text styles in the colours of the nearest theme.
+  WaveType get type {
+    final colors = this.colors;
+    return WaveType.of(high: colors.textHi, mid: colors.textMid);
+  }
 }
