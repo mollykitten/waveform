@@ -220,6 +220,10 @@ void main() {
     expect(engine.lastSeek! - before, const Duration(seconds: 5));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     expect(engine.lastSeek, before);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(engine.lastSeek, before);
     semantics.dispose();
   });
 

@@ -87,6 +87,7 @@ class TopBar extends StatelessWidget {
 /// the place visited before.
 void goBack(BuildContext context, WidgetRef ref) {
   if (context.canPop()) {
+    ref.read(navHistoryProvider.notifier).stepping(-1);
     context.pop();
     return;
   }
