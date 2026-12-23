@@ -239,6 +239,11 @@ class HttpSoundcloudApi implements SoundcloudApi {
     'indie',
   ];
 
+  /// The title as SoundCloud wrote it, only never starting with a small letter.
+  static String _capitalized(String title) => title.isEmpty
+      ? title
+      : title.substring(0, 1).toUpperCase() + title.substring(1);
+
   /// Курированные полки домашней SoundCloud (реальные заголовки + плейлисты).
   Future<List<Shelf>> _mixedShelves() async {
     final data = await _get('/mixed-selections', {'limit': 12});
@@ -263,7 +268,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
           .toList();
       if (items.isNotEmpty) {
         shelves.add((
-          title: '${sel['title'] ?? 'selection'}'.toLowerCase(),
+          title: _capitalized('${sel['title'] ?? 'selection'}'),
           items: items,
         ));
       }
@@ -540,7 +545,7 @@ class HttpSoundcloudApi implements SoundcloudApi {
     if (shelves.isEmpty) {
       shelves = [
         for (final g in _genres.skip(1).take(4))
-          (title: g, items: await _searchPlaylists(g)),
+          (title: _capitalized(g), items: await _searchPlaylists(g)),
       ];
     }
     return (stream: await stream, shelves: shelves, trending: await trending);
