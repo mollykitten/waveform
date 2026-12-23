@@ -60,6 +60,13 @@ void main() {
       expect(await api.historyPageWithTime(), isEmpty);
     });
 
+    test('says that titles could not be read', () async {
+      final api = fakeApi(FakeHttp({'/tracks': 503}));
+
+      await expectLater(api.allTracksByIds(['1']), throwsA(isA<Exception>()));
+      expect(await api.tracksByIds(['1']), isEmpty);
+    });
+
     test('comes with the time of every play', () async {
       final api = fakeApi(
         FakeHttp({
