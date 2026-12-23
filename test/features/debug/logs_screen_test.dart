@@ -45,7 +45,8 @@ void main() {
   testWidgets('the header has room for the first filter to appear', (
     tester,
   ) async {
-    final talker = Talker();
+    // A record without a key brings no filter, the next one does.
+    final talker = Talker()..logCustom(TalkerLog('plain'));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [talkerProvider.overrideWithValue(talker)],

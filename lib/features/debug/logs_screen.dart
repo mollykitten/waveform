@@ -25,11 +25,12 @@ class LogsScreen extends ConsumerWidget {
         autofocus: true,
         skipTraversal: true,
         // Talker measures its header once and leaves no room for the row of
-        // filters that comes with the first record, so it starts afresh then.
+        // filters that comes with the first record of a kind, so it starts
+        // afresh then.
         child: TalkerBuilder(
           talker: talker,
           builder: (context, history) => TalkerScreen(
-            key: ValueKey(history.isEmpty),
+            key: ValueKey(history.any((e) => e.key != null)),
             talker: talker,
             appBarTitle: 'Logs',
             appBarLeading: Center(
