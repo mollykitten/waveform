@@ -15,7 +15,7 @@ space     pause / resume
 esc       close the palette
 ```
 
-![⌘K palette over the blurred app with live soundcloud results](../screenshots/omnibox.png)
+![⌘K palette over the dimmed app with an action, tracks, people and playlists for the typed text](../screenshots/omnibox.png)
 
 ## all shortcuts
 

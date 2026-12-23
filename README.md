@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="screenshots/track-page.png" alt="waveform track page with ambient cover backdrop, waveform and timecoded comments" width="100%" />
+  <img src="screenshots/track-page.png" alt="track page: a wide waveform with comment avatars, the cover on the right, comments with timecodes below and the sidebar tinted by the cover" width="100%" />
 </p>
 
 web soundcloud is fine, tabs are not
@@ -31,7 +31,7 @@ desktop clients for it either don't exist or they're electron wrapped around the
 > daily-driver loop works on macos, windows and linux build too but i test them less. the api is unofficial so rough edges stay. everything else in [`CHANGELOG.md`](CHANGELOG.md)
 
 <p align="center">
-  <img src="screenshots/my-wave.png" alt="my wave screen: a pause button over an orange ribbon ring, with the upcoming wave queue below" width="100%" />
+  <img src="screenshots/my-wave.png" alt="my wave screen: a pause button inside a flowing ribbon, the playing track below, everything tinted by its cover" width="100%" />
 </p>
 
 ### how my wave works
@@ -56,7 +56,7 @@ tracks you can't play are dropped before they reach the queue, and the wave keep
 - **local stats.** top artists, genres and hours from your last 400 plays, counted on your machine
 
 <p align="center">
-  <img src="screenshots/omnibox.png" alt="⌘K palette over the blurred app with live soundcloud results" width="100%" />
+  <img src="screenshots/omnibox.png" alt="⌘K palette over the dimmed app with an action, tracks, people and playlists for the typed text" width="100%" />
 </p>
 
 ## install
