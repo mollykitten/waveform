@@ -22,10 +22,7 @@ void main() {
       final decoration =
           tester.widget<Container>(box).decoration! as BoxDecoration;
       expect(tester.getSize(box), const Size(24, 24));
-      expect(
-        decoration.shape,
-        circular ? BoxShape.circle : BoxShape.rectangle,
-      );
+      expect(decoration.shape, circular ? BoxShape.circle : BoxShape.rectangle);
       expect(tester.binding.transientCallbackCount, 0);
     });
   }

@@ -40,7 +40,7 @@ class _Harness {
   final api = _Api();
   late final ProviderContainer container;
   final navigator = GlobalKey<NavigatorState>();
-  late Future<void> Function() start;
+  late Future<void> Function([String? id]) start;
 
   Future<void> pump() async {
     container = ProviderContainer(
@@ -58,7 +58,8 @@ class _Harness {
           navigatorKey: navigator,
           home: Consumer(
             builder: (context, ref, _) {
-              start = () => startStation(context, ref, trackStationId('9'));
+              start = ([id]) =>
+                  startStation(context, ref, id ?? trackStationId('9'));
               return const Scaffold();
             },
           ),
@@ -211,6 +212,26 @@ void main() {
     expect(h.current, 'after');
     await h.answer(station);
 
+    expect(h.current, 's1');
+    await h.drain();
+  });
+
+  testWidgets('another choice takes the place of one that loads', (t) async {
+    final h = _Harness(t);
+    await h.pump();
+    final slow = h.api.answer;
+
+    var firstDone = false;
+    unawaited(h.start().then((_) => firstDone = true));
+    h.api.answer = Completer();
+    unawaited(h.start(trackStationId('10')));
+    await t.pump();
+    expect(firstDone, isTrue, reason: 'its spinner must stop');
+    await h.answer(station);
+    expect(h.current, 's1');
+
+    slow.complete([realTrack('late')]);
+    await t.pump();
     expect(h.current, 's1');
     await h.drain();
   });

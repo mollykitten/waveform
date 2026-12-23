@@ -169,6 +169,17 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('without a duration the caller keeps the keyboard', (
+    tester,
+  ) async {
+    await show(tester, bars: full, onSeek: (_) {});
+    await tab(tester);
+    expect(
+      tester.widget<WaveFocusRing>(find.byType(WaveFocusRing)).visible,
+      isFalse,
+    );
+  });
+
   testWidgets('a picture of a waveform is silent and takes no focus', (
     tester,
   ) async {
@@ -214,5 +225,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(opened, ['Jon']);
     expect(seeks, isEmpty);
+  });
+
+  testWidgets('nothing of the pointer stays when the track stops playing', (
+    tester,
+  ) async {
+    double? drawn() => tester.state<WaveformViewState>(wave()).pointer;
+    await show(tester, bars: full, onSeek: (_) {});
+    final pointer = await mouse(tester);
+    await pointer.moveTo(tester.getCenter(wave()));
+    await tester.pump();
+    expect(drawn(), closeTo(0.5, 0.01));
+
+    await show(tester, bars: full);
+    expect(drawn(), isNull);
   });
 }
