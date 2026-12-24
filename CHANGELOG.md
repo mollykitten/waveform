@@ -6,6 +6,11 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-24
+
+lyrics that follow the song, also for tracks with messy names, and a round of
+fixes for windows, history and stats.
+
 ### added
 - lyrics for the playing track (`T`, or the microphone in the top bar), in the
   colours of the cover. timed lyrics follow the song, word by word where the
@@ -15,6 +20,8 @@ All notable changes to Waveform are documented here. Format follows
   from [LRCLIB](https://lrclib.net), which gets the title and artist only while
   the page is open. if it has nothing, or has the wrong words and you ask, they
   come from genius. when genius doesn't give the page, it opens in a window.
+- nix: a flake with a linux package (`nix run github:mollykitten/waveform`) and a
+  dev shell (#148, thanks to vnstvblx).
 
 ### changed
 - the hidden soundcloud webview behind likes, reposts and token renewal is now

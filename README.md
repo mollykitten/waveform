@@ -10,7 +10,7 @@
   <a href="https://github.com/mollykitten/waveform/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mollykitten/waveform/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter&logoColor=white" />
   <img alt="Platforms" src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" />
-  <img alt="Version" src="https://img.shields.io/badge/version-0.6.1-FF5500" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.7.0-FF5500" />
   <a href="https://t.me/waveformsc"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-waveform-26A5E4?logo=telegram&logoColor=white" /></a>
 </p>
 
@@ -54,7 +54,7 @@ spotify can't show lyrics for a track it doesn't have. soundcloud is full of tho
 - **genius next**, when lrclib has nothing or has the wrong words. those come without timing, shown right in the app
 - **timed for a longer or shorter upload?** the words still follow, and two arrows move them by half a second until they fit. the app remembers it for that track
 
-new on `main`, it ships with the next release. what gets sent where is in [data and auth](docs/data-and-auth.md)
+new in 0.7.0. what gets sent where is in [data and auth](docs/data-and-auth.md)
 
 ### how my wave works
 

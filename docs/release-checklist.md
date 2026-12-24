@@ -48,6 +48,6 @@ installed from the dmg on a clean mac, not from `flutter run`.
 ## release hygiene
 - [ ] `WIDEVINE_DEVICE_WVD_BASE64` and `SCDRM_REPO_TOKEN` are set; the dmg plays a drm track
 - [ ] no `*.wvd` in the windows zip or linux tar.gz
-- [ ] version in settings → about is 0.6.1
+- [ ] version in settings → about is 0.7.0
 - [ ] reduced-motion on: transitions calm down
 - [ ] windows and linux artifacts start (best effort)
