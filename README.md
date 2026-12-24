@@ -34,6 +34,28 @@ desktop clients for it either don't exist or they're electron wrapped around the
   <img src="screenshots/showcase/my-wave.png" alt="my wave screen: a pause button inside a flowing ribbon, the playing track below, everything tinted by its cover" width="100%" />
 </p>
 
+### lyrics, even for the underground stuff
+
+<p align="center">
+  <img src="screenshots/showcase/lyrics.png" alt="two lyrics pages: a violet one in the light theme behind, and in front a brown one where the words of the current line light up one by one. each takes its colour from the cover" width="100%" />
+</p>
+
+press `T` on anything that's playing. the words follow the song and light up one by one where the timing exists, on a page in the colour of the cover. click a line to jump there
+
+spotify can't show lyrics for a track it doesn't have. soundcloud is full of those, uploaded by the artist under names like these:
+
+| on soundcloud | what waveform looks for |
+|---|---|
+| `(FREE DL) DJ SLON x MC Ветка - ночной автобус [VIP mix]` | ночной автобус, by dj slon or mc ветка |
+| `ᴛёʍный ᴨᴩинц,tewiq` · `Project_1(FFM FREESTYLE) +tewiq` | project_1, by тёмный принц or tewiq |
+| `phreshboyswag` · `inspire (ss3bby & xaviersobased) *video in desc*` | inspire, by phreshboyswag |
+
+- **[lrclib](https://lrclib.net) first**, for the timing. i tried 28 tracks by four underground artists: 25 had lyrics, 24 of them timed
+- **genius next**, when lrclib has nothing or has the wrong words. those come without timing, shown right in the app
+- **timed for a longer or shorter upload?** the words still follow, and two arrows move them by half a second until they fit. the app remembers it for that track
+
+new on `main`, it ships with the next release. what gets sent where is in [data and auth](docs/data-and-auth.md)
+
 ### how my wave works
 
 open **discover** in the top bar and press **play my wave** (you need to be signed in). each batch mixes three sources:
@@ -49,6 +71,7 @@ tracks you can't play are dropped before they reach the queue, and the wave keep
 - **keyboard first.** space plays, ⌘K finds anything, arrows seek, ⇧ + arrows skip. enter on a track page plays it
 - **gapless + crossfade 0-6 s.** the next track preloads on a second engine and swaps in on the last sample
 - **media keys.** control center on macos, smtc on windows, mpris on linux. windows and linux are new and not checked on real hardware, see [limitations](docs/limitations.md)
+- **lyrics.** timed, word by word where it exists, and found for tracks with messy names too, see [above](#lyrics-even-for-the-underground-stuff)
 - **my wave.** a nonstop queue of real soundcloud tracks picked on your device, see [above](#how-my-wave-works)
 - **audio output.** pick a core audio device or airplay from the player, macos only. see [audio output](docs/audio-output.md)
 - **your account.** you sign in on soundcloud's own page in a webview, the app never sees your password

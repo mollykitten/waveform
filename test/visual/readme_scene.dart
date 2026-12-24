@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:waveform_app/core/api/mock_soundcloud_api.dart';
 import 'package:waveform_app/core/api/soundcloud_api.dart';
+import 'package:waveform_app/core/lyrics/lrclib_client.dart';
+import 'package:waveform_app/core/lyrics/lyrics.dart';
 import 'package:waveform_app/shared/models/artist.dart';
 import 'package:waveform_app/shared/models/collection.dart';
 import 'package:waveform_app/shared/models/comment.dart';
@@ -484,4 +486,58 @@ class ReadmeApi extends MockSoundcloudApi {
           ),
     ];
   }();
+}
+
+/// Words written for the pictures, a line every five seconds.
+class ReadmeLyrics implements LyricsSource {
+  const ReadmeLyrics();
+
+  static const _first = Duration(seconds: 55); // not motion
+  static const _step = Duration(seconds: 5); // not motion
+  static const _lines = [
+    'двери закрылись, город поплыл',
+    'фонари бегут по мокрому стеклу',
+    'я забыла, какой у дома этаж',
+    'у водителя играет наш трек',
+    '',
+    'ночной автобус, не тормози',
+    'провези нас мимо рассвета',
+    'ночной автобус, не тормози',
+    'я ещё не готова к этому дню',
+    'кто-то спит, прижавшись к окну',
+    'бас гуляет в поручнях',
+    'конечная там, где кончится звук',
+    'но мы поедем дальше',
+    '',
+    'ночной автобус, не тормози',
+    'провези нас мимо рассвета',
+    'ночной автобус, не тормози',
+    'я ещё не готова к этому дню',
+  ];
+
+  @override
+  Future<Lyrics?> find(LyricsKey key) async => Lyrics(
+    synced: true,
+    lines: [for (final (i, text) in _lines.indexed) _line(text, i)],
+  );
+
+  static LyricLine _line(String text, int index) {
+    final start = _first + _step * index;
+    final end = start + _step * 0.9;
+    final pieces = text.isEmpty ? const <String>[] : text.split(' ');
+    final words = <LyricWord>[];
+    var from = 0;
+    for (final (i, piece) in pieces.indexed) {
+      words.add(
+        LyricWord(
+          from: from,
+          to: from + piece.length,
+          start: start + (end - start) * (i / pieces.length),
+          end: start + (end - start) * ((i + 1) / pieces.length),
+        ),
+      );
+      from += piece.length + 1;
+    }
+    return LyricLine(text, start: start, end: end, words: words);
+  }
 }

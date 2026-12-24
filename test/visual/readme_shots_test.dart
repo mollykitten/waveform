@@ -148,12 +148,23 @@ void main() {
     ],
   );
 
+  // A messy name on purpose: this is what the lyrics have to be found by.
   capture(
     'lyrics',
     (stage) async {
-      await stage.play(ledokhod, lineup);
+      await stage.play(nightBus, lineup);
       appRouter.go('/lyrics');
     },
+    overrides: [lyricsSourceProvider.overrideWithValue(const ReadmeLyrics())],
+  );
+
+  capture(
+    'lyrics-light',
+    (stage) async {
+      await stage.play(sixteen, lineup);
+      appRouter.go('/lyrics');
+    },
+    theme: ThemeMode.light,
     overrides: [lyricsSourceProvider.overrideWithValue(const MockLyrics())],
   );
 

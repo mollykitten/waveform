@@ -18,6 +18,7 @@ TONE = (21, 67, 67)  # цвет обложки на скриншотах
 DARK = (17, 19, 20)
 PAGE = (48, 52, 58)  # surface2: тёмные окна на нём не сливаются с фоном
 LIGHT = (229, 233, 236)
+PLUM = (45, 32, 66)  # обложка светлого окна на картинке с текстами
 
 
 def window(name, width):
@@ -68,6 +69,14 @@ def single(name, colour, shade=150):
     return canvas
 
 
+def lyrics():
+    """Два трека, две обложки: страница текста берёт цвет каждой."""
+    canvas = backdrop((2400, 1500), PLUM)
+    place(canvas, window("lyrics-light", 1560), (90, 90), shade=110)
+    place(canvas, window("lyrics", 1560), (750, 435))
+    return canvas
+
+
 def tour():
     """Четыре экрана сеткой."""
     width, gap, edge = 1100, 60, 70
@@ -85,6 +94,7 @@ def main():
     outputs = {
         "hero.png": hero(),
         "my-wave.png": single("my-wave", DARK),
+        "lyrics.png": lyrics(),
         "palette.png": single("omnibox", LIGHT, shade=90),
         "tour.png": tour(),
     }

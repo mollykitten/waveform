@@ -20,7 +20,7 @@
 - **screens:** home, feed, my wave, library (likes / playlists / albums / following / history), search, track, lyrics, artist, playlist, settings, stats
 - **the side column takes the colour of the cover** that is playing. can be turned off
 - **light and dark theme**, follows the system or your choice
-- **lyrics** that follow the song, word by word where the timing exists, in the colours of the cover. click a line to jump there. from [LRCLIB](https://lrclib.net), asked only when you open the page
+- **lyrics** that follow the song, word by word where the timing exists, in the colours of the cover. click a line to jump there. from [LRCLIB](https://lrclib.net), then genius, asked only when you open the page
 - **stations** from any track or artist
 - **liked / reposted state** synced across rows, player and track page, optimistic +1 with revert if the api says no
 - **soundcloud links open in the app**: copy a `soundcloud.com/…` link and a toast offers to open it, or paste it into ⌘K. `waveform://` is registered on macos
