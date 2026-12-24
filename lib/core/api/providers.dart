@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:desktop_webview_window/desktop_webview_window.dart';
@@ -59,8 +60,20 @@ final tokenVerifierProvider = Provider<TokenVerifier>((ref) {
   );
 });
 
+/// How long the sync webview may sit idle before it is closed; null keeps it.
+///
+/// Idle closing is macOS only: there the cookies, session ones included,
+/// outlive the last webview. On Windows the WebView2 browser process ends with
+/// its last controller, and on Linux cookies are kept in memory only; neither
+/// is known to keep the session.
+final webviewIdleTimeoutProvider = Provider<Duration?>(
+  (ref) => Platform.isMacOS ? WebviewApiExecutor.defaultIdleTimeout : null,
+);
+
 /// Webview-executor для write-запросов (обход DataDome-403). Существует только
 /// когда пользователь залогинен и платформа десктопная; при MOCK — null.
+/// Само окно webview появляется с первой операцией, а там, где оно не
+/// закрывается, для JWT — сразу (см. [WebviewApiExecutor.holdSession]).
 /// Пересоздаётся при смене аккаунта (не при ротации токена) → свежая
 /// webview-сессия на аккаунт.
 final webviewApiExecutorProvider = Provider<WebviewApiExecutor?>((ref) {
@@ -97,10 +110,11 @@ final webviewApiExecutorProvider = Provider<WebviewApiExecutor?>((ref) {
     clientIdGetter: () => ids.get(),
     clientIdFor: ids.forToken,
     log: ref.watch(talkerProvider),
+    idleTimeout: ref.watch(webviewIdleTimeoutProvider),
   );
   ref.onDispose(ex.dispose);
-  // Фоновый прогрев, чтобы первый лайк не ждал загрузки soundcloud.com.
-  ex.prewarm();
+  // Read, not watched: a rotated token must not rebuild the executor.
+  unawaited(ex.holdSession(ref.read(authControllerProvider).userToken));
   return ex;
 });
 

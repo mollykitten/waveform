@@ -27,6 +27,7 @@ class MainFlutterWindow: NSWindow {
     self.isMovableByWindowBackground = true
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    registerAppLifecycle(flutterViewController)
 
     super.awakeFromNib()
     keepWindowButtonsInHeader()
@@ -106,5 +107,21 @@ class MainFlutterWindow: NSWindow {
       }
     }
     return placed
+  }
+
+  private func registerAppLifecycle(_ controller: FlutterViewController) {
+    let channel = FlutterMethodChannel(
+      name: "waveform/app_lifecycle",
+      binaryMessenger: controller.engine.binaryMessenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "keepRunningWithoutWindows",
+        let keep = call.arguments as? Bool
+      else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      (NSApp.delegate as? AppDelegate)?.keepRunningWithoutWindows = keep
+      result(nil)
+    }
   }
 }

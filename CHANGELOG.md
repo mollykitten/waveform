@@ -12,10 +12,18 @@ All notable changes to Waveform are documented here. Format follows
   words are timed; click a line to play from there. when they are timed for a
   recording of another length, arrows move them earlier or later and the app
   remembers it. without timing you get plain text you can select. the words come
-  from
-  [LRCLIB](https://lrclib.net), which gets the title and artist only while
+  from [LRCLIB](https://lrclib.net), which gets the title and artist only while
   the page is open. if it has nothing, or has the wrong words and you ask, they
   come from genius. when genius doesn't give the page, it opens in a window.
+
+### changed
+- the hidden soundcloud webview behind likes, reposts and token renewal is now
+  opened when one of them needs it rather than at every startup. on macos it is
+  closed again after two minutes without work. windows and linux keep it open,
+  except after a failed request, because closing it there may lose the web
+  session; for a short-lived token they still open it at sign-in and startup.
+  where it was not open yet, the first like takes a few seconds longer to reach
+  soundcloud. not yet verified against a live account.
 
 ### fixed
 - windows and linux: a stream the player cannot open no longer leaves the track
