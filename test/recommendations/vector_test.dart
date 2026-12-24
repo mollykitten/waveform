@@ -15,6 +15,7 @@ import 'package:waveform_app/core/recommendations/vector_store.dart';
 import 'package:waveform_app/shared/models/track.dart';
 
 import 'support.dart';
+import '../support/temp_dir.dart';
 
 class GraphApi extends TestSoundcloud {
   final neighborhoods = <String, List<Track>>{};
@@ -95,7 +96,7 @@ void main() {
       now: () => now,
     );
   });
-  tearDown(() async => directory.delete(recursive: true));
+  tearDown(() => deleteTempDir(directory));
 
   test(
     'unknown graph context keeps direct self-seed listening evidence',

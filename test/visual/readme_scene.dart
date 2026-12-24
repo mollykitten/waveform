@@ -441,10 +441,10 @@ class ReadmeApi extends MockSoundcloudApi {
   }) async => (tracks: _likes(), nextHref: null);
 
   @override
-  Future<List<TimedPlay>> historyPageWithTime({
+  Future<PlaysPage> historyPageWithTime({
     int limit = 50,
-    int offset = 0,
-  }) async => _plays.skip(offset).take(limit).toList();
+    String? nextHref,
+  }) async => mockPlaysPage(_plays, limit: limit, nextHref: nextHref);
 
   /// Four hundred plays over a month, most of them in the evening.
   static final List<TimedPlay> _plays = () {

@@ -13,6 +13,7 @@ import 'package:waveform_app/core/recommendations/vector_engine.dart';
 import 'package:waveform_app/core/recommendations/vector_store.dart';
 import 'package:waveform_app/shared/models/track.dart';
 
+import '../support/temp_dir.dart';
 import 'support.dart';
 
 class ServiceApi extends TestSoundcloud {
@@ -70,7 +71,7 @@ void main() {
       ),
     );
   });
-  tearDown(() async => directory.delete(recursive: true));
+  tearDown(() => deleteTempDir(directory));
 
   Future<List<Recommendation>> generate({
     CancelToken? token,

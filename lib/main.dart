@@ -13,6 +13,7 @@ import 'app/app.dart';
 import 'app/theme/appearance_prefs.dart';
 import 'app/theme/font_license.dart';
 import 'app/theme/theme_mode_provider.dart';
+import 'app/wave_binding.dart';
 import 'core/audio/media_controls.dart';
 import 'core/audio/media_kit_platform.dart';
 import 'core/audio/waveform_audio_handler.dart';
@@ -28,7 +29,7 @@ bool isLoggedProvider(ProviderBase<Object?> provider) =>
     provider.from != coverSeedProvider && provider != coverToneUrlProvider;
 
 Future<void> main(List<String> args) async {
-  WidgetsFlutterBinding.ensureInitialized();
+  WaveBinding.ensureInitialized();
 
   // WebView titlebars run this entrypoint in a secondary Flutter engine
   // without the primary window/audio plugins. Do not bootstrap the app there.

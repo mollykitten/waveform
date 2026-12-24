@@ -31,12 +31,15 @@ String relativeTime(String? iso) {
   if (dt == null) return '';
   final d = DateTime.now().difference(dt);
   if (d.inMinutes < 1) return 'just now';
-  if (d.inMinutes < 60) return '${d.inMinutes} minutes ago';
-  if (d.inHours < 24) return '${d.inHours} hours ago';
-  if (d.inDays < 7) return '${d.inDays} days ago';
-  if (d.inDays < 30) return '${d.inDays ~/ 7} weeks ago';
-  if (d.inDays < 365) return '${d.inDays ~/ 30} months ago';
-  return '${d.inDays ~/ 365} years ago';
+  final (count, unit) = switch (d) {
+    Duration(:final inMinutes) when inMinutes < 60 => (inMinutes, 'minute'),
+    Duration(:final inHours) when inHours < 24 => (inHours, 'hour'),
+    Duration(:final inDays) when inDays < 7 => (inDays, 'day'),
+    Duration(:final inDays) when inDays < 30 => (inDays ~/ 7, 'week'),
+    Duration(:final inDays) when inDays < 365 => (inDays ~/ 30, 'month'),
+    _ => (d.inDays ~/ 365, 'year'),
+  };
+  return '$count $unit${count == 1 ? '' : 's'} ago';
 }
 
 extension TrackDtoMapper on TrackDto {

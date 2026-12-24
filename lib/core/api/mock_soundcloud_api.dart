@@ -4,6 +4,20 @@ import '../../shared/models/feed_post.dart';
 import '../../shared/models/track.dart';
 import 'soundcloud_api.dart';
 
+/// One page of [plays]; the link to the next one is just its position.
+PlaysPage mockPlaysPage(
+  List<TimedPlay> plays, {
+  int limit = 50,
+  String? nextHref,
+}) {
+  final from = int.parse(nextHref ?? '0');
+  final to = from + limit;
+  return (
+    plays: plays.skip(from).take(limit).toList(),
+    nextHref: to < plays.length ? '$to' : null,
+  );
+}
+
 /// Реализация на моках (текущий этап). Лёгкая задержка имитирует сеть,
 /// чтобы UI сразу проектировался под async/loading-состояния.
 class MockSoundcloudApi implements SoundcloudApi {
@@ -158,35 +172,41 @@ class MockSoundcloudApi implements SoundcloudApi {
   ];
 
   @override
-  Future<List<Track>> historyPage({int limit = 50, int offset = 0}) async =>
-      Mock.listeningHistory.skip(offset).take(limit).toList();
+  Future<List<Track>> historyPage({int limit = 50}) async =>
+      Mock.listeningHistory.take(limit).toList();
 
   @override
   Future<List<Track>> allTracksByIds(List<String> ids) => tracksByIds(ids);
 
   /// What [library] lists, so that a test overriding it gets the same here.
   @override
-  Future<List<TimedPlay>> recentPlaysPage({
-    int limit = 50,
-    int offset = 0,
-  }) async => [
-    for (final track in (await library()).history.skip(offset).take(limit))
-      (track: track, playedAt: null),
-  ];
+  Future<PlaysPage> recentPlaysPage({int limit = 50, String? nextHref}) async =>
+      mockPlaysPage(
+        [
+          for (final track in (await library()).history)
+            (track: track, playedAt: null),
+        ],
+        limit: limit,
+        nextHref: nextHref,
+      );
 
   /// Для карты «когда слушаю» мок повторяет те же треки по правдоподобному
   /// расписанию. Даты фиксированы, чтобы скриншоты и тесты не зависели от «сейчас».
   @override
-  Future<List<TimedPlay>> historyPageWithTime({
+  Future<PlaysPage> historyPageWithTime({
     int limit = 50,
-    int offset = 0,
+    String? nextHref,
   }) async {
     final tracks = Mock.listeningHistory;
     final times = _mockPlayTimes();
-    return [
-      for (var i = offset; i < times.length && i < offset + limit; i++)
-        (track: tracks[i % tracks.length], playedAt: times[i]),
-    ];
+    return mockPlaysPage(
+      [
+        for (final (i, time) in times.indexed)
+          (track: tracks[i % tracks.length], playedAt: time),
+      ],
+      limit: limit,
+      nextHref: nextHref,
+    );
   }
 
   /// Неделя с понедельника 2026-12-14: утро и вечер в будни, ночь в выходные.

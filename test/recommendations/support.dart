@@ -75,7 +75,7 @@ class TestSoundcloud implements SoundcloudApi {
   }
 
   @override
-  Future<List<Track>> historyPage({int limit = 50, int offset = 0}) async {
+  Future<List<Track>> historyPage({int limit = 50}) async {
     historyCalls++;
     return List.generate(30, (i) => realTrack('history$i'));
   }

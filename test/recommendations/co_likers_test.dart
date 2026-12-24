@@ -9,6 +9,7 @@ import 'package:waveform_app/core/recommendations/co_likers_store.dart';
 import 'package:waveform_app/shared/models/track.dart';
 
 import 'support.dart';
+import '../support/temp_dir.dart';
 
 typedef Like = ({String trackId, DateTime? likedAt});
 
@@ -111,7 +112,7 @@ void main() {
     api = CfApi();
     store = CoLikersStore(directory: () async => directory);
   });
-  tearDown(() async => directory.delete(recursive: true));
+  tearDown(() => deleteTempDir(directory));
 
   void smallNeighbourhood() {
     api.likers['s0'] = ['900001', '900002', '42'];

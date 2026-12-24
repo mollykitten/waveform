@@ -47,4 +47,6 @@ dart run flutter_launcher_icons
 
 ## landing page
 
-plain static html in [`site/`](../site/), no build step. any static host works, point it at `site/`
+plain static html in [`site/`](../site/), no build step. it lives at [wavefor.mx](https://wavefor.mx) on cloudflare: `npx wrangler deploy -c tool/site/wrangler.jsonc` from the repo root
+
+the framed pictures in the readme come from `python3 tool/brand/make_showcase.py`, and the share card from `python3 tool/brand/make_icons.py og`. rerun both after new screenshots

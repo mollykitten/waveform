@@ -19,6 +19,7 @@ import 'package:waveform_app/features/player/player_controller.dart';
 import '../support/fake_audio_engine.dart';
 import '../support/stub_liked_tracks.dart';
 import 'support.dart';
+import '../support/temp_dir.dart';
 
 ListeningEvent event({WaveSource? source}) => ListeningEvent(
   sessionId: 'abc',
@@ -63,7 +64,7 @@ void main() {
 
     test('the store keeps old and new rows side by side', () async {
       final directory = await Directory.systemTemp.createTemp('waveform-src-');
-      addTearDown(() => directory.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDir(directory));
       final old = {...event().toJson(), 'session_id': 'old'};
       File('${directory.path}/${ListeningStore.fileName}').writeAsStringSync(
         jsonEncode({
@@ -184,7 +185,7 @@ void main() {
 
   test('the stats summary counts listens and skips per source', () async {
     final directory = await Directory.systemTemp.createTemp('waveform-sum-');
-    addTearDown(() => directory.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDir(directory));
     final store = ListeningStore(directory: () async => directory);
     ListeningEvent fact(
       String session,

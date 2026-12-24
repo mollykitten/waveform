@@ -14,6 +14,7 @@ import 'package:waveform_app/core/recommendations/vector_store.dart';
 import 'package:waveform_app/shared/models/track.dart';
 
 import 'support.dart';
+import '../support/temp_dir.dart';
 
 class GraphApi extends TestSoundcloud {
   Completer<List<Track>>? pending;
@@ -24,9 +25,9 @@ class GraphApi extends TestSoundcloud {
       pending?.future ?? [realTrack('rel-$id')];
 
   @override
-  Future<List<Track>> historyPage({int limit = 50, int offset = 0}) {
+  Future<List<Track>> historyPage({int limit = 50}) {
     if (failHistory) throw StateError('PRIVATE TRANSPORT ERROR');
-    return super.historyPage(limit: limit, offset: offset);
+    return super.historyPage(limit: limit);
   }
 }
 
@@ -63,7 +64,7 @@ void main() {
   });
   tearDown(() async {
     container.dispose();
-    await directory.delete(recursive: true);
+    await deleteTempDir(directory);
   });
 
   RecommendationsController controller() =>

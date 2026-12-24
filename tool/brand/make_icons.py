@@ -1,6 +1,7 @@
 """Генератор бренд-ассетов Waveform: иконка приложения, фавиконки, OG-картинка.
 
 Запуск из корня репо:  python3 tool/brand/make_icons.py
+Только OG-картинка:    python3 tool/brand/make_icons.py og
 Потом:                 dart run flutter_launcher_icons
 
 Геометрия марки повторяет lib/shared/widgets/wave_logo.dart: 5 баров,
@@ -198,37 +199,64 @@ def load_font(path, size, weight):
     return font
 
 
-def og_image(fonts):
+GEOLOGICA = ROOT / "assets/fonts/Geologica[CRSV,SHRP,slnt,wght].ttf"
+TONE = (21, 67, 67)  # цвет обложки на скриншотах, фон «Моей волны»
+TONE_HI = (236, 248, 248)
+TONE_MID = (181, 214, 211)
+
+
+def og_image():
+    """Карточка для превью ссылок: тот же hero, что на лендинге.
+
+    Лента и окно берутся из screenshots/, поэтому после пересъёмки
+    скриншотов карточку надо перегенерировать.
+    """
     w, h = 1200, 630
-    s = SS
-    img = Image.new("RGBA", (w * s, h * s), BG + (255,))
-    d = ImageDraw.Draw(img)
-    bold_path, regular_path = fonts
-    big = load_font(bold_path, 96 * s, "Bold")
-    small = load_font(regular_path, 30 * s, "Regular")
+    s = 2
+    img = Image.new("RGBA", (w * s, h * s), TONE + (255,))
 
-    # Waveform-полоса снизу: прослушано / не прослушано.
-    import math
+    # Лента «Моей волны» за текстом, приглушённая, чтобы не спорила с ним.
+    wave = Image.open(ROOT / "screenshots/my-wave.png").convert("RGBA")
+    wave = wave.crop((512, 300, 2880, 1340))
+    rw = 1500 * s
+    wave = wave.resize((rw, round(wave.height * rw / wave.width)), Image.LANCZOS)
+    wave.putalpha(120)
+    # Кнопка паузы с ленты прячется под окном.
+    img.alpha_composite(wave, (170 * s, 268 * s))
 
-    bars, gap, bw = 104, 4 * s, 6 * s
-    base = 470 * s
-    x = 80 * s
-    for i in range(bars):
-        t = i / bars
-        amp = (0.35 + 0.65 * abs(math.sin(i * 0.37) * math.cos(i * 0.11))) * 90 * s
-        col = ACID if t < 0.42 else WAVE_DIM
-        d.rectangle((x, base - amp, x + bw, base), fill=col)
-        d.rectangle((x, base + 6 * s, x + bw, base + 6 * s + amp * 0.4), fill=col + (90,))
-        x += bw + gap
-
-    draw_mark(d, (80 * s, 110 * s, 96 * s), [ACID] * 5)
-    d.text((200 * s, 100 * s), "waveform", font=big, fill=TEXT_HI)
-    d.text(
-        (82 * s, 250 * s),
-        "a keyboard-first soundcloud client for desktop",
-        font=small,
-        fill=TEXT_MID,
+    # Окно приложения в светлой теме, уходит за правый и нижний край.
+    shot = Image.open(ROOT / "screenshots/light.png").convert("RGBA")
+    sw = 800 * s
+    shot = shot.resize((sw, round(shot.height * sw / shot.width)), Image.LANCZOS)
+    mask = Image.new("L", shot.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, shot.width - 1, shot.height - 1), radius=14 * s, fill=255
     )
+    sx, sy = 610 * s, 330 * s
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle(
+        (sx, sy + 24 * s, sx + shot.width, sy + shot.height + 24 * s),
+        radius=14 * s,
+        fill=(6, 30, 30, 150),
+    )
+    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(36 * s)))
+    img.paste(shot, (sx, sy), mask)
+
+    d = ImageDraw.Draw(img)
+    brand = load_font(GEOLOGICA, 34 * s, "SemiBold")
+    big = load_font(GEOLOGICA, 78 * s, "Bold")
+    small = load_font(GEOLOGICA, 27 * s, "Regular")
+    link = load_font(GEOLOGICA, 27 * s, "SemiBold")
+
+    draw_mark(d, (72 * s, 58 * s, 40 * s), [ACID] * 5)
+    d.text((128 * s, 55 * s), "waveform", font=brand, fill=(255, 255, 255))
+    for i, line in enumerate(("soundcloud,", "but it's an app")):
+        d.text((68 * s, (132 + i * 82) * s), line, font=big, fill=TONE_HI)
+    for i, line in enumerate(
+        ("a keyboard-first desktop client", "for macos, windows and linux")
+    ):
+        d.text((72 * s, (340 + i * 38) * s), line, font=small, fill=TONE_MID)
+    d.text((72 * s, 536 * s), "wavefor.mx", font=link, fill=(255, 255, 255))
     return img.resize((w, h), Image.LANCZOS).convert("RGB")
 
 
@@ -303,6 +331,11 @@ def dmg_background(fonts, scale):
 
 
 def main():
+    if sys.argv[1:] == ["og"]:
+        og_image().save(ROOT / "site/assets/og.png", optimize=True)
+        print("ok")
+        return
+
     brand = ROOT / "assets/brand"
     site = ROOT / "site/assets"
 
@@ -319,7 +352,7 @@ def main():
         site / "icon-512.png": icon.resize((512, 512), Image.LANCZOS),
         site / "apple-touch-icon.png": full_bleed(180).convert("RGB"),
         site / "favicon-32.png": full_bleed(32, transparent=True),
-        site / "og.png": og_image(fonts),
+        site / "og.png": og_image(),
         brand / "dmg-background.png": dmg_background(fonts, 1),
         brand / "dmg-background@2x.png": dmg_background(fonts, 2),
     }

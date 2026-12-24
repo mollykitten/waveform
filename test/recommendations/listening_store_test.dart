@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/recommendations/listening_event.dart';
 import 'package:waveform_app/core/recommendations/listening_store.dart';
 
+import '../support/temp_dir.dart';
+
 ListeningEvent event(int id, {String identity = '123'}) => ListeningEvent(
   sessionId: 'session-$id',
   identity: identity,
@@ -24,7 +26,7 @@ void main() {
     directory = await Directory.systemTemp.createTemp('listening');
   });
   tearDown(() async {
-    await directory.delete(recursive: true);
+    await deleteTempDir(directory);
   });
   test('failed temporary write preserves previous complete file', () async {
     final failures = <String>[];

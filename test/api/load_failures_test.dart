@@ -57,7 +57,8 @@ void main() {
       final api = fakeApi(FakeHttp({path: 503}), authed: true);
 
       await expectLater(api.recentPlaysPage(), throwsA(isA<Exception>()));
-      expect(await api.historyPageWithTime(), isEmpty);
+      await expectLater(api.historyPageWithTime(), throwsA(isA<Exception>()));
+      expect(await api.historyPage(), isEmpty);
     });
 
     test('says that titles could not be read', () async {
@@ -79,10 +80,29 @@ void main() {
         authed: true,
       );
 
-      final plays = await api.recentPlaysPage();
+      final plays = (await api.recentPlaysPage()).plays;
 
       expect(plays.single.track.id, '1');
       expect(plays.single.playedAt?.millisecondsSinceEpoch, 1000);
+    });
+
+    test('goes on by the link, not by an offset', () async {
+      const link = 'https://api-v2.soundcloud.com$path?offset=1700,x&limit=50';
+      final http = FakeHttp({
+        path: collectionOf([
+          {'played_at': 1000, 'track': trackJson(1)},
+        ], next: link),
+      });
+      final api = fakeApi(http, authed: true);
+
+      final first = await api.recentPlaysPage();
+      await api.recentPlaysPage(nextHref: first.nextHref);
+
+      expect(first.nextHref, link);
+      expect(
+        [for (final uri in http.requests) uri.queryParameters['offset']],
+        [null, '1700,x'],
+      );
     });
   });
 
