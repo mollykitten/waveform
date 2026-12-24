@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:isolate';
 
 import 'package:dio/dio.dart';
@@ -25,7 +26,7 @@ class GeniusPages {
       ..receiveTimeout = _timeout;
   }
 
-  static const _timeout = Duration(seconds: 6);
+  static const _timeout = Duration(seconds: 10);
   static const _maxSearches = 2;
   static const _userAgent = 'Waveform (desktop music player)';
   static const _search = 'https://api.genius.com/search';
@@ -43,14 +44,17 @@ class GeniusPages {
     );
     if (token.isEmpty || query.skip || query.title.isEmpty) return null;
     for (final words in searchWords(query).take(_maxSearches)) {
-      final response = await _dio.get<Object?>(
+      final response = await _dio.get<String>(
         _search,
         queryParameters: {'q': words},
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
+        options: Options(
+          // Genius calls a repeated answer HTML, and dio would not decode it.
+          responseType: ResponseType.plain,
+          headers: {'Authorization': 'Bearer $token'},
+        ),
       );
-      final page =
-          _pageOf(response.data, query) ??
-          _pageOf(response.data, query, loose: true);
+      final body = _decode(response.data ?? '');
+      final page = _pageOf(body, query) ?? _pageOf(body, query, loose: true);
       if (page != null) return page;
     }
     return null;
@@ -72,6 +76,15 @@ class GeniusPages {
   /// Off the UI thread: a page is some 300 KB. Static, to send nothing else.
   static Future<Lyrics?> _parseApart(String body, Uri page) =>
       Isolate.run(() => parseGeniusPage(body, page));
+
+  static Object? _decode(String body) {
+    try {
+      return jsonDecode(body);
+    } on FormatException {
+      // Its message would carry the response body into the log.
+      return null;
+    }
+  }
 
   static Uri? _pageOf(Object? body, LyricsQuery query, {bool loose = false}) {
     if (body case {'response': {'hits': final List<Object?> hits}}) {

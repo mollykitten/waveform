@@ -8,7 +8,7 @@ void main() {
     final url = geniusSearchUrl(
       sample('1', title: 'Someone & Co - A Song (prod. X)', artist: 'reposts'),
     );
-    expect(Uri.parse(url).host, 'genius.com');
-    expect(Uri.parse(url).queryParameters, {'q': 'Someone A Song'});
+    expect(url.host, 'genius.com');
+    expect(url.queryParameters, {'q': 'Someone A Song'});
   });
 }

@@ -5,6 +5,7 @@ import 'lrc_parser.dart';
 import 'lyrics.dart';
 import 'lyrics_query.dart';
 import 'lyricsfile_parser.dart';
+import 'spelling.dart';
 
 /// One answer of the LRCLIB search.
 class LrclibHit {
@@ -107,7 +108,7 @@ LyricsMatch? _match(LyricsQuery query, LrclibHit hit, int durationMs) {
   final hitArtist = searchTokens(hit.artist);
   final credited = [
     for (final name in query.artists)
-      if (_sameArtist(searchTokens(name), hitArtist)) name,
+      if (_sameArtist(name, hit.artist)) name,
   ];
   final name = parseTrackName(hit.title, hit.artist);
   if (credited.isEmpty) {
@@ -199,18 +200,29 @@ bool isSameSong(
 /// Whether one of [names] is a whole name in [credit], such as `A feat. B`.
 bool _namesArtist(List<String> names, String credit) {
   final credits = [
-    searchTokens(credit),
+    credit,
     // Read as the left side of a track name, which splits it into people.
-    for (final name in parseTrackName('$credit - x', '').artists)
-      searchTokens(name),
+    ...parseTrackName('$credit - x', '').artists,
   ];
   return names.any(
-    (name) => credits.any((whole) => _equal(searchTokens(name), whole)),
+    (name) => credits.any((whole) {
+      final (a, b) = _nameTokens(name, whole);
+      return _equal(a, b);
+    }),
   );
 }
 
-bool _sameArtist(Set<String> a, Set<String> b) =>
-    a.isNotEmpty && b.isNotEmpty && (a.containsAll(b) || b.containsAll(a));
+/// Whether one name is the other or a part of it.
+bool _sameArtist(String name, String credit) {
+  final (a, b) = _nameTokens(name, credit);
+  return a.isNotEmpty && b.isNotEmpty && (a.containsAll(b) || b.containsAll(a));
+}
+
+/// The words of two names, in one alphabet when only one is in Cyrillic.
+(Set<String>, Set<String>) _nameTokens(String a, String b) =>
+    hasCyrillic(a) == hasCyrillic(b)
+    ? (searchTokens(a), searchTokens(b))
+    : (searchTokens(foldSpelling(a)), searchTokens(foldSpelling(b)));
 
 bool _sameTitle(LyricsQuery query, LyricsQuery hit, Set<String> artists) {
   final wanted = searchTokens(query.title);

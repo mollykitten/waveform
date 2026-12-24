@@ -192,7 +192,7 @@ class _NoLyrics extends ConsumerWidget {
         ? EmptyState(
             icon: WaveIcons.lyrics,
             title: 'No lyrics for this track',
-            subtitle: 'Genius may have them. The search opens in your browser.',
+            subtitle: 'Genius may have them. The search opens in a window.',
             actionLabel: 'Search Genius',
             onAction: onAsk,
           )

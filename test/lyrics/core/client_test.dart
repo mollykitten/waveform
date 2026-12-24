@@ -67,6 +67,28 @@ void main() {
     expect(http.requests.last.queryParameters, {'q': 'one two three'});
   });
 
+  test('asks for a Cyrillic artist in Latin letters too', () async {
+    final http = FakeHttp({
+      '$path?track_name=Song&artist_name=фортуна⋆812': <Object>[],
+      '$path?track_name=Song&artist_name=фортуна 812': <Object>[],
+      '$path?track_name=Song&artist_name=fortuna 812': [
+        {
+          'trackName': 'Song',
+          'artistName': 'FORTUNA 812',
+          'duration': 200.0,
+          'syncedLyrics': '[00:01.00]made up line',
+        },
+      ],
+    });
+
+    final lyrics = await client(
+      http,
+    ).find(key('Song (prod. x)', artist: 'фортуна⋆812'));
+
+    expect(lyrics!.synced, isTrue);
+    expect(http.requests, hasLength(2));
+  });
+
   test('does not ask about a track without words', () async {
     final http = FakeHttp({});
 

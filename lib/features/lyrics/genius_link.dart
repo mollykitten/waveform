@@ -8,11 +8,12 @@ import '../../shared/models/track.dart';
 import '../../shared/url_share.dart';
 
 /// The Genius search for [track], without the noise of its SoundCloud name.
-String geniusSearchUrl(Track track) => Uri.https('genius.com', '/search', {
+Uri geniusSearchUrl(Track track) => Uri.https('genius.com', '/search', {
   'q': searchWords(parseTrackName(track.title, track.artist)).first,
-}).toString();
+});
 
-/// Shows a page of Genius. Replaced in tests, which have no windows.
+/// Shows a page of Genius in a window of the app, or in the browser where the
+/// app can't open one. Replaced in tests, which have no windows.
 final geniusWindowProvider = Provider<Future<void> Function(Uri page)>((ref) {
   final talker = ref.watch(talkerProvider);
   return (page) async {
@@ -35,7 +36,7 @@ final geniusWindowProvider = Provider<Future<void> Function(Uri page)>((ref) {
   };
 });
 
-/// Opens the page of [track], or the search in the browser when it is unknown.
+/// Opens the page of [track], or the search when it is unknown.
 Future<void> openGenius(WidgetRef ref, Track track) async {
   final show = ref.read(geniusWindowProvider);
   Uri? page;
@@ -44,5 +45,5 @@ Future<void> openGenius(WidgetRef ref, Track track) async {
   } catch (_) {
     // Logged by the provider; the search still helps.
   }
-  await (page == null ? openExternalUrl(geniusSearchUrl(track)) : show(page));
+  await show(page ?? geniusSearchUrl(track));
 }
