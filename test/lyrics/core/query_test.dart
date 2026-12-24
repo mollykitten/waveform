@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/lyrics/lyrics_query.dart';
 
@@ -163,5 +165,16 @@ void main() {
     }
     expect(withoutBrackets('Song (x n y)'), 'Song');
     expect(withoutBrackets('Song (Interlude)'), 'Song (Interlude)');
+  });
+
+  test('patterns name letters by ranges, which compile fast', () {
+    for (final file in Directory('lib/core/lyrics').listSync()) {
+      if (file is! File || file.path.endsWith('/letters.dart')) continue;
+      expect(
+        file.readAsStringSync(),
+        isNot(contains(RegExp(r'\\[pP]\{'))),
+        reason: file.path,
+      );
+    }
   });
 }

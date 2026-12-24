@@ -1,3 +1,4 @@
+import 'letters.dart';
 import 'plain_letters.dart';
 
 /// What to ask a lyrics service about a track with a messy name.
@@ -26,11 +27,24 @@ class LyricsQuery {
   final bool skip;
 }
 
-const _start = r'(?<![\p{L}\p{N}])';
-const _end = r'(?![\p{L}\p{N}])';
+const _start = '(?<![$letters$digits])';
+const _end = '(?![$letters$digits])';
 
-RegExp _word(String pattern) =>
-    RegExp('$_start(?:$pattern)$_end', caseSensitive: false, unicode: true);
+RegExp _word(String pattern) => _anyCase('$_start(?:$pattern)$_end');
+
+/// A pattern in lower case that takes capitals too. `caseSensitive: false`
+/// does the same, but with ranges as wide as [letters] it compiles slowly.
+RegExp _anyCase(String pattern) => RegExp(
+  pattern.splitMapJoin(
+    // Escapes and classes stay as they are.
+    RegExp(r'\\.|\[[^\]]*\]'),
+    onNonMatch: (text) => text.replaceAllMapped(RegExp('[a-zа-я]'), (letter) {
+      final small = letter.group(0)!;
+      return '[$small${small.toUpperCase()}]';
+    }),
+  ),
+  unicode: true,
+);
 
 /// Marks that mean another version wherever they stand in a name.
 final _clearVersions = <String, RegExp>{
@@ -66,48 +80,39 @@ final _looseNoise = _word(
 final _releaseShout = RegExp(r' OUT NOW[ !]*$');
 
 /// A symbol that sets the uploader's name apart from the song's.
-const _divider = r'\s*[\p{So}꧁꧂|•·~]';
+const _divider = '\\s*[$symbols|•·~]';
 
 final _neverSung = _word('type beat|instrumental|karaoke');
 final _longSet = _word('dj set|mix');
 const _longMs = 15 * 60 * 1000;
 
 final _decoration = RegExp(
-  r'[\p{So}꧁꧂\u{FE00}-\u{FE0F}\u{200B}-\u{200F}\u{1F3FB}-\u{1F3FF}]|'
-  r'(?<!\p{L})[~^*_=|]{2,}|[~^*_=|]{2,}(?!\p{L})|<3+',
+  '[$symbols\\u{FE00}-\\u{FE0F}\\u{200B}-\\u{200F}]|'
+  '(?<![$letters])[~^*_=|]{2,}|[~^*_=|]{2,}(?![$letters])|<3+',
   unicode: true,
 );
-final _mention = RegExp(r'(?<![\p{L}\p{N}])@[\p{L}\p{N}_.]+', unicode: true);
-final _contact = RegExp(
-  '$_start(?:inst|insta|ig|tg) *: *[\\p{L}\\p{N}_.]*',
-  caseSensitive: false,
+final _mention = RegExp('$_start@[$letters${digits}_.]+', unicode: true);
+final _contact = _anyCase(
+  '$_start(?:inst|insta|ig|tg) *: *[$letters${digits}_.]*',
+);
+final _hashtag = RegExp(
+  '#(?=[${digits}_]*[$letters])[$letters${digits}_]+',
   unicode: true,
 );
-final _hashtag = RegExp(r'#(?=[\p{N}_]*\p{L})[\p{L}\p{N}_]+', unicode: true);
 final _bracket = RegExp(r'\(([^()\[\]{}]*)\)|\[([^()\[\]{}]*)\]|\{([^{}]*)\}');
-final _producer = RegExp(
+final _producer = _anyCase(
   '$_start(?:prod(?:\\.|$_end)(?: *by$_end)?|produced by$_end|'
   '(?<= )p\\. ?(?=\\S)).*',
-  caseSensitive: false,
-  unicode: true,
 );
-final _producerMark = RegExp(
-  '^ *(?:prod$_end|produced by|p\\.)',
-  caseSensitive: false,
-  unicode: true,
-);
-final _featured = RegExp(
+final _producerMark = _anyCase('^ *(?:prod$_end|produced by|p\\.)');
+final _featured = _anyCase(
   // `Song +Guest` too, but not `One + Two`.
-  '$_start(?:(?:(?:feat|ft)(?:\\.|$_end)|w/) *|(?<=[ )])\\+(?=\\p{L}))(.+)',
-  caseSensitive: false,
-  unicode: true,
+  '$_start(?:(?:(?:feat|ft)(?:\\.|$_end)|w/) *|(?<=[ )])\\+(?=[$letters]))(.+)',
 );
-final _trailingVersion = RegExp(
+final _trailingVersion = _anyCase(
   r'(?:(?:^|[ +&,]+)(?:(?:and|n) )?'
   '(?:slowed|reverb(?:ed)?|nightcore|(?:sped|speed)[ -]?up|remix|bootleg|'
   'mashup)$_end)+\$',
-  caseSensitive: false,
-  unicode: true,
 );
 final _versionSegment = RegExp(
   r'^(?:live(?: (?:at|from|in|version).*)?|(?:\S+ )?(?:edit|flip|cover|'
@@ -122,10 +127,8 @@ final _collab = RegExp(
   r' +(?:x|&|\+|w/|feat\.?|ft\.?|vs\.?) +| *, *',
   caseSensitive: false,
 );
-final _uploaderNoise = RegExp(
-  r' *- *topic$|vevo$|(?<![\p{L}])official(?![\p{L}])',
-  caseSensitive: false,
-  unicode: true,
+final _uploaderNoise = _anyCase(
+  ' *- *topic\$|vevo\$|(?<![$letters])official(?![$letters])',
 );
 final _spaces = RegExp(r'\s+');
 final _edges = RegExp(r'^[\s\-–—|:/,+&.*]+|[\s\-–—|:/,+&*]+$');
@@ -307,10 +310,9 @@ String _cleanUploader(String uploader) => _tidy(
 String _withoutPrefix(String name, String owner, String title) {
   if (owner.isEmpty || name.length <= owner.length) return name;
   final divided = RegExp(
-    '${RegExp.escape(owner)}$_divider',
-    caseSensitive: false,
+    '${RegExp.escape(owner.toLowerCase())}$_divider',
     unicode: true,
-  ).hasMatch(title);
+  ).hasMatch(title.toLowerCase());
   final prefixed =
       name.toLowerCase().startsWith(owner.toLowerCase()) &&
       name[owner.length] == ' ';

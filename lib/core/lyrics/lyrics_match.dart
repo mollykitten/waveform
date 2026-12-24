@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'letters.dart';
 import 'lrc_parser.dart';
 import 'lyrics.dart';
 import 'lyrics_query.dart';
@@ -251,7 +252,7 @@ final _folded = <String, String>{
 };
 final _combining = RegExp(r'[\u0300-\u036F]');
 final _apostrophes = RegExp('[\'’‘`´ʼ]');
-final _token = RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true);
+final _token = RegExp('[$letters$accents$digits]+', unicode: true);
 
 /// The words of [text] as they are compared.
 Set<String> searchTokens(String text) {

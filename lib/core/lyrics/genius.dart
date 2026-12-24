@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'letters.dart';
 import 'lyrics_key.dart';
 import 'lyrics_match.dart';
 import 'lyrics_query.dart';
@@ -97,9 +98,8 @@ class GeniusPages {
       name.replaceAllMapped(_translation, (match) => match.group(1)!);
 
   static final _translation = RegExp(
-    r'([^\p{Script=Latin}\P{L}][^\p{Script=Latin}()]*)'
-    r'\((?!ft\.|feat)[^()\p{Script=Cyrillic}]*\)',
-    caseSensitive: false,
+    '([$notLatin][^$latin()]*)'
+    r'\((?![fF][tT]\.|[fF][eE][aA][tT])[^()\u0400-\u052F]*\)',
     unicode: true,
   );
 

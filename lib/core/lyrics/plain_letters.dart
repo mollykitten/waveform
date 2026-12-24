@@ -1,3 +1,5 @@
+import 'letters.dart';
+
 /// Turns letters picked for their looks into ordinary ones: `𝖘𝖔𝖓𝖌`, `ｓｏｎｇ`,
 /// `ꜱᴏɴɢ`, `ᴨеᴄня`. No service finds a song by those.
 String plainLetters(String text) {
@@ -62,13 +64,13 @@ const _smallCyrillic = {
   'ᴛ': 'т', 'ʏ': 'у', 'ᴣ': 'з', 'ʟ': 'л',
 };
 
-final _word = RegExp(r'[\p{L}\p{M}]+', unicode: true);
+final _word = RegExp('[$letters$accents]+', unicode: true);
 
 /// Cyrillic, or a shape that only a Cyrillic word would use.
 final _cyrillic = RegExp('[\u0400-\u04FFᴦᴧʍᴨᴩ]');
 
 /// More than two marks on a letter are a decoration.
-final _piledMarks = RegExp(r'\p{M}{3,}', unicode: true);
+final _piledMarks = RegExp('[$accents]{3,}', unicode: true);
 
 String _lookalikes(String word) {
   final letters = _cyrillic.hasMatch(word) ? _smallCyrillic : _smallLatin;

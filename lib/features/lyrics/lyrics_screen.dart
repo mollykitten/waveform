@@ -176,7 +176,7 @@ class _Footer extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Text('Wrong words?', style: context.type.small),
-        WaveLink(text: 'Search Genius', style: link, onTap: onSearch),
+        WaveLink(text: 'Open Genius', style: link, onTap: onSearch),
       ],
     );
   }
