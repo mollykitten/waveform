@@ -1,0 +1,44 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:talker_dio_logger/talker_dio_logger.dart';
+
+import '../log/talker.dart';
+import 'lrclib_client.dart';
+import 'lyrics.dart';
+import 'mock_lyrics.dart';
+
+export 'lyrics_key.dart';
+
+final lyricsSourceProvider = Provider<LyricsSource>((ref) {
+  if (const bool.fromEnvironment('MOCK')) return const MockLyrics();
+  // A client of its own: nothing meant for SoundCloud may reach LRCLIB.
+  final dio = Dio();
+  dio.interceptors.add(
+    TalkerDioLogger(
+      talker: ref.watch(talkerProvider),
+      settings: const TalkerDioLoggerSettings(
+        printRequestData: false,
+        printResponseData: false,
+        printResponseMessage: false,
+        printErrorData: false,
+      ),
+    ),
+  );
+  ref.onDispose(dio.close);
+  return LrclibLyrics(dio);
+});
+
+/// Kept until the app closes; a failed lookup is not retried on its own.
+final lyricsProvider = FutureProvider.family<Lyrics?, LyricsKey>((
+  ref,
+  key,
+) async {
+  final source = ref.watch(lyricsSourceProvider);
+  final talker = ref.watch(talkerProvider);
+  try {
+    return await source.find(key);
+  } catch (error, stack) {
+    talker.warning('lyrics lookup failed', error, stack);
+    rethrow;
+  }
+}, retry: (_, _) => null);

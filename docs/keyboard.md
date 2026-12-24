@@ -31,6 +31,7 @@ esc       close the palette
 | `R` | repost what's playing |
 | `⇧` `S` | shuffle |
 | `0` … `9` | jump to 0-90 % |
+| `T` | lyrics of the playing track, again or `esc` to leave |
 | `P` | go to the playing track |
 | `S` | search |
 | `Q` | queue |

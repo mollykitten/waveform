@@ -7,6 +7,9 @@ import '../../app/theme/wave_type.dart';
 class WaveLogo extends StatelessWidget {
   const WaveLogo({super.key, this.size = 20, this.color});
 
+  /// Heights of the bars on a grid of 25 by 20.
+  static const bars = [8.0, 16.0, 10.0, 18.0, 6.0];
+
   /// Height; the mark is a quarter wider.
   final double size;
 
@@ -33,13 +36,10 @@ class _LogoPainter extends CustomPainter {
   final Color played;
   final Color rest;
 
-  /// Heights on a grid of 25 by 20.
-  static const _heights = [8.0, 16.0, 10.0, 18.0, 6.0];
-
   @override
   void paint(Canvas canvas, Size size) {
     final unit = size.height / 20;
-    for (final (i, height) in _heights.indexed) {
+    for (final (i, height) in WaveLogo.bars.indexed) {
       canvas.drawRect(
         Rect.fromLTWH(
           i * 5.5 * unit,

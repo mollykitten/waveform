@@ -29,6 +29,7 @@ abstract final class WaveIcons {
   static const IconData shuffle = PhosphorIconsRegular.shuffle;
   static const IconData repeat = PhosphorIconsRegular.repeat;
   static const IconData queue = PhosphorIconsRegular.queue;
+  static const IconData lyrics = PhosphorIconsRegular.microphoneStage;
   static const IconData notForMe = PhosphorIconsRegular.prohibit;
   static const IconData share = PhosphorIconsRegular.export;
   static const IconData more = PhosphorIconsRegular.dotsThree;

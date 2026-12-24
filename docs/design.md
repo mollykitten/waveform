@@ -16,7 +16,7 @@ read colours through `context.colors` ([`wave_colors.dart`](../lib/app/theme/wav
 | `wave` / `waveLow` | `#6D747B` / `#4A5056` | `#818A93` / `#CFD4D9` | waveforms: buffered / not loaded or just a picture |
 | `accent` | `#FF5500` | `#F04E00` | playing now, the main action, the active tab, keyboard focus |
 
-**cover colour.** [`lib/core/cover/`](../lib/core/cover/) takes the hue of the cover and sets lightness and chroma itself in oklch, so contrast doesn't depend on the picture. wrap a part of the app in `CoverTone` and the same roles inside it come out in the cover's colours. only the side column, my wave and onboarding do that. pages don't change colour
+**cover colour.** [`lib/core/cover/`](../lib/core/cover/) takes the hue of the cover and sets lightness and chroma itself in oklch, so contrast doesn't depend on the picture. wrap a part of the app in `CoverTone` and the same roles inside it come out in the cover's colours. only the side column, my wave, lyrics and onboarding do that. pages don't change colour
 
 ## type
 

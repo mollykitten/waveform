@@ -16,6 +16,8 @@ import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
 import 'package:waveform_app/core/cache/image_cache.dart';
 import 'package:waveform_app/core/log/talker.dart';
+import 'package:waveform_app/core/lyrics/lyrics_provider.dart';
+import 'package:waveform_app/core/lyrics/mock_lyrics.dart';
 import 'package:waveform_app/core/recommendations/models.dart';
 import 'package:waveform_app/core/recommendations/providers.dart';
 import 'package:waveform_app/core/recommendations/wave_sources.dart';
@@ -144,6 +146,15 @@ void main() {
       ),
       currentTrackInWaveProvider.overrideWithValue(true),
     ],
+  );
+
+  capture(
+    'lyrics',
+    (stage) async {
+      await stage.play(ledokhod, lineup);
+      appRouter.go('/lyrics');
+    },
+    overrides: [lyricsSourceProvider.overrideWithValue(const MockLyrics())],
   );
 
   capture('omnibox', (stage) async {

@@ -162,7 +162,6 @@ need their own budget and access arrangements.
 - `waveform://` links on windows and linux; Windows code signing.
 - a full VoiceOver pass.
 - hour-of-week listening heatmap after confirming the live `played_at` contract.
-- lyrics with a permitted external source, drag between playlists, and an
-  always-on-top mini player.
+- drag between playlists and an always-on-top mini player.
 - official SoundCloud OAuth 2.1 + PKCE if application registration becomes
   available.

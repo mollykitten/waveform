@@ -6,6 +6,14 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### added
+- lyrics for the playing track (`T`, or the microphone in the top bar), in the
+  colours of the cover. timed lyrics follow the song, word by word where the
+  words are timed; click a line to play from there. without timing for this
+  exact version you get plain text you can select. the words come from
+  [LRCLIB](https://lrclib.net), which gets the title and artist only while
+  the page is open. if it has nothing, one click searches genius in your browser.
+
 ### fixed
 - windows and linux: a stream the player cannot open no longer leaves the track
   hanging at 0:00 and blocks the ones after it. the app tries the next stream,

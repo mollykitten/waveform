@@ -29,6 +29,7 @@ Map<ShortcutActivator, Intent> buildShortcuts({
     const SingleActivator(LogicalKeyboardKey.keyS): const OpenSearchIntent(),
     const SingleActivator(LogicalKeyboardKey.keyS, shift: true): const ShuffleToggleIntent(),
     const SingleActivator(LogicalKeyboardKey.keyQ): const ToggleQueueIntent(),
+    const SingleActivator(LogicalKeyboardKey.keyT): const ToggleLyricsIntent(),
     const SingleActivator(LogicalKeyboardKey.keyH): const ShowShortcutsIntent(),
     cmd(LogicalKeyboardKey.keyK): const FocusOmniboxIntent(),
     cmd(LogicalKeyboardKey.keyF): const FocusOmniboxIntent(),
