@@ -6,6 +6,14 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### fixed
+- lyrics are found when soundcloud and the lyrics service write the artist in
+  different alphabets, such as `фортуна⋆812` and `FORTUNA 812`.
+- genius answers are read when it repeats one for a track asked about before;
+  they used to count as nothing found.
+- when genius doesn't know the track, its search opens in a window of the app
+  like its pages do, not in your browser.
+
 ## [0.7.0] — 2026-12-24
 
 lyrics that follow the song, also for tracks with messy names, and a round of

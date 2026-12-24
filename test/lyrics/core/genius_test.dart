@@ -7,7 +7,8 @@ import 'package:waveform_app/core/lyrics/genius.dart';
 import 'package:waveform_app/core/lyrics/lyrics_key.dart';
 
 class _Server implements HttpClientAdapter {
-  _Server(this.body);
+  _Server(this.body, {this.type = Headers.jsonContentType});
+  final String type;
   final Object? body;
   final asked = <RequestOptions>[];
 
@@ -22,7 +23,7 @@ class _Server implements HttpClientAdapter {
       jsonEncode(body),
       200,
       headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
+        Headers.contentTypeHeader: [type],
       },
     );
   }
@@ -53,13 +54,14 @@ void main() {
     List<Object?> hits, {
     String title = 'A Song (prod. X)',
     String token = 'test',
+    String artist = 'Someone',
   }) async {
     final server = _Server({
       'response': {'hits': hits},
     });
     final pages = GeniusPages(Dio()..httpClientAdapter = server, token: token);
     final page = await pages.find(
-      LyricsKey(id: '1', title: title, artist: 'Someone', durationMs: 200000),
+      LyricsKey(id: '1', title: title, artist: artist, durationMs: 200000),
     );
     return (page, server);
   }
@@ -76,6 +78,40 @@ void main() {
     expect(request.uri.host, 'api.genius.com');
     expect(request.uri.queryParameters, {'q': 'Someone A Song'});
     expect(request.headers['Authorization'], 'Bearer test');
+  });
+
+  test('reads an answer that Genius calls HTML', () async {
+    final server = _Server({
+      'response': {
+        'hits': [_hit('A Song', 'Someone')],
+      },
+    }, type: 'text/html; charset=utf-8');
+    final pages = GeniusPages(Dio()..httpClientAdapter = server, token: 'test');
+    const key = LyricsKey(
+      id: '1',
+      title: 'A Song',
+      artist: 'Someone',
+      durationMs: 200000,
+    );
+    expect(await pages.find(key), isNotNull);
+  });
+
+  test('knows an artist written in the other alphabet', () async {
+    for (final (artist, theirs) in [
+      ('фортуна⋆812', 'FORTUNA 812'),
+      ('FORTUNA 812', 'фортуна⋆812'),
+      ('Хаски', 'Khaski'),
+      ('Молчат Дома', 'Other & Molchat Doma'),
+    ]) {
+      final (page, _) = await find([_hit('A Song', theirs)], artist: artist);
+      expect(page, isNotNull, reason: '$artist / $theirs');
+    }
+    for (final theirs in ['FORTUNA 813', 'Fortune 812', 'FORTUNA']) {
+      final (page, _) = await find([
+        _hit('A Song', theirs),
+      ], artist: 'фортуна⋆812');
+      expect(page, isNull, reason: theirs);
+    }
   });
 
   test('a slowed version has the words of the original', () async {

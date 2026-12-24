@@ -7,6 +7,7 @@ import 'lyrics.dart';
 import 'lyrics_key.dart';
 import 'lyrics_match.dart';
 import 'lyrics_query.dart';
+import 'spelling.dart';
 
 export 'lyrics_key.dart';
 
@@ -60,8 +61,12 @@ class LrclibLyrics implements LyricsSource {
     // A search for a producer's name in brackets finds nothing.
     final title = withoutBrackets(query.title);
     return [
-      for (final artist in query.artists.take(_maxArtists))
+      for (final artist in query.artists.take(_maxArtists)) ...[
         {'track_name': title, 'artist_name': artist},
+        // The search doesn't know that both spellings are one artist.
+        if (latinSpelling(artist) case final latin?)
+          {'track_name': title, 'artist_name': latin},
+      ],
       if (searchTokens(title).length >= 3) {'q': title},
     ];
   }

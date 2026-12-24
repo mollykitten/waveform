@@ -268,6 +268,23 @@ void main() {
     expect(find.text('Search Genius'), findsOneWidget);
   });
 
+  testWidgets('searches Genius in a window for an unknown song', (
+    tester,
+  ) async {
+    final opened = <Uri>[];
+    await open(
+      tester,
+      () => null,
+      overrides: [
+        geniusPageProvider.overrideWith((ref, key) => null),
+        geniusWindowProvider.overrideWithValue((uri) async => opened.add(uri)),
+      ],
+    );
+    await tester.tap(find.text('Search Genius'));
+    await settlePage(tester);
+    expect(opened, [geniusSearchUrl(track)]);
+  });
+
   testWidgets('opens the page when Genius does not give the words', (
     tester,
   ) async {
