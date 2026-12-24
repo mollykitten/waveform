@@ -16,6 +16,7 @@ import 'app/theme/theme_mode_provider.dart';
 import 'app/wave_binding.dart';
 import 'core/audio/media_controls.dart';
 import 'core/audio/media_kit_platform.dart';
+import 'core/audio/soundcloud_web_player.dart';
 import 'core/audio/waveform_audio_handler.dart';
 import 'core/cover/cover_providers.dart';
 import 'core/log/talker.dart';
@@ -35,6 +36,7 @@ Future<void> main(List<String> args) async {
   // without the primary window/audio plugins. Do not bootstrap the app there.
   if (runWebViewTitleBarWidget(args)) return;
 
+  enableWebPlayerAutoplay();
   registerFontLicenses();
 
   // just_audio has no native Windows/Linux implementation (the channel call

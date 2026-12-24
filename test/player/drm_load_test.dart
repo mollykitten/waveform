@@ -8,6 +8,7 @@ import 'package:waveform_app/core/api/providers.dart';
 import 'package:waveform_app/core/api/dto/track_dto.dart';
 import 'package:waveform_app/core/api/mappers.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
+import 'package:waveform_app/core/audio/soundcloud_web_player.dart';
 import 'package:waveform_app/core/drm/drm_stream_service.dart';
 import 'package:waveform_app/features/player/player_controller.dart';
 import 'package:waveform_app/shared/models/track.dart';
@@ -30,7 +31,8 @@ class _FakeDrm extends DrmStreamService {
   }
 }
 
-Track _goPlus({String id = 'g1', String title = 'G'}) => Track(
+Track _goPlus({String id = 'g1', String title = 'G', String? link}) => Track(
+  permalinkUrl: link,
   id: id,
   title: title,
   artist: 'A',
@@ -58,6 +60,7 @@ ProviderContainer harness(
 );
 
 void main() {
+  _webTests();
   Track mapped({String? policy, bool snippedDrm = false}) => TrackDto.fromJson({
     'id': 99,
     'title': 'mixed',
@@ -197,4 +200,59 @@ void main() {
     expect(engine.lastLoadedUrl, 'file:///tmp/x.mp3');
     expect(c.read(playerControllerProvider).unplayable, isNull);
   });
+}
+
+class _FakeWeb extends SoundcloudWebPlayer {
+  String? page;
+  int seeks = 0;
+  bool paused = false;
+  @override
+  Future<bool> play(String page, {Duration start = Duration.zero}) async {
+    this.page = page;
+    return true;
+  }
+
+  @override
+  Future<void> pause() async => paused = true;
+  @override
+  Future<void> resume() async => paused = false;
+  @override
+  Future<void> seek(Duration position) async => seeks++;
+  @override
+  Future<void> setVolume(double volume) async {}
+  @override
+  void dispose() {}
+}
+
+void _webTests() {
+  test(
+    'official web player plays protected track without the audio engine',
+    () async {
+      final engine = FakeAudioEngine();
+      final web = _FakeWeb();
+      final c = ProviderContainer(
+        overrides: [
+          audioEngineProvider.overrideWithValue(engine),
+          likedTracksProvider.overrideWith(StubLikedTracks.new),
+          drmStreamServiceProvider.overrideWithValue(_FakeDrm(null)),
+          protectedWebPlayerProvider.overrideWithValue(web),
+        ],
+      );
+      addTearDown(c.dispose);
+      final player = c.read(playerControllerProvider.notifier);
+      player.play(_goPlus(link: 'https://soundcloud.com/clarion/cover-me'));
+      await pumpEventQueue();
+      expect(web.page, 'https://soundcloud.com/clarion/cover-me');
+      expect(engine.lastLoadedUrl, isNull);
+      expect(c.read(playerControllerProvider).unplayable, isNull);
+      web.onEvent?.call((event: 'progress', pos: 1200));
+      await pumpEventQueue();
+      expect(c.read(playerControllerProvider).position.inMilliseconds, 1200);
+      web.onEvent?.call((event: 'finish', pos: 100000));
+      await pumpEventQueue();
+      expect(c.read(playerControllerProvider).isPlaying, isFalse);
+      expect(web.paused, isTrue);
+      expect(web.seeks, greaterThan(0));
+    },
+  );
 }
