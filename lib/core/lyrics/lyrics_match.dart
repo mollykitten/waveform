@@ -154,6 +154,15 @@ Lyrics _plain(LrclibHit hit, Lyrics? timed) {
   return parsePlain(timed.lines.map((line) => line.text).join('\n'));
 }
 
+/// Whether a hit without a length is the very song of [query]: the artist's
+/// whole name, the same title and the same version.
+bool isSameSong(LyricsQuery query, String title, String artist) {
+  final name = parseTrackName(title, artist);
+  return _namesArtist(query.artists, artist) &&
+      _sameTitle(query, name, searchTokens(artist)) &&
+      query.versions.containsAll(name.versions);
+}
+
 /// Whether one of [names] is a whole name in [credit], such as `A feat. B`.
 bool _namesArtist(List<String> names, String credit) {
   final credits = [

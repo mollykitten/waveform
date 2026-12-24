@@ -24,6 +24,9 @@ main tree without adding backlog features.
    the workflow passes them through `--dart-define`. they are compiled into
    the binary; keeping them out of git does not make a client binary a secret
    store. never commit credential values.
+5. optional `GENIUS_ACCESS_TOKEN`, a client access token from
+   [genius.com/api-clients](https://genius.com/api-clients), passed the same way.
+   without it the lyrics page only links to a genius search.
 
 ## update signing key (sparkle / winsparkle)
 

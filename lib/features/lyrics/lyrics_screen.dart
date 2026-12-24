@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -54,7 +56,7 @@ class _TrackLyrics extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final key = LyricsKey.of(track);
     final state = ref.watch(lyricsProvider(key));
-    void search() => openExternalUrl(geniusSearchUrl(track));
+    void search() => unawaited(openGenius(ref, track));
     final (name, child) = switch (state) {
       // Asking again after a failure keeps the old error next to the loading.
       AsyncValue(isLoading: true) => ('loading', const _Loading()),
@@ -70,13 +72,7 @@ class _TrackLyrics extends ConsumerWidget {
       ),
       AsyncValue(value: null) => (
         'none',
-        EmptyState(
-          icon: WaveIcons.lyrics,
-          title: 'No lyrics for this track',
-          subtitle: 'Genius may have them. The search opens in your browser.',
-          actionLabel: 'Search Genius',
-          onAction: search,
-        ),
+        _NoLyrics(track: track, onGenius: search),
       ),
       AsyncValue(value: Lyrics(instrumental: true)) => (
         'instrumental',
@@ -101,6 +97,35 @@ class _TrackLyrics extends ConsumerWidget {
       ),
     };
     return WaveSwap(id: (track.id, name), fit: StackFit.expand, child: child);
+  }
+}
+
+/// Nothing on LRCLIB. Genius is asked only now, and only for the page.
+class _NoLyrics extends ConsumerWidget {
+  const _NoLyrics({required this.track, required this.onGenius});
+
+  final Track track;
+  final VoidCallback onGenius;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final page = ref.watch(geniusPageProvider(LyricsKey.of(track)));
+    if (page.isLoading) return const _Loading();
+    return page.value == null
+        ? EmptyState(
+            icon: WaveIcons.lyrics,
+            title: 'No lyrics for this track',
+            subtitle: 'Genius may have them. The search opens in your browser.',
+            actionLabel: 'Search Genius',
+            onAction: onGenius,
+          )
+        : EmptyState(
+            icon: WaveIcons.lyrics,
+            title: 'Genius has this song',
+            subtitle: 'Its page opens in a window of its own.',
+            actionLabel: 'Read on Genius',
+            onAction: onGenius,
+          );
   }
 }
 

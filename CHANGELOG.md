@@ -12,7 +12,8 @@ All notable changes to Waveform are documented here. Format follows
   words are timed; click a line to play from there. without timing for this
   exact version you get plain text you can select. the words come from
   [LRCLIB](https://lrclib.net), which gets the title and artist only while
-  the page is open. if it has nothing, one click searches genius in your browser.
+  the page is open. if it has nothing, the app looks the song up on genius and
+  opens its page, or a search there when it isn't found.
 
 ### fixed
 - windows and linux: a stream the player cannot open no longer leaves the track

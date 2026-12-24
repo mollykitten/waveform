@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/lyrics/lyrics.dart';
 import 'package:waveform_app/core/lyrics/lrclib_client.dart';
 import 'package:waveform_app/core/lyrics/lyrics_provider.dart';
+import 'package:waveform_app/features/lyrics/genius_link.dart';
 import 'package:waveform_app/features/lyrics/lyrics_screen.dart';
 import 'package:waveform_app/features/lyrics/widgets/break_bars.dart';
 import 'package:waveform_app/features/lyrics/widgets/lyrics_page.dart';
@@ -59,6 +61,7 @@ void main() {
     FutureOr<Lyrics?> Function() answer, {
     bool playing = true,
     Size size = const Size(1440, 900),
+    List<Override> overrides = const [],
   }) async {
     final source = _Source(answer);
     final stage = await pumpPage(
@@ -68,7 +71,7 @@ void main() {
       build: (_) => const LyricsScreen(),
       api: ApiStub(),
       size: size,
-      overrides: [lyricsSourceProvider.overrideWithValue(source)],
+      overrides: [lyricsSourceProvider.overrideWithValue(source), ...overrides],
     );
     if (playing) {
       stage.player.play(track);
@@ -246,6 +249,37 @@ void main() {
     await open(tester, () => null);
     expect(find.text('No lyrics for this track'), findsOneWidget);
     expect(find.text('Search Genius'), findsOneWidget);
+  });
+
+  testWidgets('opens the page when Genius has the song', (tester) async {
+    final page = Uri.parse('https://genius.com/right');
+    final opened = <Uri>[];
+    await open(
+      tester,
+      () => null,
+      overrides: [
+        geniusPageProvider.overrideWith((ref, key) => page),
+        geniusWindowProvider.overrideWithValue((uri) async => opened.add(uri)),
+      ],
+    );
+    await tester.tap(find.text('Read on Genius'));
+    await settlePage(tester);
+    expect(opened, [page]);
+  });
+
+  testWidgets('Genius is not asked while there are lyrics', (tester) async {
+    var asked = 0;
+    await open(
+      tester,
+      () => _timed,
+      overrides: [
+        geniusPageProvider.overrideWith((ref, key) {
+          asked++;
+          return null;
+        }),
+      ],
+    );
+    expect(asked, 0);
   });
 
   testWidgets('an instrumental track says so', (tester) async {
