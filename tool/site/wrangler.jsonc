@@ -1,0 +1,13 @@
+// Cloudflare Workers static assets for the landing page.
+// Deploy from the repo root:  npx wrangler deploy -c tool/site/wrangler.jsonc
+{
+  "name": "waveform-site",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  // The worker runs first so that it can redirect before a file is served.
+  "assets": { "directory": "../../site", "binding": "ASSETS", "run_worker_first": true },
+  "routes": [
+    { "pattern": "wavefor.mx", "custom_domain": true },
+    { "pattern": "www.wavefor.mx", "custom_domain": true }
+  ]
+}
