@@ -93,6 +93,7 @@ builds are attached to every [github release](https://github.com/mollykitten/wav
 - **macos** (12+): grab the `.dmg`, drag into applications. signed and notarized
 - **windows:** grab the `-setup.exe` (per-user, no admin rights, start menu entry, uninstaller; updates itself). smartscreen asks once (no ev cert yet). a portable `.zip` is there too
 - **linux:** grab the `.AppImage`, `chmod +x`, run it (or use the `.tar.gz` and `./waveform_app`)
+- **nix:** try it with `nix run github:mollykitten/waveform`, or add the flake to your inputs and install `pkgs.waveform` via `overlays.default`
 
 then sign in via settings → account. details in [docs/install.md](docs/install.md)
 

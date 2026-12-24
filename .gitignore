@@ -57,6 +57,10 @@ docs/superpowers/
 assets/widevine/*.wvd
 *.wvd
 
+# direnv and nix build output
+.direnv/
+/result
+
 # Local secrets
 .env
 .env.json

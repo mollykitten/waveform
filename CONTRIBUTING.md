@@ -36,6 +36,10 @@ flutter run -d macos                      # or -d windows / -d linux
 flutter run -d macos --dart-define=MOCK=true   # offline, mock data, no login
 ```
 
+With Nix, `nix develop` gives Flutter and
+the Linux plugin libraries, plus `run`, `run-mock` and `check` commands.
+`nix build` builds the Linux package.
+
 Before pushing:
 
 ```bash
