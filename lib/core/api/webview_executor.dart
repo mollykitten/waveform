@@ -11,6 +11,10 @@ import 'token_verifier.dart';
 /// Выполняет write-запросы api-v2 изнутри настоящего браузера (webview), чтобы
 /// пройти DataDome (TLS/JA3 как у браузера + живая datadome-cookie). Подробности
 /// — в spec 2026-06-10-account-reliability-webview-writes.
+///
+/// The webview is created by the first [send] or [exchangeToken] and, when
+/// [idleTimeout] is set, closed after that long without work. Without an idle
+/// timeout a short-lived token also gets it at once, see [holdSession].
 class WebviewApiExecutor {
   WebviewApiExecutor({
     required Future<JsRunner> Function() createRunner,
@@ -24,6 +28,7 @@ class WebviewApiExecutor {
     Duration warmSettle = const Duration(seconds: 3),
     Duration warmRetryDelay = const Duration(milliseconds: 1500),
     String warmUrl = 'https://soundcloud.com',
+    Duration? idleTimeout = defaultIdleTimeout,
   }) : _createRunner = createRunner,
        _tokenGetter = tokenGetter,
        _clientIdGetter = clientIdGetter,
@@ -34,7 +39,10 @@ class WebviewApiExecutor {
        _warmAttempts = warmAttempts,
        _warmSettle = warmSettle,
        _warmRetryDelay = warmRetryDelay,
-       _warmUrl = warmUrl;
+       _warmUrl = warmUrl,
+       _idleTimeout = idleTimeout;
+
+  static const defaultIdleTimeout = Duration(minutes: 2);
 
   final Future<JsRunner> Function() _createRunner;
   final Future<String?> Function() _tokenGetter;
@@ -48,12 +56,42 @@ class WebviewApiExecutor {
   final Duration _warmRetryDelay;
   final String _warmUrl;
 
+  /// Null keeps the webview open until [dispose]: needed where closing it may
+  /// lose the web session.
+  final Duration? _idleTimeout;
+
   static const _readExpr = 'window.__wfRes';
 
   JsRunner? _runner;
   bool _warm = false;
   bool _disposed = false;
   Future<void> _tail = Future<void>.value();
+  int _queued = 0;
+  Timer? _idle;
+
+  /// Opens the webview right away when [token] is a JWT and this webview is
+  /// never closed (Windows, Linux). Its refresh cookie may have no expiry, and
+  /// then it only lives as long as some webview does: the sign-in window has
+  /// just closed. Does nothing otherwise, and never throws.
+  Future<void> holdSession(String? token) async {
+    if (_idleTimeout != null || !OauthToken.parse(token).isJwt) return;
+    try {
+      await _serialize(() async {
+        if (_disposed) return;
+        try {
+          await _ensureWarm();
+        } catch (e) {
+          // A page that answered but was refused stays: the window is what
+          // holds the session, and the next operation navigates it again.
+          // A dead or hung webview is replaced.
+          if (e is! _PageRefused) await _dropRunner();
+          rethrow;
+        }
+      });
+    } catch (e) {
+      _log.warning('[executor] early open failed: ${e.runtimeType}');
+    }
+  }
 
   /// Выполнить write; вернуть HTTP-статус. Запросы сериализуются.
   Future<int> send({required String method, required String path}) =>
@@ -194,8 +232,10 @@ window.__wfRefresh = null;
 
   Future<void> _ensureRunner() async {
     // Видимостью окна управляет фабрика runner'а (флаг hidden при создании);
-    // здесь только лениво создаём его один раз.
-    _runner ??= await _createRunner();
+    // здесь только лениво создаём его, пока нет живого.
+    if (_runner != null) return;
+    _runner = await _createRunner();
+    _log.info('[executor] webview opened');
   }
 
   Future<void> _ensureWarm() async {
@@ -207,11 +247,15 @@ window.__wfRefresh = null;
     // Дать странице загрузиться и DataDome-challenge поставить cookie — без этой
     // паузы пробы летят раньше, чем сессия готова (спайк ждал ~7с).
     await Future<void>.delayed(_warmSettle);
+    var answered = false;
     for (var i = 0; i < _warmAttempts; i++) {
+      // Signed out meanwhile: give up, so the webview goes away at once.
+      if (_disposed) throw StateError('executor disposed');
       var s = -1; // -1 = проба бросила (окно/сеть не готовы)
       Object? err;
       try {
         s = await _execFetch('GET', '/me');
+        answered = true;
         // status 0 = JS fetch threw (network/CORS/about:blank) — not warm yet.
         // 403 = DataDome ещё не пропускает. Всё прочее (200/401/…) = сессия жива.
         if (s != 403 && s != 0) {
@@ -228,7 +272,8 @@ window.__wfRefresh = null;
       );
       await Future<void>.delayed(_warmRetryDelay);
     }
-    throw StateError('webview warm-up failed (DataDome)');
+    const failure = 'webview warm-up failed (DataDome)';
+    throw answered ? _PageRefused(failure) : StateError(failure);
   }
 
   Future<int> _execFetch(String method, String path) async {
@@ -287,31 +332,37 @@ window.__wfRes = null;
   }
 
   Future<T> _serialize<T>(Future<T> Function() op) {
+    _idle?.cancel();
+    _queued++;
     final run = _tail.then((_) => op());
-    _tail = run.then((_) {}, onError: (_) {});
+    _tail = run.then((_) {}, onError: (_) {}).whenComplete(_armIdle);
     return run;
   }
 
-  /// Best-effort фоновый прогрев (после signIn), чтобы первый лайк не ждал.
-  Future<void> prewarm() async {
-    if (_disposed) return;
-    _log.info('[executor] prewarm started');
-    try {
-      await _serialize(_ensureWarm);
-      _log.info('[executor] prewarm done');
-    } catch (e, st) {
-      _log.warning('[executor] prewarm failed', e, st);
-    }
+  /// Starts the idle countdown once the queue has drained.
+  void _armIdle() {
+    _queued--;
+    final timeout = _idleTimeout;
+    if (timeout == null || _disposed || _queued > 0 || _runner == null) return;
+    _idle = Timer(timeout, () => unawaited(_serialize(_closeIdle)));
+  }
+
+  /// Runs in the queue, so it never cuts an operation off; one that arrives
+  /// meanwhile waits and opens a new webview.
+  Future<void> _closeIdle() async {
+    // Something was queued behind this close: keep the webview for it.
+    if (_runner == null || _queued > 1) return;
+    _log.info('[executor] idle → closing webview');
+    await _dropRunner();
   }
 
   Future<void> dispose() {
     _disposed = true;
-    return _serialize(() async {
-      try {
-        await _runner?.close();
-      } catch (_) {}
-      _runner = null;
-      _warm = false;
-    });
+    return _serialize(_dropRunner);
   }
+}
+
+/// The warm-up ran in a working webview, but the page did not let it through.
+class _PageRefused extends StateError {
+  _PageRefused(super.message);
 }

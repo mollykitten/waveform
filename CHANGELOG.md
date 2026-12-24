@@ -6,6 +6,15 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### changed
+- the hidden soundcloud webview behind likes, reposts and token renewal is now
+  opened when one of them needs it rather than at every startup. on macos it is
+  closed again after two minutes without work. windows and linux keep it open,
+  except after a failed request, because closing it there may lose the web
+  session; for a short-lived token they still open it at sign-in and startup.
+  where it was not open yet, the first like takes a few seconds longer to reach
+  soundcloud. not yet verified against a live account.
+
 ### fixed
 - windows and linux: a stream the player cannot open no longer leaves the track
   hanging at 0:00 and blocks the ones after it. the app tries the next stream,

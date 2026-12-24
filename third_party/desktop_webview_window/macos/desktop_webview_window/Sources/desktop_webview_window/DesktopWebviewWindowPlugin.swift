@@ -52,7 +52,15 @@ public class DesktopWebviewWindowPlugin: NSObject, FlutterPlugin {
         if let w = controller.window {
           w.alphaValue = 0
           w.ignoresMouseEvents = true
-          w.orderFront(nil)
+          // waveform patch: окно создаётся и по требованию, когда приложение
+          // спрятано (Cmd+H). Обычный orderFront вернул бы всё приложение на
+          // экран.
+          if NSApp.isHidden {
+            w.canHide = false
+            w.orderFrontRegardless()
+          } else {
+            w.orderFront(nil)
+          }
         }
       } else {
         controller.showWindow(nil)
