@@ -63,6 +63,14 @@ window.__wavePlay = (url, start) => {
 };
 window.__wavePause = () => { playWanted = false; if (active) active.pause(); };
 window.__waveResume = () => { playWanted = true; if (active) active.play(); };
+window.__waveStop = () => {
+  playWanted = false;
+  const old = active;
+  active = null;
+  if (old) old.pause();
+  state = {event: 'idle', pos: 0};
+  document.getElementById('sc').src = 'about:blank';
+};
 window.__waveSeek = ms => { if (active) active.seekTo(ms); };
 window.__waveVolume = v => { wantVolume = v; if (active) active.setVolume(v); };
 </script>''';
@@ -146,6 +154,12 @@ class SoundcloudWebPlayer {
       // Fall back to the regular audio path and its unavailable notice.
     }
     return null;
+  }
+
+  Future<void> stop() async {
+    try {
+      await _window?.evaluateJavaScript('window.__waveStop(); 0');
+    } catch (_) {}
   }
 
   Future<void> pause() async {

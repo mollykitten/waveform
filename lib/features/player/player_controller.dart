@@ -612,7 +612,7 @@ class PlayerController extends Notifier<PlayerState> {
     final web = _web;
     if (_webActive) {
       _webActive = false;
-      await web?.pause();
+      await web?.stop();
       if (token != _loadToken) return;
     }
     if (track.blocked) {
@@ -626,8 +626,20 @@ class PlayerController extends Notifier<PlayerState> {
       _staleAudioMute?.cancel();
       _loadingToken = token;
       final start = _start ?? Duration.zero;
-      final ok = await web.play(track.permalinkUrl ?? '', start: start);
+      // A normal track may still be on libmpv; stop it before the widget starts.
+      await _engine.stop();
       if (token != _loadToken) return;
+      final ok = await web.play(track.permalinkUrl ?? '', start: start);
+      if (token != _loadToken) {
+        final current = state.track;
+        final stillProtected =
+            current != null &&
+            !current.blocked &&
+            current.streamCandidates.isEmpty &&
+            current.drmStreamCandidates.isNotEmpty;
+        if (!stillProtected) await web.stop();
+        return;
+      }
       if (ok) {
         _webActive = true;
         _startedAt = DateTime.now();

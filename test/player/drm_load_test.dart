@@ -206,6 +206,7 @@ class _FakeWeb extends SoundcloudWebPlayer {
   String? page;
   int seeks = 0;
   bool paused = false;
+  int stops = 0;
   @override
   Future<bool> play(String page, {Duration start = Duration.zero}) async {
     this.page = page;
@@ -214,6 +215,12 @@ class _FakeWeb extends SoundcloudWebPlayer {
 
   @override
   Future<void> pause() async => paused = true;
+  @override
+  Future<void> stop() async {
+    stops++;
+    paused = true;
+  }
+
   @override
   Future<void> resume() async => paused = false;
   @override
@@ -244,6 +251,7 @@ void _webTests() {
       await pumpEventQueue();
       expect(web.page, 'https://soundcloud.com/clarion/cover-me');
       expect(engine.lastLoadedUrl, isNull);
+      expect(engine.stops, greaterThan(0));
       expect(c.read(playerControllerProvider).unplayable, isNull);
       web.onEvent?.call((event: 'progress', pos: 1200));
       await pumpEventQueue();
