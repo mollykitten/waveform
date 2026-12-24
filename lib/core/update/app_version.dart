@@ -1,6 +1,6 @@
 /// Версия приложения. Обновлять синхронно с `version:` в pubspec.yaml
 /// (сверяет тест `update_version_test.dart` и релизный workflow).
-const kAppVersion = '0.7.0';
+const kAppVersion = '0.7.1';
 
 /// Страница релизов: фолбэк, когда автообновление недоступно.
 const kReleasesPageUrl =

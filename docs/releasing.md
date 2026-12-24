@@ -1,6 +1,6 @@
 # cutting a release
 
-the current release is `v0.7.0`; `pubspec.yaml` is `0.7.0+37`. release the reviewed
+the current release is `v0.7.1`; `pubspec.yaml` is `0.7.1+38`. release the reviewed
 main tree without adding backlog features.
 
 ## one-time setup
@@ -149,8 +149,8 @@ libscdrm" copies `macos/Runner/Frameworks/libscdrm.dylib` only when present
 ## candidate checks
 
 1. review the exact candidate diff and confirm `pubspec.yaml` stays at
-   `0.7.0+37` and `kAppVersion` in `lib/core/update/app_version.dart`
-   stays at `0.7.0` so the about screen matches the release. confirm release
+   `0.7.1+38` and `kAppVersion` in `lib/core/update/app_version.dart`
+   stays at `0.7.1` so the about screen matches the release. confirm release
    notes describe the merged scope and outstanding manual checks honestly.
 2. require a clean analyzer, passing flutter tests, and passing worker notifier
    tests on that tree. CI uses flutter 3.41.0 and runs:
@@ -233,7 +233,7 @@ the bounded notarization step requests the apple log when a submission id
 exists. do not retry a red run blindly or assume every notarization error
 means missing credentials.
 
-## tag and publish v0.7.0
+## tag and publish v0.7.1
 
 the date in the changelog must be the actual release date. if it changed, fix it
 through a reviewed PR, require green CI and repeat the main dry run on the
@@ -245,8 +245,8 @@ between verification and tagging.
 git fetch origin main --tags
 git rev-parse origin/main
 # compare this SHA with the successful dry run's headSha before continuing
-git tag v0.7.0 origin/main
-git push origin v0.7.0
+git tag v0.7.1 origin/main
+git push origin v0.7.1
 ```
 
 push only this tag. do not force or replace a published tag. the `v*` push
@@ -254,9 +254,9 @@ starts `release.yml`, which rebuilds the tagged tree, signs/notarizes/staples
 macos, creates the archives and publishes the github release using
 `.github/release_template.md`.
 
-verify the tag run, the macos asset (`waveform-macos-v0.7.0.dmg`), any successful
-windows/linux assets (`waveform-windows-v0.7.0.zip` and
-`waveform-linux-v0.7.0.tar.gz`), and accurate notes at
+verify the tag run, the macos asset (`waveform-macos-v0.7.1.dmg`), any successful
+windows/linux assets (`waveform-windows-v0.7.1.zip` and
+`waveform-linux-v0.7.1.tar.gz`), and accurate notes at
 [github releases](https://github.com/mollykitten/waveform/releases).
 record the tag SHA, run URL, per-platform results, artifact inspection and
 remaining manual validation in the release report. a successful dry run alone

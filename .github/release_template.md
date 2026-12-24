@@ -1,20 +1,16 @@
 <!-- release.yml uses this file as the github release body. -->
 
-## waveform v0.7.0
+## waveform v0.7.1
 
-**lyrics.** press `T` on a playing track. the words follow the song and light up
-one by one where the timing exists, on a page in the colours of the cover. click
-a line to jump there. messy soundcloud names are cleaned up first, then the words
-come from lrclib, or from genius (without timing) when lrclib has none.
+a fix for lyrics that were there but not found:
 
-also:
+- artists written in another alphabet, such as `фортуна⋆812` on soundcloud and
+  `FORTUNA 812` at lrclib and genius, are now recognised.
+- popular songs no longer come back empty from genius.
+- when genius doesn't know a track, its search opens in a window of the app, not
+  in your browser.
 
-- history and stats read past the first 50 plays, stats no longer count the same
-  plays eight times.
-- windows and linux: a stream that cannot be opened is skipped instead of hanging
-  at 0:00.
-- windows: the mouse wheel scrolls less per notch at a display scale below 200%.
-- the hidden soundcloud window behind likes and reposts opens only when needed.
+lyrics are new since 0.7.0: press `T` on a playing track for its lyrics.
 
 see the [changelog](https://github.com/mollykitten/waveform/blob/main/CHANGELOG.md)
 for the full changes.
@@ -23,7 +19,7 @@ for the full changes.
 
 ### macos (12+)
 
-1. download `waveform-macos-v0.7.0.dmg` from the assets below.
+1. download `waveform-macos-v0.7.1.dmg` from the assets below.
 2. open the DMG and drag `Waveform.app` into applications.
 3. open waveform from applications.
 
@@ -36,9 +32,9 @@ later versions arrive through the built-in updater (sparkle).
 
 ### windows (when assets are attached)
 
-1. download `waveform-windows-v0.7.0-setup.exe` and run it. it installs per
+1. download `waveform-windows-v0.7.1-setup.exe` and run it. it installs per
    user, without admin rights, and updates itself through winsparkle.
-2. or download `waveform-windows-v0.7.0.zip`, extract the entire archive and
+2. or download `waveform-windows-v0.7.1.zip`, extract the entire archive and
    run `waveform_app.exe` with the extracted libraries and data beside it
    (no automatic updates).
 
@@ -47,11 +43,11 @@ the exact warning and available actions depend on the machine's policy.
 
 ### linux (when assets are attached)
 
-1. download `waveform-v0.7.0-x86_64.AppImage`, `chmod +x` it and run it.
+1. download `waveform-v0.7.1-x86_64.AppImage`, `chmod +x` it and run it.
    with `appimageupdatetool` installed it updates through zsync; without it
    the app points to this page.
-2. or download `waveform-linux-v0.7.0.tar.gz`, `mkdir -p ~/waveform`,
-   `tar xzf waveform-linux-v0.7.0.tar.gz -C ~/waveform` and run
+2. or download `waveform-linux-v0.7.1.tar.gz`, `mkdir -p ~/waveform`,
+   `tar xzf waveform-linux-v0.7.1.tar.gz -C ~/waveform` and run
    `~/waveform/waveform_app`; keep the bundled libraries and data beside it.
 
 system GTK, webkit2gtk 4.1, libsoup 3 and libmpv runtimes are required;
