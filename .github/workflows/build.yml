@@ -34,7 +34,7 @@ jobs:
         with:
           flutter-version: 3.41.0
           channel: stable
-          cache: true
+          cache: ${{ runner.environment != 'self-hosted' }}
 
       - name: Install dependencies
         run: flutter pub get

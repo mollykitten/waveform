@@ -39,9 +39,12 @@ jobs:
         with:
           flutter-version: 3.41.0
           channel: stable
-          cache: true
+          # our own mac keeps flutter and packages on disk: uploading 2 GB from
+          # home held a release for half an hour
+          cache: ${{ runner.environment != 'self-hosted' }}
 
       - name: Cache pub
+        if: runner.environment != 'self-hosted'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.pub-cache
@@ -49,6 +52,7 @@ jobs:
           restore-keys: pub-macos-
 
       - name: Cache CocoaPods
+        if: runner.environment != 'self-hosted'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
