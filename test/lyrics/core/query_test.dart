@@ -177,4 +177,11 @@ void main() {
       );
     }
   });
+
+  test('capitals and initials', () {
+    expect(parseTrackName('A - Song VISUALIZER', 'x').title, 'Song');
+    final query = parseTrackName('A P. B feat. C - Song p. D', 'x');
+    expect(query.title, 'Song');
+    expect(query.artists, containsAll(['A P. B', 'C']));
+  });
 }

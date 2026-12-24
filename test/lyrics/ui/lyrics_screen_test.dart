@@ -7,8 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:waveform_app/core/lyrics/lyrics.dart';
 import 'package:waveform_app/core/lyrics/lrclib_client.dart';
 import 'package:waveform_app/core/lyrics/lyrics_provider.dart';
+import 'package:waveform_app/core/storage/prefs_store.dart';
 import 'package:waveform_app/features/lyrics/genius_link.dart';
 import 'package:waveform_app/features/lyrics/lyrics_screen.dart';
+import 'package:waveform_app/features/lyrics/lyrics_shift.dart';
 import 'package:waveform_app/features/lyrics/widgets/break_bars.dart';
 import 'package:waveform_app/features/lyrics/widgets/lyrics_page.dart';
 import 'package:waveform_app/features/lyrics/widgets/sung_text.dart';
@@ -52,6 +54,21 @@ final _timed = Lyrics(
       ),
   ],
 );
+
+const _fromGenius = Lyrics(lines: [LyricLine('words of genius')]);
+
+/// Preferences in memory.
+class _Prefs extends PrefsStore {
+  final saved = <String, String>{};
+
+  @override
+  Future<String?> readString(String key) async => saved[key];
+  @override
+  Future<void> writeString(String key, String value) async =>
+      saved[key] = value;
+  @override
+  Future<void> remove(String key) async => saved.remove(key);
+}
 
 void main() {
   final track = sample('one');
@@ -251,7 +268,9 @@ void main() {
     expect(find.text('Search Genius'), findsOneWidget);
   });
 
-  testWidgets('opens the page when Genius has the song', (tester) async {
+  testWidgets('opens the page when Genius does not give the words', (
+    tester,
+  ) async {
     final page = Uri.parse('https://genius.com/right');
     final opened = <Uri>[];
     await open(
@@ -259,6 +278,7 @@ void main() {
       () => null,
       overrides: [
         geniusPageProvider.overrideWith((ref, key) => page),
+        geniusLyricsProvider.overrideWith((ref, key) => throw 'a check'),
         geniusWindowProvider.overrideWithValue((uri) async => opened.add(uri)),
       ],
     );
@@ -312,4 +332,150 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('shows the words of Genius when LRCLIB has none', (tester) async {
+    await open(
+      tester,
+      () => null,
+      overrides: [geniusLyricsProvider.overrideWith((ref, key) => _fromGenius)],
+    );
+    expect(find.text('words of genius'), findsOneWidget);
+    expect(find.text('Genius'), findsOneWidget);
+    expect(find.text('Back to LRCLIB'), findsNothing);
+  });
+
+  testWidgets('wrong words can be swapped for those of Genius', (tester) async {
+    await open(
+      tester,
+      () => const Lyrics(lines: [LyricLine('wrong words')]),
+      overrides: [geniusLyricsProvider.overrideWith((ref, key) => _fromGenius)],
+    );
+    await tester.tap(find.text('Try Genius'));
+    await settlePage(tester);
+    expect(find.text('words of genius'), findsOneWidget);
+
+    await tester.tap(find.text('Back to LRCLIB'));
+    await settlePage(tester);
+    expect(find.text('wrong words'), findsOneWidget);
+  });
+
+  testWidgets('words for another length can be moved, and stay so', (
+    tester,
+  ) async {
+    final prefs = _Prefs();
+    final (stage, _) = await open(
+      tester,
+      () => Lyrics(lines: _timed.lines, synced: true, offLength: true),
+      overrides: [lyricsShiftStoreProvider.overrideWithValue(prefs)],
+    );
+    stage.player.tick(const Duration(seconds: 4 * 20 + 5));
+    await settlePage(tester);
+    expect(lit(tester), 'made up line 20');
+
+    // Line 20 starts at 84 s, now at 85.5 s.
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.bySemanticsLabel('Words later'));
+      await settlePage(tester);
+    }
+    expect(find.text('1.5 s later'), findsOneWidget);
+    expect(lit(tester), 'made up line 19');
+    expect(prefs.saved, {'lyricsShift.one': '1500'});
+
+    await tester.tap(find.text('made up line 20'));
+    await settlePage(tester);
+    final fraction = 85500 / track.durationMs;
+    expect(stage.player.calls.last, 'seek ${fraction.toStringAsFixed(2)}');
+
+    await tester.tap(find.text('1.5 s later'));
+    await settlePage(tester);
+    expect(find.text('As written'), findsOneWidget);
+    expect(prefs.saved, isEmpty);
+  });
+
+  testWidgets('a remembered shift comes back', (tester) async {
+    final prefs = _Prefs()..saved['lyricsShift.one'] = '-2000';
+    await open(
+      tester,
+      () => Lyrics(lines: _timed.lines, synced: true, offLength: true),
+      overrides: [lyricsShiftStoreProvider.overrideWithValue(prefs)],
+    );
+    expect(find.text('2 s earlier'), findsOneWidget);
+  });
+
+  testWidgets('exact timings have nothing to move', (tester) async {
+    await open(tester, () => _timed);
+    expect(find.bySemanticsLabel('Words later'), findsNothing);
+  });
+
+  testWidgets('Genius can be asked again after a failure', (tester) async {
+    var asked = 0;
+    final opened = <Uri>[];
+    await open(
+      tester,
+      () => const Lyrics(lines: [LyricLine('wrong words')]),
+      overrides: [
+        geniusPageProvider.overrideWith(
+          (ref, key) => Uri.parse('https://genius.com/right'),
+        ),
+        geniusLyricsProvider.overrideWith(
+          (ref, key) async => asked++ == 0 ? throw 'offline' : _fromGenius,
+        ),
+        geniusWindowProvider.overrideWithValue((uri) async => opened.add(uri)),
+      ],
+    );
+    await tester.tap(find.text('Try Genius'));
+    await settlePage(tester);
+    expect(opened, hasLength(1));
+
+    await tester.tap(find.text('Try Genius'));
+    await settlePage(tester);
+    expect(find.text('words of genius'), findsOneWidget);
+    expect(opened, hasLength(1));
+  });
+
+  testWidgets('another track does not leave the asking behind', (tester) async {
+    final answer = Completer<Lyrics?>();
+    final (stage, _) = await open(
+      tester,
+      () => const Lyrics(lines: [LyricLine('wrong words')]),
+      overrides: [
+        geniusLyricsProvider.overrideWith((ref, key) => answer.future),
+      ],
+    );
+    await tester.tap(find.text('Try Genius'));
+    await tester.pump();
+    expect(find.text('Asking Genius…'), findsOneWidget);
+    stage.player.pick(sample('two'));
+    await settlePage(tester);
+    answer.complete(_fromGenius);
+    await settlePage(tester);
+    expect(find.text('wrong words'), findsOneWidget);
+
+    stage.player.pick(track);
+    await settlePage(tester);
+    expect(find.text('Try Genius'), findsOneWidget);
+  });
+
+  testWidgets('a line after the end of the track does not end it', (
+    tester,
+  ) async {
+    final (stage, _) = await open(
+      tester,
+      () => Lyrics(
+        synced: true,
+        offLength: true,
+        lines: [
+          LyricLine(
+            'late',
+            start: Duration(milliseconds: 2 * track.durationMs),
+          ),
+        ],
+      ),
+      overrides: [lyricsShiftStoreProvider.overrideWithValue(_Prefs())],
+    );
+    final before = [...stage.player.calls];
+    await tester.tap(find.text('late'));
+    await settlePage(tester);
+    expect(stage.player.calls, before);
+  });
 }

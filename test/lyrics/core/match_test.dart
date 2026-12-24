@@ -111,7 +111,7 @@ void main() {
     final original = hit('Song', 'A', synced: lrc);
 
     expect(match('Song', 'A', original)!.rank, LyricsRank.lines);
-    expect(match('Song', 'A', original, seconds: 204)!.rank, LyricsRank.plain);
+    expect(match('Song', 'A', original, seconds: 211)!.rank, LyricsRank.plain);
     expect(match('Song (slowed)', 'A', original)!.rank, LyricsRank.plain);
     expect(match('Song', 'A', original, seconds: 0)!.rank, LyricsRank.plain);
   });
@@ -158,5 +158,17 @@ void main() {
     expect(match('Song_1', 'A', freestyle, seconds: 240), isNull);
     expect(match('Song_1 (Demo)', 'A', freestyle), isNull);
     expect(match('Song_1', 'A', hit('Song_10', 'A')), isNull);
+  });
+
+  test('times another length for the user to move, below an exact one', () {
+    final other = hit('Song', 'A', synced: lrc, seconds: 204);
+    final near = match('Song', 'A', other)!;
+    expect(near.rank, LyricsRank.near);
+    expect(near.lyrics.synced && near.lyrics.offLength, isTrue);
+    expect(match('Song (slowed)', 'A', other)!.rank, LyricsRank.plain);
+
+    final exact = hit('Song', 'A', synced: lrc);
+    final best = bestMatch(parseTrackName('Song', 'A'), [other, exact], 200000);
+    expect(best!.lyrics.offLength, isFalse);
   });
 }

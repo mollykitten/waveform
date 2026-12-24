@@ -7,13 +7,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/wave_icons.dart';
 import '../../../app/theme/wave_motion.dart';
+import '../../../app/theme/wave_type.dart';
 import '../../../core/lyrics/lyrics.dart';
 import '../../../shared/models/track.dart';
 import '../../../shared/ui/ui.dart';
 import '../../player/player_controller.dart';
 import '../lyrics_clock.dart';
+import '../lyrics_shift.dart';
 import 'break_bars.dart';
 import 'lyrics_page.dart';
+import 'shift_control.dart';
 import 'sung_text.dart';
 
 /// Lyrics that follow the song. A press on a line plays from there; scrolling
@@ -49,11 +52,19 @@ class _SyncedLyricsState extends ConsumerState<SyncedLyrics>
   int _seeks = 0;
   Size? _size;
 
-  int get _lineNow => widget.lyrics.lineAt(_clock.value + _lead);
+  /// The lyrics as they are timed now.
+  late Lyrics _lyrics;
+
+  int get _lineNow => _lyrics.lineAt(_clock.value + _lead);
 
   @override
   void initState() {
     super.initState();
+    _lyrics = _shiftedBy(
+      widget.lyrics.offLength
+          ? ref.read(lyricsShiftProvider(widget.track.id))
+          : Duration.zero,
+    );
     final player = ref.read(playerControllerProvider);
     _seeks = player.seekVersion;
     _clock = LyricsClock(this, position: player.position)
@@ -91,6 +102,16 @@ class _SyncedLyricsState extends ConsumerState<SyncedLyrics>
       setState(() => _current = _lineNow);
       _reveal(jump: WaveInput.keyboard);
     }
+  }
+
+  Lyrics _shiftedBy(Duration shift) => widget.lyrics.shifted(shift);
+
+  void _onShift(Duration? _, Duration shift) {
+    setState(() {
+      _lyrics = _shiftedBy(shift);
+      _current = _lineNow;
+    });
+    if (_following) _reveal(jump: WaveInput.keyboard);
   }
 
   void _advance() {
@@ -143,10 +164,12 @@ class _SyncedLyricsState extends ConsumerState<SyncedLyrics>
   void _playFrom(LyricLine line) {
     final total = widget.track.durationMs;
     final start = line.start;
-    if (total <= 0 || start == null) return;
+    if (start == null) return;
+    // A longer recording may have lines after the end of this one.
+    if (start.inMilliseconds >= total) return;
     ref
         .read(playerControllerProvider.notifier)
-        .seekFraction(start.inMilliseconds / total);
+        .seekFraction((start.inMilliseconds / total).clamp(0.0, 1.0));
   }
 
   /// Lines wrap differently at another size, which moves the current one.
@@ -161,6 +184,8 @@ class _SyncedLyricsState extends ConsumerState<SyncedLyrics>
   @override
   Widget build(BuildContext context) {
     ref.listen(playerControllerProvider, _onPlayer);
+    final movable = widget.lyrics.offLength;
+    if (movable) ref.listen(lyricsShiftProvider(widget.track.id), _onShift);
     return LayoutBuilder(
       builder: (context, constraints) {
         _onSize(constraints.biggest);
@@ -173,7 +198,16 @@ class _SyncedLyricsState extends ConsumerState<SyncedLyrics>
                   controller: _scroll,
                   footer: widget.footer,
                   children: [
-                    for (final (i, line) in widget.lyrics.lines.indexed)
+                    if (movable)
+                      Padding(
+                        padding: LyricsPage.linePadding,
+                        child: Text(
+                          'Timed for a recording of another length. If the '
+                          'words come early or late, move them with the arrows.',
+                          style: context.type.small,
+                        ),
+                      ),
+                    for (final (i, line) in _lyrics.lines.indexed)
                       RepaintBoundary(
                         key: _keys[i],
                         child: _Line(
@@ -187,6 +221,12 @@ class _SyncedLyricsState extends ConsumerState<SyncedLyrics>
                 ),
               ),
             ),
+            if (movable)
+              Positioned(
+                right: 24,
+                bottom: 20,
+                child: ShiftControl(trackId: widget.track.id),
+              ),
             Positioned(
               left: 0,
               right: 0,

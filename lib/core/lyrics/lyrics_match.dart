@@ -45,7 +45,15 @@ class LrclibHit {
 }
 
 /// How much a match gives, worst first.
-enum LyricsRank { instrumental, plain, lines, words }
+enum LyricsRank {
+  instrumental,
+  plain,
+
+  /// Timed for a recording of another length.
+  near,
+  lines,
+  words,
+}
 
 /// An accepted hit.
 class LyricsMatch {
@@ -67,6 +75,9 @@ class LyricsMatch {
 
 /// The most a length may differ for timings to fit.
 const _timingSlackMs = 3000;
+
+/// The same for timings that the user may have to move.
+const _nearSlackMs = 10000;
 
 /// The same for a hit credited to somebody else.
 const _strangerSlackMs = 2000;
@@ -120,12 +131,18 @@ LyricsMatch? _match(LyricsQuery query, LrclibHit hit, int durationMs) {
     return null;
   }
 
-  final fits =
-      delta <= _timingSlackMs &&
+  final sameVersion =
       query.versions.length == name.versions.length &&
       query.versions.containsAll(name.versions);
   final timed = _timed(hit);
-  if (timed != null && fits) {
+  if (timed != null && sameVersion && delta <= _nearSlackMs) {
+    if (delta > _timingSlackMs) {
+      return LyricsMatch(
+        Lyrics(lines: timed.lines, synced: true, offLength: true),
+        LyricsRank.near,
+        delta,
+      );
+    }
     final words = timed.lines.any((line) => line.words.isNotEmpty);
     return LyricsMatch(
       timed,

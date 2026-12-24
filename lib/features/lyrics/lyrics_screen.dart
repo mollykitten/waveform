@@ -47,16 +47,74 @@ class LyricsScreen extends ConsumerWidget {
   }
 }
 
-class _TrackLyrics extends ConsumerWidget {
+class _TrackLyrics extends ConsumerStatefulWidget {
   const _TrackLyrics({required this.track});
 
   final Track track;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_TrackLyrics> createState() => _TrackLyricsState();
+}
+
+class _TrackLyricsState extends ConsumerState<_TrackLyrics> {
+  /// The track whose words the user wants from Genius instead of LRCLIB.
+  String? _fromGenius;
+
+  /// The track being looked for there.
+  String? _asking;
+
+  /// Stays with LRCLIB until Genius has answered; without an answer the page
+  /// or the search opens.
+  Future<void> _askGenius(Track track) async {
+    if (_asking == track.id) return;
+    setState(() => _asking = track.id);
     final key = LyricsKey.of(track);
-    final state = ref.watch(lyricsProvider(key));
+    // A failure is kept like an answer; pressing again asks again.
+    if (ref.read(geniusPageProvider(key)).hasError) {
+      ref.invalidate(geniusPageProvider(key));
+    }
+    if (ref.read(geniusLyricsProvider(key)).hasError) {
+      ref.invalidate(geniusLyricsProvider(key));
+    }
+    Lyrics? words;
+    try {
+      words = await ref.read(geniusLyricsProvider(key).future);
+    } catch (_) {
+      // Logged by the provider; the page can still be opened.
+    }
+    if (!mounted) return;
+    final here = widget.track.id == track.id;
+    setState(() {
+      if (_asking == track.id) _asking = null;
+      // Without LRCLIB's words the page shows those of Genius by itself.
+      if (here &&
+          words != null &&
+          ref.read(lyricsProvider(key)).value != null) {
+        _fromGenius = track.id;
+      }
+    });
+    if (!here) return;
+    if (words == null) await openGenius(ref, track);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final track = widget.track;
+    final key = LyricsKey.of(track);
+    final genius = _fromGenius == track.id;
+    final state = ref.watch(
+      genius ? geniusLyricsProvider(key) : lyricsProvider(key),
+    );
     void search() => unawaited(openGenius(ref, track));
+    final footer = genius
+        ? _GeniusFooter(
+            onOpen: search,
+            onBack: () => setState(() => _fromGenius = null),
+          )
+        : _Footer(
+            asking: _asking == track.id,
+            onGenius: () => unawaited(_askGenius(track)),
+          );
     final (name, child) = switch (state) {
       // Asking again after a failure keeps the old error next to the loading.
       AsyncValue(isLoading: true) => ('loading', const _Loading()),
@@ -72,7 +130,11 @@ class _TrackLyrics extends ConsumerWidget {
       ),
       AsyncValue(value: null) => (
         'none',
-        _NoLyrics(track: track, onGenius: search),
+        _NoLyrics(
+          track: track,
+          onOpen: search,
+          onAsk: () => unawaited(_askGenius(track)),
+        ),
       ),
       AsyncValue(value: Lyrics(instrumental: true)) => (
         'instrumental',
@@ -85,46 +147,61 @@ class _TrackLyrics extends ConsumerWidget {
       AsyncValue(value: final lyrics?) => (
         'lyrics',
         lyrics.synced
-            ? SyncedLyrics(
-                track: track,
-                lyrics: lyrics,
-                footer: _Footer(onSearch: search),
-              )
-            : _PlainLyrics(
-                lyrics: lyrics,
-                footer: _Footer(onSearch: search),
-              ),
+            ? SyncedLyrics(track: track, lyrics: lyrics, footer: footer)
+            : _PlainLyrics(lyrics: lyrics, footer: footer),
       ),
     };
-    return WaveSwap(id: (track.id, name), fit: StackFit.expand, child: child);
+    return WaveSwap(
+      id: (track.id, name, genius),
+      fit: StackFit.expand,
+      child: child,
+    );
   }
 }
 
-/// Nothing on LRCLIB. Genius is asked only now, and only for the page.
+/// Nothing on LRCLIB, so Genius is asked. If it keeps the words to itself, its
+/// page opens in a window.
 class _NoLyrics extends ConsumerWidget {
-  const _NoLyrics({required this.track, required this.onGenius});
+  const _NoLyrics({
+    required this.track,
+    required this.onOpen,
+    required this.onAsk,
+  });
 
   final Track track;
-  final VoidCallback onGenius;
+
+  /// Opens the page.
+  final VoidCallback onOpen;
+
+  /// Asks for the words again, and opens the page without them.
+  final VoidCallback onAsk;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final page = ref.watch(geniusPageProvider(LyricsKey.of(track)));
-    if (page.isLoading) return const _Loading();
+    final key = LyricsKey.of(track);
+    final words = ref.watch(geniusLyricsProvider(key));
+    if (words.isLoading) return const _Loading();
+    if (words.value case final lyrics?) {
+      return _PlainLyrics(
+        lyrics: lyrics,
+        footer: _GeniusFooter(onOpen: onOpen),
+      );
+    }
+    final page = ref.watch(geniusPageProvider(key));
     return page.value == null
         ? EmptyState(
             icon: WaveIcons.lyrics,
             title: 'No lyrics for this track',
             subtitle: 'Genius may have them. The search opens in your browser.',
             actionLabel: 'Search Genius',
-            onAction: onGenius,
+            onAction: onAsk,
           )
         : EmptyState(
             icon: WaveIcons.lyrics,
             title: 'Genius has this song',
             subtitle: 'Its page opens in a window of its own.',
             actionLabel: 'Read on Genius',
-            onAction: onGenius,
+            onAction: onAsk,
           );
   }
 }
@@ -157,9 +234,54 @@ class _PlainLyrics extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.onSearch});
+  const _Footer({required this.asking, required this.onGenius});
 
-  final VoidCallback onSearch;
+  final bool asking;
+  final VoidCallback onGenius;
+
+  @override
+  Widget build(BuildContext context) => _Credit(
+    source: 'LRCLIB',
+    onSource: () => openExternalUrl('https://lrclib.net'),
+    question: 'Wrong words?',
+    action: asking ? 'Asking Genius…' : 'Try Genius',
+    onAction: onGenius,
+  );
+}
+
+class _GeniusFooter extends StatelessWidget {
+  const _GeniusFooter({required this.onOpen, this.onBack});
+
+  final VoidCallback onOpen;
+
+  /// Null when LRCLIB has nothing to go back to.
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) => _Credit(
+    source: 'Genius',
+    onSource: onOpen,
+    question: onBack == null ? null : 'Not better?',
+    action: 'Back to LRCLIB',
+    onAction: onBack,
+  );
+}
+
+/// Where the words are from, and where else to look.
+class _Credit extends StatelessWidget {
+  const _Credit({
+    required this.source,
+    required this.onSource,
+    required this.question,
+    required this.action,
+    required this.onAction,
+  });
+
+  final String source;
+  final VoidCallback onSource;
+  final String? question;
+  final String action;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -169,14 +291,12 @@ class _Footer extends StatelessWidget {
       runSpacing: 4,
       children: [
         Text('Lyrics from', style: context.type.small),
-        WaveLink(
-          text: 'LRCLIB',
-          style: link,
-          onTap: () => openExternalUrl('https://lrclib.net'),
-        ),
-        const SizedBox(width: 12),
-        Text('Wrong words?', style: context.type.small),
-        WaveLink(text: 'Open Genius', style: link, onTap: onSearch),
+        WaveLink(text: source, style: link, onTap: onSource),
+        if (question case final question?) ...[
+          const SizedBox(width: 12),
+          Text(question, style: context.type.small),
+          WaveLink(text: action, style: link, onTap: onAction),
+        ],
       ],
     );
   }

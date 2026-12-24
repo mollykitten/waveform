@@ -70,3 +70,21 @@ final geniusPageProvider = FutureProvider.family<Uri?, LyricsKey>((
     rethrow;
   }
 }, retry: (_, _) => null);
+
+/// The words from Genius, or null when it doesn't have the track. One search
+/// and one page for a track, kept until the app closes.
+final geniusLyricsProvider = FutureProvider.family<Lyrics?, LyricsKey>((
+  ref,
+  key,
+) async {
+  final pages = ref.watch(geniusPagesProvider);
+  final talker = ref.watch(talkerProvider);
+  final page = await ref.watch(geniusPageProvider(key).future);
+  if (page == null) return null;
+  try {
+    return await pages.read(page);
+  } catch (error, stack) {
+    talker.warning('genius page not read', error, stack);
+    rethrow;
+  }
+}, retry: (_, _) => null);

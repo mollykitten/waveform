@@ -3,17 +3,43 @@ import 'package:flutter/foundation.dart';
 /// The words of a track.
 @immutable
 class Lyrics {
-  const Lyrics({required this.lines, this.synced = false});
+  const Lyrics({
+    required this.lines,
+    this.synced = false,
+    this.offLength = false,
+    this.page,
+  });
 
   /// The track is known and has no words.
-  const Lyrics.instrumental() : lines = const [], synced = false;
+  const Lyrics.instrumental()
+    : lines = const [],
+      synced = false,
+      offLength = false,
+      page = null;
 
   final List<LyricLine> lines;
 
   /// Every line has a [LyricLine.start], in ascending order.
   final bool synced;
 
+  /// Timed for a recording of another length, so all of it may be early or
+  /// late.
+  final bool offLength;
+
+  /// The Genius page the words were read from; null when they are LRCLIB's.
+  final Uri? page;
+
   bool get instrumental => lines.isEmpty;
+
+  /// The same words coming [by] later.
+  Lyrics shifted(Duration by) => by == Duration.zero
+      ? this
+      : Lyrics(
+          lines: [for (final line in lines) line.shifted(by)],
+          synced: synced,
+          offLength: offLength,
+          page: page,
+        );
 
   /// The line being sung at [position], or -1 before the first one.
   int lineAt(Duration position) {
@@ -49,6 +75,21 @@ class LyricLine {
   final List<LyricWord> words;
 
   bool get isBreak => text.isEmpty;
+
+  LyricLine shifted(Duration by) => LyricLine(
+    text,
+    start: start == null ? null : start! + by,
+    end: end == null ? null : end! + by,
+    words: [
+      for (final word in words)
+        LyricWord(
+          from: word.from,
+          to: word.to,
+          start: word.start + by,
+          end: word.end + by,
+        ),
+    ],
+  );
 }
 
 /// A piece of a line, as the range [from] to [to] of its text.

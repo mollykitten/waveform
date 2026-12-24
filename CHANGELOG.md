@@ -9,11 +9,13 @@ All notable changes to Waveform are documented here. Format follows
 ### added
 - lyrics for the playing track (`T`, or the microphone in the top bar), in the
   colours of the cover. timed lyrics follow the song, word by word where the
-  words are timed; click a line to play from there. without timing for this
-  exact version you get plain text you can select. the words come from
+  words are timed; click a line to play from there. when they are timed for a
+  recording of another length, arrows move them earlier or later and the app
+  remembers it. without timing you get plain text you can select. the words come
+  from
   [LRCLIB](https://lrclib.net), which gets the title and artist only while
-  the page is open. if it has nothing, the app looks the song up on genius and
-  opens its page, or a search there when it isn't found.
+  the page is open. if it has nothing, or has the wrong words and you ask, they
+  come from genius. when genius doesn't give the page, it opens in a window.
 
 ### fixed
 - windows and linux: a stream the player cannot open no longer leaves the track

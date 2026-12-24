@@ -1,6 +1,10 @@
+import 'dart:isolate';
+
 import 'package:dio/dio.dart';
 
+import 'genius_page.dart';
 import 'letters.dart';
+import 'lyrics.dart';
 import 'lyrics_key.dart';
 import 'lyrics_match.dart';
 import 'lyrics_query.dart';
@@ -23,6 +27,7 @@ class GeniusPages {
 
   static const _timeout = Duration(seconds: 6);
   static const _maxSearches = 2;
+  static const _userAgent = 'Waveform (desktop music player)';
   static const _search = 'https://api.genius.com/search';
 
   final Dio _dio;
@@ -50,6 +55,23 @@ class GeniusPages {
     }
     return null;
   }
+
+  /// The words on [page]. Throws when Genius doesn't give the page, which it
+  /// may do with a check for robots: that is for the user to pass, in a window.
+  Future<Lyrics?> read(Uri page) async {
+    final response = await _dio.getUri<String>(
+      page,
+      options: Options(
+        responseType: ResponseType.plain,
+        headers: {'User-Agent': _userAgent},
+      ),
+    );
+    return _parseApart(response.data ?? '', page);
+  }
+
+  /// Off the UI thread: a page is some 300 KB. Static, to send nothing else.
+  static Future<Lyrics?> _parseApart(String body, Uri page) =>
+      Isolate.run(() => parseGeniusPage(body, page));
 
   static Uri? _pageOf(Object? body, LyricsQuery query, {bool loose = false}) {
     if (body case {'response': {'hits': final List<Object?> hits}}) {

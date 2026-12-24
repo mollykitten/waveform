@@ -66,14 +66,14 @@ final _vagueVersions = <String, RegExp>{
 };
 
 final _noise = _word(
-  'official|video|audio|lyrics?|visuali[sz]er|free (?:download|dl)|out now|'
+  'official|video|audio|lyrics?|visuali[sSzZ]er|free (?:download|dl)|out now|'
   'premiere|mv|hd|4k|remaster(?:ed)?|explicit|clip|snippet|release',
 );
 
 /// The same outside brackets, where a lone word may belong to the name.
 final _looseNoise = _word(
   '(?:official (?:music |lyric )?|music |lyric )(?:video|audio)|'
-  '(?:official )?visuali[sz]er|video in desc(?:ription)?|free (?:download|dl)[ !]*\$',
+  '(?:official )?visuali[sSzZ]er|video in desc(?:ription)?|free (?:download|dl)[ !]*\$',
 );
 
 /// Capitals only: `Get Out Now` is a name.
@@ -101,9 +101,11 @@ final _hashtag = RegExp(
 );
 final _bracket = RegExp(r'\(([^()\[\]{}]*)\)|\[([^()\[\]{}]*)\]|\{([^{}]*)\}');
 final _producer = _anyCase(
-  '$_start(?:prod(?:\\.|$_end)(?: *by$_end)?|produced by$_end|'
-  '(?<= )p\\. ?(?=\\S)).*',
+  '$_start(?:prod(?:\\.|$_end)(?: *by$_end)?|produced by$_end).*',
 );
+
+/// `Song p. Somebody`. Before a dash it is an initial: `A P. B - Song`.
+final _bareProducer = _anyCase('(?<= )p\\. ?(?=\\S).*');
 final _producerMark = _anyCase('^ *(?:prod$_end|produced by|p\\.)');
 final _featured = _anyCase(
   // `Song +Guest` too, but not `One + Two`.
@@ -261,8 +263,11 @@ List<String> _readSegments(
   raw.add(source.substring(from));
 
   final segments = <String>[];
-  for (var segment in raw) {
+  for (var (i, segment) in raw.indexed) {
     segment = segment.replaceFirst(_producer, ' ');
+    if (i > 0 || raw.length == 1) {
+      segment = segment.replaceFirst(_bareProducer, ' ');
+    }
     final guests = _featured.firstMatch(segment);
     if (guests != null) {
       final names = guests.group(1)!.split('(').first;
