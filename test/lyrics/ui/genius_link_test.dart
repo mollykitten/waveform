@@ -9,6 +9,6 @@ void main() {
       sample('1', title: 'Someone & Co - A Song (prod. X)', artist: 'reposts'),
     );
     expect(Uri.parse(url).host, 'genius.com');
-    expect(Uri.parse(url).queryParameters, {'q': 'Someone & Co A Song'});
+    expect(Uri.parse(url).queryParameters, {'q': 'Someone A Song'});
   });
 }

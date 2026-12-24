@@ -69,6 +69,9 @@ const _timingSlackMs = 3000;
 
 /// The same for a hit credited to somebody else.
 const _strangerSlackMs = 2000;
+
+/// The same for a name that fits only without its brackets.
+const _bareSlackMs = 10000;
 const _unknownDelta = 1 << 30;
 
 /// The best of [hits] for a track of [durationMs], or null.
@@ -107,10 +110,12 @@ LyricsMatch? _match(LyricsQuery query, LrclibHit hit, int durationMs) {
     // `Sky` is a part of `Sky Ferreira`, but not the same person.
     return null;
   }
-  if (!_sameTitle(query, name, {
+  final people = {
     ...hitArtist,
     for (final artist in credited) ...searchTokens(artist),
-  })) {
+  };
+  if (!_sameTitle(query, name, people) &&
+      (delta > _bareSlackMs || !_sameBareTitle(query, name, people))) {
     return null;
   }
 
@@ -155,11 +160,21 @@ Lyrics _plain(LrclibHit hit, Lyrics? timed) {
 }
 
 /// Whether a hit without a length is the very song of [query]: the artist's
-/// whole name, the same title and the same version.
-bool isSameSong(LyricsQuery query, String title, String artist) {
+/// whole name, the same title and the same version. When [loose], one of the
+/// titles may have brackets that the other lacks.
+bool isSameSong(
+  LyricsQuery query,
+  String title,
+  String artist, {
+  bool loose = false,
+}) {
   final name = parseTrackName(title, artist);
   return _namesArtist(query.artists, artist) &&
-      _sameTitle(query, name, searchTokens(artist)) &&
+      (loose ? _sameBareTitle : _sameTitle)(
+        query,
+        name,
+        searchTokens(artist),
+      ) &&
       query.versions.containsAll(name.versions);
 }
 
@@ -196,6 +211,17 @@ bool _sameTitle(LyricsQuery query, LyricsQuery hit, Set<String> artists) {
   }
 
   return _equal(bare(wanted), bare(found));
+}
+
+/// `Song` and `Song (Freestyle)`, but not `Song (A)` and `Song (B)`.
+bool _sameBareTitle(LyricsQuery query, LyricsQuery hit, Set<String> artists) {
+  LyricsQuery bare(LyricsQuery name) => LyricsQuery(
+    title: withoutBrackets(name.title),
+    artists: name.artists,
+    artistPart: name.artistPart,
+  );
+  return _sameTitle(bare(query), hit, artists) ||
+      _sameTitle(query, bare(hit), artists);
 }
 
 bool _equal(Set<String> a, Set<String> b) =>

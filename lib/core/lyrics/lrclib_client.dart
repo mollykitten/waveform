@@ -56,11 +56,15 @@ class LrclibLyrics implements LyricsSource {
     return best?.lyrics;
   }
 
-  Iterable<Map<String, String>> _requests(LyricsQuery query) => [
-    for (final artist in query.artists.take(_maxArtists))
-      {'track_name': query.title, 'artist_name': artist},
-    if (searchTokens(query.title).length >= 3) {'q': query.title},
-  ];
+  Iterable<Map<String, String>> _requests(LyricsQuery query) {
+    // A search for a producer's name in brackets finds nothing.
+    final title = withoutBrackets(query.title);
+    return [
+      for (final artist in query.artists.take(_maxArtists))
+        {'track_name': title, 'artist_name': artist},
+      if (searchTokens(title).length >= 3) {'q': title},
+    ];
+  }
 
   Future<String> _get(Map<String, String> parameters) async {
     final response = await _dio.get<String>(

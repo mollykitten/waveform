@@ -114,4 +114,54 @@ void main() {
     expect(parseTrackName('DJ Set', 'u', durationMs: long).skip, isTrue);
     expect(parseTrackName('summer mix', 'u', durationMs: 200000).skip, isFalse);
   });
+
+  test('reads guests after a plus and several names in an uploader', () {
+    final query = parseTrackName('Song_1(FREESTYLE) +Guest, Other', 'One,Two');
+    expect(query.title, 'Song_1(FREESTYLE)');
+    expect(query.artists, ['One,Two', 'One', 'Two', 'Guest', 'Other']);
+
+    expect(parseTrackName('Song w/ Guest', 'One').artists, ['One', 'Guest']);
+    expect(parseTrackName('One + Two', 'x').title, 'One + Two');
+  });
+
+  test('reads letters picked for their looks', () {
+    for (final (written, plain) in [
+      ('𝖘𝖔𝖓𝖌 𝟙𝟚', 'song 12'),
+      ('ｓｏｎｇ', 'song'),
+      ('ꜱᴏɴɢ', 'song'),
+      ('ⓢⓞⓝⓖ', 'song'),
+      ('ℋℯ𝓁𝓁ℴ', 'Hello'),
+      ('ᴛёʍный ᴨᴩинц', 'тёмный принц'),
+      ('s\u0300\u0301\u0302\u0303ong', 'song'),
+      ('Déjà vu, ещё', 'Déjà vu, ещё'),
+    ]) {
+      expect(parseTrackName(written, 'x').title, plain, reason: written);
+    }
+  });
+
+  test('splits at any dash with a space next to it', () {
+    for (final name in ['A- Song', 'A -Song', 'A ― Song', 'A -- Song']) {
+      final query = parseTrackName(name, 'x');
+      expect(query.artistPart, 'A', reason: name);
+      expect(query.title, 'Song', reason: name);
+    }
+    expect(parseTrackName('Uh-oh', 'x').title, 'Uh-oh');
+  });
+
+  test('drops contacts and a bare producer mark', () {
+    expect(parseTrackName('Song p. Somebody', 'x').title, 'Song');
+    expect(parseTrackName('Song inst: some.body', 'x').title, 'Song');
+  });
+
+  test('drops leftovers around a name', () {
+    for (final name in [
+      'Song **VIDEO IN DESCRIPTION**',
+      'Song *video in desc*',
+      'Song <3',
+    ]) {
+      expect(parseTrackName(name, 'x').title, 'Song', reason: name);
+    }
+    expect(withoutBrackets('Song (x n y)'), 'Song');
+    expect(withoutBrackets('Song (Interlude)'), 'Song (Interlude)');
+  });
 }

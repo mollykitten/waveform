@@ -35,12 +35,16 @@ Map<String, Object?> _hit(
   String title,
   String artist, {
   String url = 'https://genius.com/right',
+  String? everyone,
+  String? state,
 }) => {
   'type': 'song',
   'result': {
     'title': title,
     'url': url,
     'primary_artist': {'name': artist},
+    'artist_names': ?everyone,
+    'lyrics_state': ?state,
   },
 };
 
@@ -79,6 +83,45 @@ void main() {
       _hit('A Song', 'Someone'),
     ], title: 'A Song (slowed)');
     expect(page, isNotNull);
+  });
+
+  test('finds a collaboration under the other artist', () async {
+    for (final everyone in ['Other & Someone', 'Other (Ft. Guest & Someone)']) {
+      final (page, _) = await find([
+        _hit('A Song', 'Other', everyone: everyone),
+      ]);
+      expect(page, isNotNull, reason: everyone);
+    }
+  });
+
+  test('sees through the translations Genius adds', () async {
+    for (final (title, artist) in [
+      ('песня (A Song)', 'Someone'),
+      ('песня', 'кто-то (someone else), Someone & Other'),
+      ('песня (A Song)', 'кто-то (who) (Ft. Someone)'),
+    ]) {
+      final (page, _) = await find([
+        _hit(title, 'x', everyone: artist),
+      ], title: 'песня');
+      expect(page, isNotNull, reason: '$title / $artist');
+    }
+    final (other, _) = await find([_hit('A Song (Interlude)', 'Someone')]);
+    expect(other, isNull);
+  });
+
+  test('searches for the guest when the uploader is unknown', () async {
+    final (_, server) = await find([], title: 'A Song +Guest');
+    expect(
+      [for (final request in server.asked) request.uri.queryParameters['q']],
+      ['Someone A Song', 'Guest A Song'],
+    );
+  });
+
+  test('skips a page without words', () async {
+    final (page, _) = await find([
+      _hit('A Song', 'Someone', state: 'unreleased'),
+    ]);
+    expect(page, isNull);
   });
 
   test('skips what it cannot read and links outside Genius', () async {

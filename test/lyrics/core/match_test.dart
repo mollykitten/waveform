@@ -151,4 +151,12 @@ void main() {
   test('ignores a hit with no words', () {
     expect(match('Song', 'A', hit('Song', 'A', plain: null)), isNull);
   });
+
+  test('brackets may be missing on one side when the length fits', () {
+    final freestyle = hit('Song_1 (Freestyle)', 'A');
+    expect(match('Song_1', 'A', freestyle), isNotNull);
+    expect(match('Song_1', 'A', freestyle, seconds: 240), isNull);
+    expect(match('Song_1 (Demo)', 'A', freestyle), isNull);
+    expect(match('Song_1', 'A', hit('Song_10', 'A')), isNull);
+  });
 }

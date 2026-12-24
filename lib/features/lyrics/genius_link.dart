@@ -9,7 +9,7 @@ import '../../shared/url_share.dart';
 
 /// The Genius search for [track], without the noise of its SoundCloud name.
 String geniusSearchUrl(Track track) => Uri.https('genius.com', '/search', {
-  'q': searchWords(parseTrackName(track.title, track.artist)),
+  'q': searchWords(parseTrackName(track.title, track.artist)).first,
 }).toString();
 
 /// Shows a page of Genius. Replaced in tests, which have no windows.

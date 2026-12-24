@@ -1,3 +1,5 @@
+import 'plain_letters.dart';
+
 /// What to ask a lyrics service about a track with a messy name.
 class LyricsQuery {
   const LyricsQuery({
@@ -57,7 +59,7 @@ final _noise = _word(
 /// The same outside brackets, where a lone word may belong to the name.
 final _looseNoise = _word(
   '(?:official (?:music |lyric )?|music |lyric )(?:video|audio)|'
-  '(?:official )?visuali[sz]er|free (?:download|dl)[ !]*\$',
+  '(?:official )?visuali[sz]er|video in desc(?:ription)?|free (?:download|dl)[ !]*\$',
 );
 
 /// Capitals only: `Get Out Now` is a name.
@@ -72,14 +74,20 @@ const _longMs = 15 * 60 * 1000;
 
 final _decoration = RegExp(
   r'[\p{So}꧁꧂\u{FE00}-\u{FE0F}\u{200B}-\u{200F}\u{1F3FB}-\u{1F3FF}]|'
-  r'(?<!\p{L})[~^*_=|]{2,}|[~^*_=|]{2,}(?!\p{L})',
+  r'(?<!\p{L})[~^*_=|]{2,}|[~^*_=|]{2,}(?!\p{L})|<3+',
   unicode: true,
 );
 final _mention = RegExp(r'(?<![\p{L}\p{N}])@[\p{L}\p{N}_.]+', unicode: true);
+final _contact = RegExp(
+  '$_start(?:inst|insta|ig|tg) *: *[\\p{L}\\p{N}_.]*',
+  caseSensitive: false,
+  unicode: true,
+);
 final _hashtag = RegExp(r'#(?=[\p{N}_]*\p{L})[\p{L}\p{N}_]+', unicode: true);
 final _bracket = RegExp(r'\(([^()\[\]{}]*)\)|\[([^()\[\]{}]*)\]|\{([^{}]*)\}');
 final _producer = RegExp(
-  '$_start(?:prod(?:\\.|$_end)(?: *by$_end)?|produced by$_end).*',
+  '$_start(?:prod(?:\\.|$_end)(?: *by$_end)?|produced by$_end|'
+  '(?<= )p\\. ?(?=\\S)).*',
   caseSensitive: false,
   unicode: true,
 );
@@ -89,7 +97,8 @@ final _producerMark = RegExp(
   unicode: true,
 );
 final _featured = RegExp(
-  '$_start(?:feat|ft)(?:\\.|$_end) *(.+)',
+  // `Song +Guest` too, but not `One + Two`.
+  '$_start(?:(?:(?:feat|ft)(?:\\.|$_end)|w/) *|(?<=[ )])\\+(?=\\p{L}))(.+)',
   caseSensitive: false,
   unicode: true,
 );
@@ -105,7 +114,9 @@ final _versionSegment = RegExp(
   r'version))$',
   caseSensitive: false,
 );
-final _dash = RegExp(r' [-–—] ');
+
+/// A space on one side is enough: `Artist- Song`, `Artist -Song`.
+final _dash = RegExp(r' [-–—−‒―]+ ?| ?[-–—−‒―]+ ');
 final _number = RegExp(r'^\s*\d{1,3}\s*[.)]\s+');
 final _collab = RegExp(
   r' +(?:x|&|\+|w/|feat\.?|ft\.?|vs\.?) +| *, *',
@@ -117,7 +128,7 @@ final _uploaderNoise = RegExp(
   unicode: true,
 );
 final _spaces = RegExp(r'\s+');
-final _edges = RegExp(r'^[\s\-–—|:/,+&.]+|[\s\-–—|:/,+&]+$');
+final _edges = RegExp(r'^[\s\-–—|:/,+&.*]+|[\s\-–—|:/,+&*]+$');
 
 /// Reads a SoundCloud title and uploader into a [LyricsQuery].
 LyricsQuery parseTrackName(
@@ -125,6 +136,8 @@ LyricsQuery parseTrackName(
   String uploader, {
   int durationMs = 0,
 }) {
+  title = plainLetters(title);
+  uploader = plainLetters(uploader);
   final skip =
       _neverSung.hasMatch(title) ||
       (durationMs > _longMs && _longSet.hasMatch(title));
@@ -136,6 +149,7 @@ LyricsQuery parseTrackName(
   final plain = title
       .replaceAll(_decoration, ' ')
       .replaceAll(_mention, ' ')
+      .replaceAll(_contact, ' ')
       .replaceAll(_hashtag, ' ')
       .replaceAll('（', '(')
       .replaceAll('）', ')')
@@ -160,6 +174,7 @@ LyricsQuery parseTrackName(
     artists: _unique([
       if (left != null) ...[left, ...left.split(_collab)],
       owner,
+      ...owner.split(_collab),
       ...featured,
     ]),
     artistPart: left,
@@ -167,6 +182,9 @@ LyricsQuery parseTrackName(
     skip: skip,
   );
 }
+
+/// The people in a credit such as `A, B & C`.
+List<String> splitArtists(String credit) => _unique(credit.split(_collab));
 
 /// Removes bracketed noise, collecting what it says about the track.
 String _readBrackets(
@@ -204,6 +222,24 @@ String _readBrackets(
     text = text.replaceFirst('\u{E000}$i\u{E001}', kept[i]);
   }
   return text;
+}
+
+/// Brackets that tell one song from another of nearly the same name.
+final _partOfName = _word(
+  'interlude|skit|intro|outro|reprise|part|pt|demo|acoustic|version|'
+  'romanized|translation|перевод',
+);
+
+/// [title] without the brackets that were kept, often only a producer's name:
+/// `Song (Freestyle)` is `Song`.
+String withoutBrackets(String title) {
+  final bare = _tidy(
+    title.replaceAllMapped(
+      _bracket,
+      (match) => _partOfName.hasMatch(match.group(0)!) ? match.group(0)! : ' ',
+    ),
+  );
+  return bare.isEmpty ? title : bare;
 }
 
 /// Splits at dashes outside brackets and drops segments that only describe.
