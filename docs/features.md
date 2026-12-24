@@ -17,9 +17,10 @@
 - **true shuffle with history**, previous goes back to what actually played, no repeats inside a cycle
 - **perceptual volume** (cubic taper), so the slider isn't all in the bottom 5 %
 - **real waveforms everywhere**: lists, player, feed and track page show the same soundcloud waveform, cached, with a procedural shape while it loads
-- **screens:** home, feed, my wave, library (likes / playlists / albums / following / history), search, track, artist, playlist, settings, stats
+- **screens:** home, feed, my wave, library (likes / playlists / albums / following / history), search, track, lyrics, artist, playlist, settings, stats
 - **the side column takes the colour of the cover** that is playing. can be turned off
 - **light and dark theme**, follows the system or your choice
+- **lyrics** that follow the song, word by word where the timing exists, in the colours of the cover. click a line to jump there. from [LRCLIB](https://lrclib.net), then genius, asked only when you open the page
 - **stations** from any track or artist
 - **liked / reposted state** synced across rows, player and track page, optimistic +1 with revert if the api says no
 - **soundcloud links open in the app**: copy a `soundcloud.com/…` link and a toast offers to open it, or paste it into ⌘K. `waveform://` is registered on macos

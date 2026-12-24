@@ -7,6 +7,8 @@ import '../features/debug/logs_screen.dart';
 import '../features/feed/feed_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
+import '../features/lyrics/lyrics_screen.dart';
+import '../features/lyrics/open_lyrics.dart';
 import '../features/onboarding/onboarding_gate.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/playlist/playlist_screen.dart';
@@ -145,6 +147,10 @@ final appRouter = GoRouter(
         GoRoute(
           path: '/recommendations',
           pageBuilder: (c, s) => _page(c, s, const RecommendationsScreen()),
+        ),
+        GoRoute(
+          path: lyricsPath,
+          pageBuilder: (c, s) => _page(c, s, const LyricsScreen()),
         ),
         GoRoute(
           path: '/feed',

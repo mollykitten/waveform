@@ -19,6 +19,7 @@ import '../core/recommendations/co_likers_job.dart';
 import '../core/recommendations/listening_providers.dart';
 import '../core/tray/quit_policy.dart';
 import '../core/tray/tray_menu.dart';
+import '../features/lyrics/open_lyrics.dart';
 import '../features/omnibox/omnibox_dropdown.dart';
 import '../features/omnibox/omnibox_providers.dart';
 import '../features/player/player_controller.dart';
@@ -399,6 +400,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                   return null;
                 },
               ),
+              ToggleLyricsIntent: CallbackAction<ToggleLyricsIntent>(
+                onInvoke: (_) {
+                  toggleLyrics(context, ref, widget.location);
+                  return null;
+                },
+              ),
               ShowShortcutsIntent: CallbackAction<ShowShortcutsIntent>(
                 onInvoke: (_) {
                   ref.read(shortcutsOverlayOpenProvider.notifier).open();
@@ -488,6 +495,11 @@ class _AppShellState extends ConsumerState<AppShell> {
         ref.read(queueVisibleProvider) &&
         !ShellLayout.hasRailRoom(MediaQuery.sizeOf(context).width)) {
       ref.read(queueVisibleProvider.notifier).hide();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.escape &&
+        widget.location == lyricsPath) {
+      toggleLyrics(context, ref, widget.location);
       return KeyEventResult.handled;
     }
     if (_chord.armed) {
@@ -595,8 +607,10 @@ class _Frame extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final queueOpen = ref.watch(queueVisibleProvider);
     final wide = ShellLayout.hasRailRoom(MediaQuery.sizeOf(context).width);
-    // My wave takes the whole window into the colours of the cover.
-    final tinted = uri.path == '/recommendations';
+    // My wave and the lyrics take the whole window into the colours of the
+    // cover.
+    final tinted =
+        uri.path == '/recommendations' || uri.path == lyricsPath;
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: Row(

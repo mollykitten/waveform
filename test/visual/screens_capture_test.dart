@@ -37,6 +37,7 @@ const _sizes = [Size(1440, 900), Size(960, 640), Size(1440, 2400)];
 /// Name of the shot and the route that shows it, signed in.
 final _routes = {
   'home': '/',
+  'lyrics': '/lyrics',
   'feed': '/feed',
   'recommendations': '/recommendations',
   'stats': '/stats',

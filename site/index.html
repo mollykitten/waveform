@@ -51,7 +51,7 @@ a:hover { color: #B93C00; }
 .nav a { padding: 12px 0; }
 .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; font-size: 22px; font-weight: 600; color: #FFFFFF; text-decoration: none; }
 .hero-text { padding-top: clamp(32px, 4vw, 56px); text-align: center; }
-@media (max-width: 480px) { .nav { gap: 4px 18px; font-size: 15px; } .brand { font-size: 20px; } .nav a[href="#wave"] { display: none; } }
+@media (max-width: 480px) { .nav { gap: 4px 18px; font-size: 15px; } .brand { font-size: 20px; } .nav a[href="#wave"], .nav a[href="#lyrics"] { display: none; } }
 h1 { font-size: clamp(38px, 5.8vw, 84px); line-height: 1; letter-spacing: -0.04em; font-weight: 700; text-wrap: balance; }
 .lede { margin: 24px auto 0; max-width: 620px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.45; color: var(--tone-mid); }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
@@ -110,6 +110,28 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: 1.05; letter-spacing: -0.
 .band > div { flex: 1 1 420px; }
 .band h2 { font-size: clamp(28px, 3.4vw, 44px); }
 .band p { margin-top: 14px; font-size: 18px; line-height: 1.5; color: var(--tone-mid); }
+.lyrics { --plum: #2D2042; --lit: #F6F0FF; --dim: #8B78B3; --soft: #C6B6E4; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 clamp(24px, 4vw, 64px); padding: 0 0 0 clamp(24px, 5vw, 64px); border-radius: 12px; background: var(--plum); color: var(--lit); overflow: hidden; }
+.lyrics .about { align-self: center; padding: clamp(36px, 5vw, 64px) 0; }
+.lyrics .eyebrow, .lyrics .body { color: var(--soft); }
+.found { margin-top: 28px; }
+.found .now { display: flex; align-items: center; gap: 14px; }
+.found img { flex: none; border-radius: 6px; }
+.found .now p { min-width: 0; font-size: 15px; line-height: 1.4; color: var(--soft); }
+.found code { font-family: inherit; }
+.found s { text-decoration-color: rgba(198, 182, 228, 0.55); }
+.found b { font-weight: 600; color: var(--lit); }
+.sheet { position: relative; height: clamp(400px, 42vw, 540px); overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent); }
+.lines { position: absolute; inset: 0 20px auto 0; transition: translate 620ms var(--ease); }
+.lines p { --sung: 0%; padding: 9px 0; font-size: clamp(25px, 2.9vw, 38px); line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; text-wrap: balance; cursor: pointer; color: var(--dim); }
+.lines p:hover { color: var(--soft); }
+.lines p.now span { color: transparent; background: linear-gradient(90deg, var(--lit) calc(var(--sung) - 4%), var(--dim) calc(var(--sung) + 4%)); -webkit-background-clip: text; background-clip: text; }
+/* Inline, so the light runs on through a wrapped line and not down both rows at once. */
+.lines span { display: inline; -webkit-box-decoration-break: slice; box-decoration-break: slice; }
+@media (max-width: 820px) {
+  .lyrics { grid-template-columns: minmax(0, 1fr); padding: 0 24px; }
+  .lyrics .about { padding-bottom: 20px; }
+  .sheet { height: 340px; }
+}
 .js .rise { opacity: 0; translate: 0 18px; transition: opacity 520ms var(--ease), translate 520ms var(--ease); transition-delay: var(--d, 0ms); }
 .js .rise.in { opacity: 1; translate: 0 0; }
 .js .mix span { scale: 0 1; transform-origin: left; transition: scale 700ms var(--ease); }
@@ -117,6 +139,7 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: 1.05; letter-spacing: -0.
 .js .mix span:nth-child(3) { transition-delay: 240ms; }
 .js .in .mix span, .js .mix.in span { scale: 1 1; }
 @media (prefers-reduced-motion: reduce) {
+  .lines { transition: none; }
   .js .rise, .js .mix span { opacity: 1; translate: none; scale: none; transition: none; }
 }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 40px; padding: 48px 0 56px; font-size: 14px; line-height: 1.5; color: var(--mid); }
@@ -135,6 +158,7 @@ footer nav a { padding: 12px 0; }
         waveform
       </a>
       <a href="#wave">My wave</a>
+      <a href="#lyrics">Lyrics</a>
       <a href="#install">Install</a>
       <a href="https://github.com/mollykitten/waveform">GitHub</a>
     </nav>
@@ -177,7 +201,39 @@ footer nav a { padding: 12px 0; }
       <img class="shot rise" style="--d: 90ms" src="assets/my-wave.webp" width="1800" height="1125" loading="lazy" alt="my wave screen: a pause button inside a flowing ribbon, the playing track below">
     </section>
 
-    <section class="split flip">
+    <section id="lyrics">
+      <div class="lyrics rise">
+        <div class="about">
+          <p class="eyebrow">lyrics</p>
+          <h2>words for tracks spotify doesn't even have</h2>
+          <p class="body">they follow the song and light up one by one where the timing exists. the messy soundcloud name gets cleaned up first, then lrclib is asked, then genius</p>
+          <div class="found">
+            <div class="now">
+              <img src="assets/cover-six.webp" width="56" height="56" loading="lazy" alt="">
+              <p><code><s>(FREE DL)</s> <b>Marta Quill</b> x <b>DJ Lift</b> - <b>sixteen windows</b> <s>[p. orr] #deep</s></code></p>
+            </div>
+          </div>
+        </div>
+        <div class="sheet" id="sheet" role="img" aria-label="lyrics scrolling by, the line being sung lit word by word">
+          <div class="lines" id="lines" aria-hidden="true">
+            <p><span>paper lanterns over the pier</span></p>
+            <p><span>somebody left the radio on</span></p>
+            <p><span>i count the windows going dark</span></p>
+            <p class="now" style="--sung: 58%"><span>one for you and two for the rain</span></p>
+            <p><span>the elevator hums in blue</span></p>
+            <p><span>we never learned the last train home</span></p>
+            <p><span>your jacket keeps the smell of smoke</span></p>
+            <p><span>slow down the city is asleep</span></p>
+            <p><span>hold the light a little longer</span></p>
+            <p><span>nothing here is in a hurry</span></p>
+            <p><span>draw a circle on the water</span></p>
+            <p><span>watch it open watch it go</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="split">
       <img class="shot rise" src="assets/omnibox.webp" width="1800" height="1125" loading="lazy" alt="⌘K palette over the dimmed app with an action, tracks, people and playlists">
       <div class="rise">
         <p class="eyebrow">keyboard</p>
@@ -186,7 +242,7 @@ footer nav a { padding: 12px 0; }
       </div>
     </section>
 
-    <section class="split">
+    <section class="split flip">
       <div class="rise">
         <p class="eyebrow">playback</p>
         <h2>gapless, with the waveform everywhere</h2>
@@ -389,6 +445,46 @@ footer nav a { padding: 12px 0; }
   fit();
   last = performance.now();
   run();
+
+  // The lyrics sing themselves. A click on a line goes there, as in the app.
+  const LINE = 3000, REST = 350, READING = 0.34;
+  const sheet = document.getElementById('sheet');
+  const column = document.getElementById('lines');
+  const lines = [...column.children];
+  let line = 3, began = 0, singing = 0, inView = false;
+
+  const settle = () => {
+    lines.forEach((el, i) => el.classList.toggle('now', i === line));
+    const top = lines[line].offsetTop;
+    column.style.translate = '0 ' + (sheet.clientHeight * READING - top).toFixed(1) + 'px';
+  };
+  const light = (share) => lines[line].style.setProperty('--sung', (-4 + share * 108).toFixed(1) + '%');
+  const goTo = (next, now) => {
+    line = next;
+    began = now;
+    settle();
+    light(still.matches ? 0.58 : 0);
+  };
+  const sing = (now) => {
+    singing = 0;
+    const passed = now - began;
+    light(Math.min(passed / LINE, 1));
+    if (passed > LINE + REST) goTo((line + 1) % lines.length, now);
+    start();
+  };
+  const start = () => {
+    if (!singing && inView && !still.matches) singing = requestAnimationFrame(sing);
+  };
+  lines.forEach((el, i) => el.addEventListener('click', () => goTo(i, performance.now())));
+  new ResizeObserver(settle).observe(sheet);
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    if (inView && !still.matches) goTo(line, performance.now());
+    start();
+  }).observe(sheet);
+  still.addEventListener('change', () => { goTo(line, performance.now()); start(); });
+  document.fonts.ready.then(settle);
+  settle();
 })();
 </script>
 </body>

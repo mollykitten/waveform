@@ -16,6 +16,8 @@ import 'package:waveform_app/core/api/soundcloud_auth.dart';
 import 'package:waveform_app/core/audio/audio_engine.dart';
 import 'package:waveform_app/core/cache/image_cache.dart';
 import 'package:waveform_app/core/log/talker.dart';
+import 'package:waveform_app/core/lyrics/lyrics_provider.dart';
+import 'package:waveform_app/core/lyrics/mock_lyrics.dart';
 import 'package:waveform_app/core/recommendations/models.dart';
 import 'package:waveform_app/core/recommendations/providers.dart';
 import 'package:waveform_app/core/recommendations/wave_sources.dart';
@@ -144,6 +146,26 @@ void main() {
       ),
       currentTrackInWaveProvider.overrideWithValue(true),
     ],
+  );
+
+  // A messy name on purpose: this is what the lyrics have to be found by.
+  capture(
+    'lyrics',
+    (stage) async {
+      await stage.play(nightBus, lineup);
+      appRouter.go('/lyrics');
+    },
+    overrides: [lyricsSourceProvider.overrideWithValue(const ReadmeLyrics())],
+  );
+
+  capture(
+    'lyrics-light',
+    (stage) async {
+      await stage.play(sixteen, lineup);
+      appRouter.go('/lyrics');
+    },
+    theme: ThemeMode.light,
+    overrides: [lyricsSourceProvider.overrideWithValue(const MockLyrics())],
   );
 
   capture('omnibox', (stage) async {

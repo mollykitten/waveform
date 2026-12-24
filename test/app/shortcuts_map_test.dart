@@ -43,6 +43,7 @@ void main() {
     expect(_find(m, LogicalKeyboardKey.keyS, shift: true), isA<ShuffleToggleIntent>());
     expect(_find(m, LogicalKeyboardKey.keyP), isA<NavigateToPlayingIntent>());
     expect(_find(m, LogicalKeyboardKey.keyQ), isA<ToggleQueueIntent>());
+    expect(_find(m, LogicalKeyboardKey.keyT), isA<ToggleLyricsIntent>());
     expect(_find(m, LogicalKeyboardKey.keyH), isA<ShowShortcutsIntent>());
     expect(_find(m, LogicalKeyboardKey.digit3), isA<SeekToPercentIntent>());
   });

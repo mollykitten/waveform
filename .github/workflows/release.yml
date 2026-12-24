@@ -136,11 +136,13 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SHARED_SECRET: ${{ secrets.LASTFM_SHARED_SECRET }}
+          GENIUS_ACCESS_TOKEN: ${{ secrets.GENIUS_ACCESS_TOKEN }}
         run: |
           flutter build macos --release \
             --dart-define=APP_VERSION="$REF_NAME" \
             --dart-define=LASTFM_API_KEY="$LASTFM_API_KEY" \
-            --dart-define=LASTFM_SHARED_SECRET="$LASTFM_SHARED_SECRET"
+            --dart-define=LASTFM_SHARED_SECRET="$LASTFM_SHARED_SECRET" \
+            --dart-define=GENIUS_ACCESS_TOKEN="$GENIUS_ACCESS_TOKEN"
 
       - name: Remove the drm core from the workspace
         if: always()
@@ -375,7 +377,8 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SHARED_SECRET: ${{ secrets.LASTFM_SHARED_SECRET }}
-        run: flutter build windows --release "--dart-define=APP_VERSION=$env:REF_NAME" "--dart-define=LASTFM_API_KEY=$env:LASTFM_API_KEY" "--dart-define=LASTFM_SHARED_SECRET=$env:LASTFM_SHARED_SECRET"
+          GENIUS_ACCESS_TOKEN: ${{ secrets.GENIUS_ACCESS_TOKEN }}
+        run: flutter build windows --release "--dart-define=APP_VERSION=$env:REF_NAME" "--dart-define=LASTFM_API_KEY=$env:LASTFM_API_KEY" "--dart-define=LASTFM_SHARED_SECRET=$env:LASTFM_SHARED_SECRET" "--dart-define=GENIUS_ACCESS_TOKEN=$env:GENIUS_ACCESS_TOKEN"
 
       - name: Verify no widevine profile in build output
         shell: bash
@@ -523,11 +526,13 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SHARED_SECRET: ${{ secrets.LASTFM_SHARED_SECRET }}
+          GENIUS_ACCESS_TOKEN: ${{ secrets.GENIUS_ACCESS_TOKEN }}
         run: |
           flutter build linux --release \
             --dart-define=APP_VERSION="$REF_NAME" \
             --dart-define=LASTFM_API_KEY="$LASTFM_API_KEY" \
-            --dart-define=LASTFM_SHARED_SECRET="$LASTFM_SHARED_SECRET"
+            --dart-define=LASTFM_SHARED_SECRET="$LASTFM_SHARED_SECRET" \
+            --dart-define=GENIUS_ACCESS_TOKEN="$GENIUS_ACCESS_TOKEN"
 
       - name: Verify no widevine profile in build output
         run: tool/check_no_wvd.sh build

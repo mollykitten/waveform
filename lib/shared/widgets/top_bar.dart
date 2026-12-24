@@ -15,7 +15,9 @@ import '../../core/api/feeds.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../core/cache/image_cache.dart';
 import '../../features/auth/login_dialog.dart';
+import '../../features/lyrics/open_lyrics.dart';
 import '../../features/omnibox/omnibox_providers.dart';
+import '../../features/player/player_controller.dart';
 import '../../features/player/widgets/volume_button.dart';
 import '../ui/ui.dart';
 import 'window_controls.dart';
@@ -58,6 +60,7 @@ class TopBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
+                _LyricsButton(location: location),
                 const VolumeButton(),
                 const SizedBox(width: 6),
                 WaveIconButton(
@@ -128,6 +131,33 @@ class _HistoryButtons extends ConsumerWidget {
           onTap: history.next == null ? null : () => goForward(context, ref),
         ),
       ],
+    );
+  }
+}
+
+/// There while a track is in the player.
+class _LyricsButton extends ConsumerWidget {
+  const _LyricsButton({required this.location});
+
+  final String location;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = location == lyricsPath;
+    final playing = ref.watch(
+      playerControllerProvider.select((player) => player.track != null),
+    );
+    if (!playing && !open) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: WaveIconButton(
+        icon: WaveIcons.lyrics,
+        label: open ? 'Close lyrics' : 'Lyrics',
+        size: 18,
+        box: 34,
+        selected: open,
+        onTap: () => toggleLyrics(context, ref, location),
+      ),
     );
   }
 }

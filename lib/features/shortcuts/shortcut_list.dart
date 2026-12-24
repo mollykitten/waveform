@@ -38,6 +38,7 @@ List<ShortcutGroup> shortcutGroups({required bool isMac}) {
         row('Repost', ['R']),
         row('Repeat', [shift, 'L']),
         row('Shuffle', [shift, 'S']),
+        row('Lyrics', ['T']),
         row('Go to the track page', ['P']),
       ],
     ),

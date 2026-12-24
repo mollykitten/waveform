@@ -86,6 +86,10 @@ class ToggleQueueIntent extends Intent {
   const ToggleQueueIntent();
 }
 
+class ToggleLyricsIntent extends Intent {
+  const ToggleLyricsIntent();
+}
+
 class ShowShortcutsIntent extends Intent {
   const ShowShortcutsIntent();
 }
