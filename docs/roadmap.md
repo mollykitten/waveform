@@ -165,3 +165,31 @@ need their own budget and access arrangements.
 - drag between playlists and an always-on-top mini player.
 - official SoundCloud OAuth 2.1 + PKCE if application registration becomes
   available.
+
+## shelved: a web version on wavefor.mx
+
+looked at 2026-12-24, not planned. a browser build is possible only as a
+separate product with its own proxy and without a real sign-in.
+
+- **sign-in.** the desktop app reads `oauth_token` from its own webview. a page
+  on wavefor.mx cannot read soundcloud.com cookies and official OAuth is not
+  available to us, so the choice is a pasted token or no account at all (search,
+  tracks and playlists; no likes, stream or my wave).
+- **api-v2 rejects foreign origins.** checked live: it returns
+  `access-control-allow-origin` for `https://soundcloud.com` and nothing for
+  `https://wavefor.mx`, preflight included. every api call and the `client_id`
+  scrape would go through our worker. that puts user tokens on our server if
+  sign-in is ever added, sends everyone from cloudflare addresses (datadome,
+  rate limits), and moves the legal exposure from the user's machine to our
+  domain.
+- **audio, not verified.** the artwork cdn (`i1.sndcdn.com`) answers with
+  `access-control-allow-origin: *`. the audio cdn was not checked; if it is
+  closed, the stream goes through the proxy too. hls playback in `just_audio`
+  on the web outside safari was not checked against its docs either.
+- **desktop code.** the cheap part: there is no `web/` target, `dart:io` is in
+  28 of 281 files, and tray, window, updater, deep links and the webview login
+  need stubs behind conditional imports. drm over ffi cannot exist on the web.
+
+the realistic shape is an account-less player as a showcase: open a track or
+playlist link, listen, download the desktop app. revisit only after the mobile
+versions, and check the audio cdn first.
