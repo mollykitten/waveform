@@ -387,44 +387,37 @@ class HttpSoundcloudApi implements SoundcloudApi {
   ).mapList((d) => d.toDomain());
 
   @override
-  Future<List<Track>> historyPage({int limit = 50, int offset = 0}) async {
-    final plays = await historyPageWithTime(limit: limit, offset: offset);
-    return [for (final play in plays) play.track];
-  }
+  Future<List<Track>> historyPage({int limit = 50}) => _tryAuthed(
+    () async => [
+      for (final play in (await recentPlaysPage(limit: limit)).plays)
+        play.track,
+    ],
+    () async {
+      // Empty would read as "nothing was ever played".
+      if (_expired) throw const SessionExpiredException();
+      return const <Track>[];
+    },
+  );
 
   @override
-  Future<List<TimedPlay>> historyPageWithTime({
-    int limit = 50,
-    int offset = 0,
-  }) async {
-    return _tryAuthed(
-      () => recentPlaysPage(limit: limit, offset: offset),
-      () async {
-        // Empty would read as "nothing was ever played".
-        if (_expired) throw const SessionExpiredException();
-        return const <TimedPlay>[];
-      },
-    );
-  }
+  Future<PlaysPage> historyPageWithTime({int limit = 50, String? nextHref}) =>
+      recentPlaysPage(limit: limit, nextHref: nextHref);
 
   @override
-  Future<List<TimedPlay>> recentPlaysPage({
-    int limit = 50,
-    int offset = 0,
-  }) async {
+  Future<PlaysPage> recentPlaysPage({int limit = 50, String? nextHref}) async {
     if (_expired) throw const SessionExpiredException();
-    if (!_authed) return const <TimedPlay>[];
-    final data = await _get('/me/play-history/tracks', {
-      'limit': limit,
-      'offset': offset,
-    }, true);
-    return _page(
+    if (!_authed) return (plays: const <TimedPlay>[], nextHref: null);
+    final data = nextHref == null
+        ? await _get('/me/play-history/tracks', {'limit': limit}, true)
+        : await _getUrl(nextHref, true);
+    final page = _page(
       data,
       (j) => (
-        track: TrackDto.fromJson(asMap(j['track'] ?? j)),
+        track: TrackDto.fromJson(asMap(j['track'] ?? j)).toDomain(),
         playedAt: asEpochMs(j['played_at']),
       ),
-    ).mapList((p) => (track: p.track.toDomain(), playedAt: p.playedAt));
+    );
+    return (plays: page.collection, nextHref: page.nextHref);
   }
 
   @override

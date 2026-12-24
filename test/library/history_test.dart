@@ -56,6 +56,9 @@ class _Api extends MockSoundcloudApi {
 
   List<TimedPlay> server;
   Object? failure;
+
+  /// Pages as they are, whatever their length; the link is the index.
+  List<PlaysPage>? scripted;
   final offsets = <int>[];
   final asked = <List<String>>[];
   final gone = <String>{};
@@ -66,15 +69,14 @@ class _Api extends MockSoundcloudApi {
   Completer<void>? later;
 
   @override
-  Future<List<TimedPlay>> recentPlaysPage({
-    int limit = 50,
-    int offset = 0,
-  }) async {
+  Future<PlaysPage> recentPlaysPage({int limit = 50, String? nextHref}) async {
+    final offset = int.parse(nextHref ?? '0');
     offsets.add(offset);
     await gate?.future;
     if (offset > 0) await later?.future;
     if (failure case final error?) throw error;
-    return server.skip(offset).take(limit).toList();
+    if (scripted case final pages?) return pages[offset];
+    return mockPlaysPage(server, limit: limit, nextHref: nextHref);
   }
 
   @override
@@ -227,9 +229,37 @@ void main() {
     expect(stage.ids, hasLength(71));
     expect(stage.ids.indexOf('t100'), 65);
 
+    expect(stage.state.hasMore, isFalse);
+    expect(api.offsets, [0, 50]);
+  });
+
+  test('a short page with a link is not the end', () async {
+    final plays = [for (var i = 0; i < 98; i++) _server(i, i + 1)];
+    final api = _Api()
+      ..scripted = [
+        (plays: plays.sublist(0, 48), nextHref: '1'),
+        (plays: const [], nextHref: '2'),
+        (plays: plays.sublist(48), nextHref: null),
+      ];
+    final stage = _Stage(api);
+    await stage.open();
+    while (stage.state.hasMore) {
+      await stage.history.loadNext();
+    }
+    expect(stage.ids, hasLength(98));
+    expect(api.offsets, [0, 1, 2]);
+  });
+
+  test('links that go in circles come to an end', () async {
+    final page = [for (var i = 0; i < 50; i++) _server(i, i + 1)];
+    final api = _Api()
+      ..scripted = [(plays: page, nextHref: '1'), (plays: page, nextHref: '1')];
+    final stage = _Stage(api);
+    await stage.open();
     await stage.history.loadNext();
     expect(stage.state.hasMore, isFalse);
-    expect(api.offsets, [0, 50, 100]);
+    expect(stage.ids, hasLength(50));
+    expect(api.offsets, [0, 1]);
   });
 
   test('local plays alone are shown page by page too', () async {

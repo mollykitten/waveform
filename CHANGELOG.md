@@ -10,6 +10,16 @@ All notable changes to Waveform are documented here. Format follows
 - windows and linux: a stream the player cannot open no longer leaves the track
   hanging at 0:00 and blocks the ones after it. the app tries the next stream,
   then skips the track and says so.
+- history and stats read past the first 50 plays: soundcloud ignores page
+  numbers, so history stopped there and stats counted the same 50 plays eight
+  times (#146). stats that could not be loaded say so instead of showing none.
+- windows: one notch of the mouse wheel scrolls as far as on linux. that is
+  about half of what it was at a display scale of 100%, less of a change at 150%
+  (#140).
+- the sidebar and the likes page show the same number of likes. tracks removed
+  from soundcloud are not counted (#144).
+- "1 year ago" instead of "1 years ago", and the same for every other unit
+  (#143).
 
 ## [0.6.1] — 2026-12-23
 

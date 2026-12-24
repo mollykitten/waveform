@@ -7,7 +7,7 @@ import 'listening_heatmap.dart';
 import 'providers.dart';
 import 'soundcloud_api.dart';
 
-/// Размер страницы и максимум страниц, которые тянем из play-history.
+/// Размер страницы и сколько полных страниц play-history входит в выборку.
 const statsPageSize = 50;
 const statsMaxPages = 8;
 
@@ -43,8 +43,7 @@ class ListeningStats {
   /// Одна из следующих страниц не загрузилась: данные неполные.
   final bool partial;
 
-  /// Выборка достигла лимита; более старые записи могут быть, а могут и нет
-  /// (следующую страницу не запрашивали).
+  /// Выборка достигла лимита, а записи старше ещё есть.
   final bool capped;
 
   /// Максимум записей в выборке.
@@ -68,28 +67,41 @@ final statsProvider = FutureProvider<ListeningStats>(
 
 /// Сбой первой страницы пробрасывается (экран покажет ошибку с retry), сбой
 /// следующих — отдаёт уже собранное с `partial: true`.
+///
+/// Страницы идут по `next_href`, и короткая страница — ещё не конец. Повтор
+/// уже прочитанной записи (тот же трек в то же время) не считается дважды.
 Future<ListeningStats> loadListeningStats(SoundcloudApi api, Talker log) async {
+  const limit = ListeningStats.sampleLimit;
   final all = <TimedPlay>[];
+  final known = <(String, DateTime)>{};
+  final asked = <String?>{};
+  String? next;
   var partial = false;
-  var capped = false;
-  for (var i = 0; i < statsMaxPages; i++) {
+  // Pages come short, so the sample may take more of them than it would full.
+  for (var i = 0; i < statsMaxPages * 2 && asked.add(next); i++) {
     try {
       final page = await api.historyPageWithTime(
         limit: statsPageSize,
-        offset: i * statsPageSize,
+        nextHref: next,
       );
-      if (page.isEmpty) break;
-      all.addAll(page);
-      if (page.length < statsPageSize) break;
-      capped = i == statsMaxPages - 1;
+      next = page.nextHref;
+      for (final play in page.plays) {
+        final at = play.playedAt;
+        if (at == null || known.add((play.track.id, at))) all.add(play);
+      }
     } catch (e, st) {
       log.warning('stats: page $i failed', e, st);
       if (i == 0) rethrow;
       partial = true;
       break;
     }
+    if (next == null || all.length >= limit) break;
   }
-  return _aggregate(all, partial: partial, capped: capped);
+  return _aggregate(
+    all.take(limit).toList(),
+    partial: partial,
+    capped: all.length > limit || (all.length == limit && next != null),
+  );
 }
 
 ListeningStats _aggregate(

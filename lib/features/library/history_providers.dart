@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/providers.dart';
@@ -46,13 +45,15 @@ class HistoryController extends Notifier<HistoryState> {
   Future<void>? _more;
 
   var _server = <HistoryPlay>[];
-  int _offset = 0;
+
+  /// The link to the next page, `null` for the first one.
+  String? _next;
   bool _serverDone = false;
   bool _initial = true;
   Object? _error;
 
-  /// The ids of the last page, to tell a server that ignores the offset.
-  Set<HistoryPlay> _lastPage = const {};
+  /// The links followed so far, to stop at a server that goes in circles.
+  final _followed = <String>{};
 
   /// Set while titles of some plays could not be read.
   Object? _tracksError;
@@ -89,11 +90,9 @@ class HistoryController extends Notifier<HistoryState> {
     _work = Future.value();
     _more = null;
     _server = [];
-    _offset = 0;
-    _serverDone = false;
+    _startOver();
     _initial = true;
     _error = null;
-    _lastPage = const {};
     _tracksError = null;
     _identity = null;
     _stored = {};
@@ -101,6 +100,12 @@ class HistoryController extends Notifier<HistoryState> {
     _missing.clear();
     _window = _pageSize;
     _total = 0;
+  }
+
+  void _startOver() {
+    _next = null;
+    _followed.clear();
+    _serverDone = false;
   }
 
   bool _current(int gen) {
@@ -170,24 +175,21 @@ class HistoryController extends Notifier<HistoryState> {
     try {
       final page = await ref
           .read(soundcloudApiProvider)
-          .recentPlaysPage(limit: _pageSize, offset: _offset);
+          .recentPlaysPage(limit: _pageSize, nextHref: _next);
       if (!_current(gen)) return;
-      final fresh = _take(page);
-      _server = [..._server, ...fresh];
-      _offset += _pageSize;
-      // A page of known plays is not the end: newer ones push the older down
-      // the offsets. The same page twice is a server that ignores them.
-      final keys = {for (final play in page) _key(play)};
-      _serverDone =
-          page.isEmpty || (fresh.isEmpty && setEquals(keys, _lastPage));
-      _lastPage = keys;
+      _server = [..._server, ..._take(page.plays)];
+      _follow(page.nextHref);
       _error = null;
     } catch (e) {
       if (_current(gen)) _error = e;
     }
   }
 
-  HistoryPlay _key(TimedPlay play) => (id: play.track.id, at: play.playedAt);
+  /// Only a missing link is the end: a page may come short, or empty.
+  void _follow(String? next) {
+    _next = next;
+    _serverDone = next == null || !_followed.add(next);
+  }
 
   /// The plays of [page] that are not listed yet; keeps their tracks.
   List<HistoryPlay> _take(List<TimedPlay> page) {
@@ -203,8 +205,7 @@ class HistoryController extends Notifier<HistoryState> {
   Future<void> refresh() => _enqueue((gen) async {
     _missing.clear();
     if (_server.isEmpty) {
-      _offset = 0;
-      _serverDone = false;
+      _startOver();
       await _readPage(gen);
     } else {
       await _readHead(gen);
@@ -221,12 +222,14 @@ class HistoryController extends Notifier<HistoryState> {
           .read(soundcloudApiProvider)
           .recentPlaysPage(limit: _pageSize);
       if (!_current(gen)) return;
-      final fresh = _take(page);
+      final fresh = _take(page.plays);
       // Nothing in common: plays are missing in between, so start over.
-      if (fresh.length == page.length && page.length == _pageSize) {
+      if (fresh.isNotEmpty &&
+          fresh.length == page.plays.length &&
+          page.nextHref != null) {
         _server = fresh;
-        _offset = _pageSize;
-        _serverDone = false;
+        _startOver();
+        _follow(page.nextHref);
       } else {
         _server = [...fresh, ..._server];
       }

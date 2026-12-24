@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/api/feeds.dart';
+import '../../core/api/me_likes.dart';
 import '../../core/api/soundcloud_auth.dart';
 import '../../features/player/widgets/sidebar_player.dart';
 import '../../shared/format.dart';
@@ -103,6 +104,17 @@ class _Navigation extends ConsumerWidget {
       authControllerProvider.select((auth) => auth.isAuthenticated),
     );
     final me = signedIn ? ref.watch(railProvider).asData?.value.me : null;
+    // The profile also counts likes that can no longer be read. Once the list
+    // was read to the end, its length is what the likes page says too.
+    final likesRead = signedIn
+        ? ref.watch(
+            meLikesPagedProvider.select(
+              (likes) => likes.hasMore || likes.error != null
+                  ? null
+                  : likes.tracks.length,
+            ),
+          )
+        : null;
     final tall =
         MediaQuery.sizeOf(context).height >= ShellLayout.playlistsBreakpoint;
     final playlists = signedIn && tall
@@ -137,7 +149,7 @@ class _Navigation extends ConsumerWidget {
         page('/recommendations', 'My wave', WaveIcons.wave),
         page('/stats', 'Stats', WaveIcons.stats),
         const _Heading('Library'),
-        library('likes', 'Likes', WaveIcons.heart, me?.likesCount),
+        library('likes', 'Likes', WaveIcons.heart, likesRead ?? me?.likesCount),
         library(
           'playlists',
           'Playlists',

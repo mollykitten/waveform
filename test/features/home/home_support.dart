@@ -206,16 +206,14 @@ class HomeApi extends MockSoundcloudApi {
       empty ? <Track>[] : [songs[0], songs[1], songs[0], ...songs];
 
   @override
-  Future<List<TimedPlay>> recentPlaysPage({
-    int limit = 50,
-    int offset = 0,
-  }) async {
+  Future<PlaysPage> recentPlaysPage({int limit = 50, String? nextHref}) async {
     await gate?.future;
     if (failing || failingPlays) throw StateError('offline');
-    return [
-      for (final track in _played.skip(offset).take(limit))
-        (track: track, playedAt: null),
-    ];
+    return mockPlaysPage(
+      [for (final track in _played) (track: track, playedAt: null)],
+      limit: limit,
+      nextHref: nextHref,
+    );
   }
 
   @override

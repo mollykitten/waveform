@@ -23,22 +23,27 @@ class _Api extends MockSoundcloudApi {
   Completer<void>? gate;
 
   @override
-  Future<List<TimedPlay>> historyPageWithTime({
+  Future<PlaysPage> historyPageWithTime({
     int limit = 50,
-    int offset = 0,
+    String? nextHref,
   }) async {
     calls++;
     await gate?.future;
+    final offset = int.parse(nextHref ?? '0');
     if (failFrom case final from? when offset >= from) {
       throw StateError('offline');
     }
-    return [
-      for (var i = offset; i < plays && i < offset + limit; i++)
-        (
-          track: like(i % 30, artist: i % 3 == 0 ? 'Jun Arai' : artist),
-          playedAt: DateTime(2026, 12, 14, i % 24),
-        ),
-    ];
+    return mockPlaysPage(
+      [
+        for (var i = 0; i < plays; i++)
+          (
+            track: like(i % 30, artist: i % 3 == 0 ? 'Jun Arai' : artist),
+            playedAt: DateTime(2026, 12, 14, i % 24, 0, i),
+          ),
+      ],
+      limit: limit,
+      nextHref: nextHref,
+    );
   }
 }
 
