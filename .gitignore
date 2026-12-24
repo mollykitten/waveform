@@ -63,3 +63,6 @@ assets/widevine/*.wvd
 
 # optional drm core, built in ci from a private repo
 macos/Runner/Frameworks/libscdrm.dylib
+
+# cloudflare wrangler cache
+.wrangler/

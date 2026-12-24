@@ -4,7 +4,7 @@
 
 <h1 align="center">waveform</h1>
 
-<p align="center">a keyboard-first soundcloud client for desktop<br/>flutter, macos / windows / linux</p>
+<p align="center">a keyboard-first soundcloud client for desktop<br/>flutter, macos / windows / linux<br/><a href="https://wavefor.mx"><b>wavefor.mx</b></a></p>
 
 <p align="center">
   <a href="https://github.com/mollykitten/waveform/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mollykitten/waveform/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="screenshots/track-page.png" alt="track page: a wide waveform with comment avatars, the cover on the right, comments with timecodes below and the sidebar tinted by the cover" width="100%" />
+  <img src="screenshots/showcase/hero.png" alt="two waveform windows: the home screen in the light theme behind, and in front a track page with a wide waveform, comment avatars, the cover, comments with timecodes and a sidebar tinted by the cover" width="100%" />
 </p>
 
 web soundcloud is fine, tabs are not
@@ -31,7 +31,7 @@ desktop clients for it either don't exist or they're electron wrapped around the
 > daily-driver loop works on macos, windows and linux build too but i test them less. the api is unofficial so rough edges stay. everything else in [`CHANGELOG.md`](CHANGELOG.md)
 
 <p align="center">
-  <img src="screenshots/my-wave.png" alt="my wave screen: a pause button inside a flowing ribbon, the playing track below, everything tinted by its cover" width="100%" />
+  <img src="screenshots/showcase/my-wave.png" alt="my wave screen: a pause button inside a flowing ribbon, the playing track below, everything tinted by its cover" width="100%" />
 </p>
 
 ### how my wave works
@@ -56,12 +56,16 @@ tracks you can't play are dropped before they reach the queue, and the wave keep
 - **local stats.** top artists, genres and hours from your last 400 plays, counted on your machine
 
 <p align="center">
-  <img src="screenshots/omnibox.png" alt="⌘K palette over the dimmed app with an action, tracks, people and playlists for the typed text" width="100%" />
+  <img src="screenshots/showcase/palette.png" alt="⌘K palette over the dimmed app with an action, tracks, people and playlists for the typed text" width="100%" />
+</p>
+
+<p align="center">
+  <img src="screenshots/showcase/tour.png" alt="four screens: likes as a list with a waveform in every row, a playlist with the queue open, listening stats with a heatmap, and the home screen in the light theme" width="100%" />
 </p>
 
 ## install
 
-builds are attached to every [github release](https://github.com/mollykitten/waveform/releases/latest). test builds and news go to telegram first: **[t.me/waveformsc](https://t.me/waveformsc)**
+builds are attached to every [github release](https://github.com/mollykitten/waveform/releases/latest), and [wavefor.mx](https://wavefor.mx) points at the latest one. test builds and news go to telegram first: **[t.me/waveformsc](https://t.me/waveformsc)**
 
 - **macos** (12+): grab the `.dmg`, drag into applications. signed and notarized
 - **windows:** grab the `-setup.exe` (per-user, no admin rights, start menu entry, uninstaller; updates itself). smartscreen asks once (no ev cert yet). a portable `.zip` is there too

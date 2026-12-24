@@ -4,427 +4,391 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Waveform: a SoundCloud client for macOS, Windows and Linux</title>
-<meta name="description" content="Waveform is a free, open-source SoundCloud client for macOS, Windows and Linux. Gapless playback, a ⌘K palette, media keys and Last.fm scrobbling.">
-<meta name="theme-color" content="#0A0A0A">
+<meta name="description" content="Waveform is a free, open-source SoundCloud client for macOS, Windows and Linux. Keyboard-first, gapless playback, an endless wave of new tracks, dark and light.">
+<meta name="theme-color" content="#154343">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Waveform: SoundCloud on your desktop">
+<meta property="og:title" content="Waveform: SoundCloud, but it's an app">
 <meta property="og:description" content="A free, open-source SoundCloud client for macOS, Windows and Linux, run from the keyboard.">
-<meta property="og:image" content="/assets/og.png">
+<meta property="og:url" content="https://wavefor.mx/">
+<meta property="og:image" content="https://wavefor.mx/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="waveform: soundcloud, but it's an app. the home screen in the light theme">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="canonical" href="https://wavefor.mx/">
+<link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300..800&display=swap" rel="stylesheet">
 <style>
-/* Dark only, per the Waveform design contract (light theme comes with the app's). */
+/* Light page under a hero in the cover tone. Colours follow docs/design.md. */
 :root {
-  --bg: #0A0A0A; --surface: #111111; --surface2: #1A1A1A;
-  --border: #2A2A2A; --wave-dim: #3A3A3A;
-  --text-hi: #F5F5F5; --text-mid: #8F8F8F; --text-low: #6B6B6B;
-  --acid: #FF5500; --acid-hover: #FF6A1F;
-  --r: 3px; --hair: 0.5px;
-  --sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --bg: #FFFFFF; --surface: #F1F2F4; --line: #DFE2E5;
+  --hi: #17191B; --mid: #5B6269; --accent: #F04E00;
+  --tone: #154343; --tone-hi: #ECF8F8; --tone-mid: #B5D6D3; --tone-low: #7DB5B0;
+  --gutter: clamp(20px, 5vw, 80px);
+  --wave-h: clamp(260px, 44vw, 600px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 * { box-sizing: border-box; }
-html { background: var(--bg); -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; background: var(--bg); color: var(--text-hi);
-  font: 400 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased;
-}
-a { color: inherit; text-decoration: none; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; font-family: Geologica, system-ui, sans-serif; background: var(--bg); color: var(--hi); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
 img { display: block; max-width: 100%; height: auto; }
-.mono { font-family: var(--mono); }
-.wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
-:focus-visible { outline: 1.5px solid var(--acid); outline-offset: 3px; border-radius: var(--r); }
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-  padding: 0 20px; border-radius: var(--r); font: 600 14px var(--sans); white-space: nowrap;
-  border: var(--hair) solid var(--border); background: var(--surface);
-  transition: transform .16s cubic-bezier(.16, 1, .3, 1), background .15s;
-}
-.btn:hover { background: var(--surface2); }
-.btn:active { transform: scale(.98); }
-.btn-acid { background: var(--acid); border-color: var(--acid); color: #0A0A0A; }
-.btn-acid:hover { background: var(--acid-hover); }
-
-/* nav */
-.nav { border-bottom: var(--hair) solid var(--border); }
-.nav .wrap { display: flex; align-items: center; gap: 12px; height: 64px; }
-.brand { display: flex; align-items: center; gap: 10px; font: 700 17px var(--mono); letter-spacing: -.02em; margin-right: auto; }
-.brand svg { width: 18px; height: 18px; }
-.nav .btn { min-height: 36px; padding: 0 14px; font-size: 13px; }
+a { color: inherit; }
+a:hover { color: #B93C00; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1200px; margin: 0 auto; }
+.pad { padding: 0 var(--gutter); }
 
 /* hero */
-.hero { padding-top: 80px; }
-h1 { font: 700 clamp(40px, 5.4vw, 72px)/1.04 var(--sans); letter-spacing: -.04em; margin: 0; max-width: 26ch; }
-.hero-copy { display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: center; justify-content: space-between; margin-top: 28px; }
-.hero p { margin: 0; font-size: 18px; color: var(--text-mid); max-width: 30em; }
-.cta { display: flex; flex-wrap: wrap; gap: 10px; }
-.hero { overflow-x: clip; }
-.stage { position: relative; margin-top: 96px; }
-.horizon {
-  position: absolute; left: 50%; top: -72px; width: 100vw; height: 280px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 3px; padding: 0 12px; pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-}
-.horizon i { flex: 1 1 0; min-width: 0; border-radius: 1px; background: #191919; }
-.horizon i.on { background: #3D1D0D; }
-.hero-shot { position: relative; }
-.player {
-  position: relative; display: flex; align-items: center; gap: 16px;
-  width: min(920px, calc(100% - 48px)); margin: calc(-5.7% - 36px) auto 0; padding: 14px 20px 14px 14px;
-  background: rgba(17, 17, 17, .78); border: var(--hair) solid var(--border); border-radius: var(--r);
-  -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 48px rgba(0, 0, 0, .5);
-}
-.player .wave { flex: 1 1 0; min-width: 0; height: 48px; }
-.player-label { display: flex; flex-direction: column; font: 500 12px/1.4 var(--mono); color: var(--text-mid); white-space: nowrap; }
-.player-label span { color: var(--text-low); font-weight: 400; }
+.hero { background: var(--tone); color: var(--tone-hi); overflow: hidden; }
+.hero .nav a:hover { color: #FFFFFF; }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 22px 0; font-size: 16px; }
+.nav a { padding: 12px 0; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; font-size: 22px; font-weight: 600; color: #FFFFFF; text-decoration: none; }
+.hero-text { padding-top: clamp(32px, 4vw, 56px); text-align: center; }
+@media (max-width: 480px) { .nav { gap: 4px 18px; font-size: 15px; } .brand { font-size: 20px; } .nav a[href="#wave"] { display: none; } }
+h1 { font-size: clamp(38px, 5.8vw, 84px); line-height: 1; letter-spacing: -0.04em; font-weight: 700; text-wrap: balance; }
+.lede { margin: 24px auto 0; max-width: 620px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.45; color: var(--tone-mid); }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+.btn { display: inline-flex; align-items: center; height: 54px; padding: 0 28px; border-radius: 27px; font-size: 17px; font-weight: 600; text-decoration: none; background: var(--tone-hi); color: var(--hi); transition: transform 120ms ease-out; }
+.btn:hover { color: var(--hi); background: #FFFFFF; }
+.btn:active { transform: scale(0.97); }
+.btn.quiet { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; font-weight: 500; }
+.btn.quiet:hover { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
+.fine { margin-top: 16px; font-size: 14px; color: var(--tone-mid); }
+.pill { display: inline-flex; align-items: center; gap: 10px; height: 36px; margin-bottom: 28px; padding: 0 14px 0 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.1); color: var(--tone-hi); font-size: 14px; font-weight: 500; text-decoration: none; transition: background-color 120ms ease-out; }
+.pill:hover { background: rgba(255, 255, 255, 0.18); color: #FFFFFF; }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: #FF5500; }
+.pill span { color: var(--tone-mid); }
+.wave { position: relative; height: var(--wave-h); margin: 8px calc(var(--gutter) * -1) 0; }
+.wave canvas { display: block; width: 100%; height: 100%; }
+.eye { position: absolute; left: 50%; top: 43%; width: max(48px, calc(var(--wave-h) * 0.19)); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: var(--tone-hi); color: var(--tone); cursor: pointer; translate: -50% -50%; transition: scale 120ms ease-out, background-color 120ms ease-out; }
+.eye:hover { background: #FFFFFF; }
+.eye:active { scale: 0.95; }
+.eye svg { display: block; width: 38%; height: 38%; margin: auto; }
+.eye .pause, .eye[aria-pressed="true"] .play { display: none; }
+.eye[aria-pressed="true"] .pause { display: block; }
+.shot { border-radius: 12px; }
+.hero-shot { position: relative; width: 100%; margin-top: calc(var(--wave-h) * -0.23); box-shadow: 0 30px 80px rgba(21, 67, 67, 0.35); }
 
-/* keyboard */
-section { padding-top: 136px; }
-h2 { font: 700 clamp(30px, 3.6vw, 44px)/1.08 var(--sans); letter-spacing: -.03em; margin: 0; max-width: 20ch; }
-.sub { margin: 16px 0 0; color: var(--text-mid); font-size: 17px; max-width: 34em; }
-.play {
-  width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; flex-shrink: 0;
-  background: var(--acid); color: #0A0A0A; display: grid; place-items: center;
-  transition: transform .16s cubic-bezier(.16, 1, .3, 1);
-}
-.play:active { transform: scale(.92); }
-.play svg { width: 16px; height: 16px; }
-.deck-time { font: 400 13px var(--mono); color: var(--text-mid); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.deck-time b { color: var(--text-hi); font-weight: 400; }
-.wave { display: flex; align-items: center; gap: 2px; cursor: pointer; touch-action: none; user-select: none; }
-.wave i { flex: 1 1 0; min-width: 0; background: var(--wave-dim); border-radius: 1px; }
-.wave i.on { background: var(--acid); }
-.wave i.hov { background: #5a3420; }
-.wave i.on.hov { background: var(--acid-hover); }
-.klist { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px 18px; align-items: center; margin: 48px 0 0; max-width: 880px; }
-.klist dt { display: flex; gap: 5px; justify-content: flex-end; }
-.klist dd { margin: 0; color: var(--text-mid); font-size: 15px; transition: color .2s; }
-.klist dt.hit + dd { color: var(--text-hi); }
-kbd {
-  font: 500 12px var(--mono); min-width: 28px; height: 28px; padding: 0 8px;
-  display: inline-grid; place-items: center; color: var(--text-hi);
-  background: var(--surface2); border: var(--hair) solid var(--border); border-bottom-width: 2px;
-  border-radius: var(--r); transition: transform .1s, background .1s, color .1s;
-}
-.klist dt.hit kbd { background: var(--acid); border-color: var(--acid); color: #0A0A0A; transform: translateY(1px); }
-
-/* features bento */
-.bento {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 48px;
-  grid-template-areas: "pal pal gap gap" "pal pal keys auth" "queue queue stats stats";
-}
-.tile { background: var(--surface); border: var(--hair) solid var(--border); border-radius: var(--r); padding: 28px; overflow: hidden; display: flex; flex-direction: column; }
-.tile h3 { font: 600 18px/1.3 var(--sans); letter-spacing: -.015em; margin: 0 0 8px; }
-.tile p { margin: 0; color: var(--text-mid); font-size: 15px; max-width: 36em; }
-.tile .crop { margin: 28px -28px -28px; flex: 1; min-height: 220px; background: var(--bg) center / cover no-repeat; border-top: var(--hair) solid var(--border); }
-.t-pal { grid-area: pal; }
-.t-pal .crop { background-image: url(/assets/omnibox.webp); background-position: 50% 22%; min-height: 360px; }
-.t-gap { grid-area: gap; background: var(--surface2); }
-.t-gap .fig { font: 500 44px/1 var(--mono); letter-spacing: -.04em; margin-bottom: 20px; }
-.t-gap .fig span { color: var(--text-low); }
-.t-keys { grid-area: keys; }
-.t-auth { grid-area: auth; }
-.t-queue { grid-area: queue; }
-.t-queue .crop { background-image: url(/assets/queue.webp); background-position: 88% 40%; }
-.t-stats { grid-area: stats; }
-.t-stats .crop { background-image: url(/assets/stats.webp); background-position: 50% 30%; }
-
-/* install */
-.os { margin-top: 40px; border-top: var(--hair) solid var(--border); }
-.os-row {
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 5fr); gap: 24px;
-  align-items: baseline; padding: 28px 0; border-bottom: var(--hair) solid var(--border);
-}
-.os-row h3 { margin: 0; font: 600 22px var(--sans); letter-spacing: -.02em; }
-.os-row a { font: 500 14px var(--mono); color: var(--acid); }
-.os-row a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.os-row p { margin: 0; color: var(--text-mid); font-size: 15px; }
-.os-row.mine h3::after { content: 'your system'; margin-left: 12px; font: 500 11px var(--mono); color: var(--text-low); vertical-align: middle; }
-.after { margin: 28px 0 0; font-size: 15px; color: var(--text-mid); }
-.after a { color: var(--text-hi); border-bottom: var(--hair) solid var(--text-low); }
-
-footer { margin-top: 136px; border-top: var(--hair) solid var(--border); padding: 36px 0 56px; }
-footer .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px 64px; align-items: start; }
-footer .links { display: flex; gap: 20px; font: 400 13px var(--mono); color: var(--text-mid); }
-footer .links a:hover { color: var(--text-hi); }
-footer .legal { margin: 0; max-width: 620px; justify-self: end; font-size: 12px; color: var(--text-low); line-height: 1.6; }
-
-@media (max-width: 900px) {
-  .klist { grid-template-columns: auto minmax(0, 1fr); }
-  .horizon { height: 200px; top: -56px; gap: 2px; }
-  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "pal pal" "gap gap" "keys auth" "queue queue" "stats stats"; }
-  .os-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  footer .wrap { grid-template-columns: minmax(0, 1fr); }
-  footer .legal { justify-self: start; }
-  section { padding-top: 104px; }
-}
-@media (max-width: 560px) {
-  .wrap { padding: 0 16px; }
-  .hero { padding-top: 48px; }
-  .bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pal" "gap" "keys" "auth" "queue" "stats"; }
-  .t-pal .crop { min-height: 240px; }
-  .wave { gap: 1px; }
-  .player { width: calc(100% - 16px); margin-top: calc(-5.7% - 24px); padding: 10px 14px 10px 10px; gap: 12px; }
-  .player .wave { height: 36px; }
-  .player-label { display: none; }
-  .nav .btn:not(.btn-acid) { display: none; }
-}
+/* sections */
+section { padding-top: clamp(72px, 9vw, 120px); }
+h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 700; text-wrap: balance; }
+.eyebrow { margin-bottom: 10px; font-size: 15px; font-weight: 600; color: var(--mid); }
+.body { margin-top: 18px; font-size: 18px; line-height: 1.5; color: var(--mid); }
+.split { display: flex; flex-wrap: wrap; align-items: center; gap: 32px 48px; }
+.split.flip { flex-wrap: wrap-reverse; }
+.split > div { flex: 1 1 340px; }
+.split > img { flex: 1.4 1 420px; min-width: 0; width: 100%; }
+.mix { display: flex; gap: 3px; height: 14px; margin-top: 28px; border-radius: 7px; overflow: hidden; }
+.mix span:nth-child(1) { flex: 2; background: var(--accent); }
+.mix span:nth-child(2) { flex: 1; background: var(--tone); }
+.mix span:nth-child(3) { flex: 1; background: var(--tone-low); }
+.sources { display: grid; grid-template-columns: 64px 1fr; gap: 14px 12px; margin: 22px 0 0; font-size: 16px; line-height: 1.45; }
+.sources dt { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sources dd { margin: 0; color: var(--mid); }
+.sources b { font-weight: 600; color: var(--hi); }
+.cards { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 28px; }
+.card { flex: 1 1 250px; padding: 24px; border-radius: 8px; background: var(--surface); }
+.card h3 { font-size: 19px; font-weight: 600; }
+.card p { margin-top: 8px; line-height: 1.45; color: var(--mid); }
+.os { flex: 1 1 280px; padding: 28px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; transition: border-color 120ms ease-out; }
+.os:hover { color: inherit; border-color: var(--hi); }
+.os h3 { display: flex; align-items: baseline; gap: 10px; font-size: 24px; font-weight: 700; }
+.os h3 span { display: none; font-size: 14px; font-weight: 500; color: var(--mid); }
+.os.mine { border-color: var(--hi); }
+.os.mine h3 span { display: inline; }
+.os .file { margin-top: 6px; font-weight: 600; }
+.os p:last-child { margin-top: 10px; line-height: 1.45; color: var(--mid); }
+.note { margin-top: 18px; color: var(--mid); }
+.band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: clamp(72px, 9vw, 120px); padding: clamp(28px, 5vw, 64px); border-radius: 12px; background: var(--tone); color: var(--tone-hi); }
+.band > div { flex: 1 1 420px; }
+.band h2 { font-size: clamp(28px, 3.4vw, 44px); }
+.band p { margin-top: 14px; font-size: 18px; line-height: 1.5; color: var(--tone-mid); }
+.js .rise { opacity: 0; translate: 0 18px; transition: opacity 520ms var(--ease), translate 520ms var(--ease); transition-delay: var(--d, 0ms); }
+.js .rise.in { opacity: 1; translate: 0 0; }
+.js .mix span { scale: 0 1; transform-origin: left; transition: scale 700ms var(--ease); }
+.js .mix span:nth-child(2) { transition-delay: 120ms; }
+.js .mix span:nth-child(3) { transition-delay: 240ms; }
+.js .in .mix span, .js .mix.in span { scale: 1 1; }
 @media (prefers-reduced-motion: reduce) {
-  * { transition-duration: .01ms !important; }
+  .js .rise, .js .mix span { opacity: 1; translate: none; scale: none; transition: none; }
 }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 40px; padding: 48px 0 56px; font-size: 14px; line-height: 1.5; color: var(--mid); }
+footer p { flex: 1 1 420px; max-width: 680px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+footer nav a { padding: 12px 0; }
 </style>
 </head>
 <body>
 
-<header class="nav">
+<header class="hero pad">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Waveform home">
-      <svg viewBox="0 0 90 90" aria-hidden="true"><g fill="#FF5500"><rect x="0" y="22.5" width="10" height="45" rx="2"/><rect x="20" y="0" width="10" height="90" rx="2"/><rect x="40" y="29.25" width="10" height="31.5" rx="2"/><rect x="60" y="9" width="10" height="72" rx="2"/><rect x="80" y="18" width="10" height="54" rx="2"/></g></svg>
-      waveform
-    </a>
-    <a class="btn" href="https://github.com/mollykitten/waveform" target="_blank" rel="noopener">GitHub</a>
-    <a class="btn btn-acid" href="#install">Download</a>
+    <nav class="nav" aria-label="Site">
+      <a class="brand" href="#top">
+        <svg width="26" height="26" viewBox="0 0 90 90" aria-hidden="true"><g fill="#FF5500"><rect x="0" y="22.5" width="10" height="45" rx="2"/><rect x="20" y="0" width="10" height="90" rx="2"/><rect x="40" y="29.25" width="10" height="31.5" rx="2"/><rect x="60" y="9" width="10" height="72" rx="2"/><rect x="80" y="18" width="10" height="54" rx="2"/></g></svg>
+        waveform
+      </a>
+      <a href="#wave">My wave</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/mollykitten/waveform">GitHub</a>
+    </nav>
+    <div class="hero-text" id="top">
+      <a class="pill" id="version" href="https://github.com/mollykitten/waveform/releases/latest"><i></i>v0.6.1 <span>what's new</span></a>
+      <h1 class="rise">soundcloud, but it's an app</h1>
+      <p class="lede rise" style="--d: 60ms">a keyboard-first desktop client that takes its colour from the cover that's playing. macos, windows, linux. open source, not electron</p>
+      <div class="cta rise" style="--d: 120ms">
+        <a class="btn" id="download" href="https://github.com/mollykitten/waveform/releases/latest">Download</a>
+        <a class="btn quiet" href="https://github.com/mollykitten/waveform">Source on GitHub</a>
+      </div>
+      <p class="fine rise" style="--d: 160ms">free, MIT, no ads</p>
+    </div>
+  </div>
+  <div class="wave">
+    <canvas id="ribbon" aria-hidden="true"></canvas>
+    <button class="eye" id="eye" type="button" aria-pressed="false" aria-label="Play the wave">
+      <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>
+      <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>
+    </button>
   </div>
 </header>
 
-<main id="top">
-  <div class="hero">
-    <div class="wrap">
-      <h1>SoundCloud on your desktop, run from the keyboard.</h1>
-      <div class="hero-copy">
-        <p>Waveform is a free, open-source client for macOS, Windows and Linux. Your stream, likes and playlists, in a native window.</p>
-        <div class="cta">
-          <a class="btn btn-acid" href="#install">Download</a>
-          <a class="btn" href="https://github.com/mollykitten/waveform" target="_blank" rel="noopener">GitHub</a>
-        </div>
-      </div>
-      <div class="stage">
-        <div class="horizon" id="horizon" aria-hidden="true"></div>
-        <img class="hero-shot" src="/assets/track-page.webp" width="1800" height="1182" alt="Waveform track page with cover art, the full waveform, timecoded comments and the bottom player" fetchpriority="high">
-        <div class="player" id="deck">
-          <button class="play" type="button" id="play" aria-label="Play">
-            <svg viewBox="0 0 16 16" aria-hidden="true" id="play-ico"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
-          </button>
-          <div class="player-label">demo player<span>space to play</span></div>
-          <div class="wave" id="wave" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="221" aria-valuenow="0"></div>
-          <span class="deck-time"><b id="t-now">0:00</b> / 3:41</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <section id="keyboard">
-    <div class="wrap">
-      <h2>The shortcuts from SoundCloud web, plus ⌘K.</h2>
-      <p class="sub">Press H in the app for the full list. On this page, space, the arrows and the number keys drive the player up top.</p>
-        <dl class="klist" id="klist">
-          <dt data-k="space"><kbd>space</kbd></dt><dd>Play or pause</dd>
-          <dt data-k="lr"><kbd>←</kbd><kbd>→</kbd></dt><dd>Seek 5 seconds</dd>
-          <dt data-k="num"><kbd>0</kbd><kbd>9</kbd></dt><dd>Jump to 0 to 90 percent</dd>
-          <dt data-k="slr"><kbd>⇧</kbd><kbd>→</kbd></dt><dd>Next track</dd>
-          <dt data-k="k"><kbd>⌘</kbd><kbd>K</kbd></dt><dd>Search everything</dd>
-          <dt data-k="l"><kbd>L</kbd></dt><dd>Like what's playing</dd>
-          <dt data-k="q"><kbd>Q</kbd></dt><dd>Open the queue</dd>
-          <dt data-k="g"><kbd>G</kbd><kbd>L</kbd></dt><dd>Go to your likes</dd>
-        </dl>
-    </div>
-  </section>
-
-  <section id="features">
-    <div class="wrap">
-      <h2>What you get in 0.3</h2>
-      <div class="bento">
-        <div class="tile t-pal">
-          <h3>⌘K palette</h3>
-          <p>Search tracks, people and playlists as you type. Paste a soundcloud.com link and it opens in the app.</p>
-          <div class="crop" role="img" aria-label="Command palette over the blurred app, showing track, playlist and artist results"></div>
-        </div>
-        <div class="tile t-gap">
-          <div class="fig">0<span>-</span>6s</div>
-          <h3>Gapless playback, optional crossfade</h3>
-          <p>Waveform loads the next track in the background and starts it on the last sample of the current one.</p>
-        </div>
-        <div class="tile t-keys">
-          <h3>Media keys</h3>
-          <p>Control Center on macOS, SMTC on Windows, MPRIS on Linux. Your headphones' pause button works.</p>
-        </div>
-        <div class="tile t-auth">
-          <h3>Your password stays with SoundCloud</h3>
-          <p>You sign in on SoundCloud's own page. The app keeps only a session token, on your disk.</p>
-        </div>
-        <div class="tile t-queue">
-          <h3>A queue you can edit</h3>
-          <p>Drag to reorder, remove what you skip. Shuffle keeps a history, so previous goes back to what you heard.</p>
-          <div class="crop" role="img" aria-label="Queue panel on the right side of the app with drag handles"></div>
-        </div>
-        <div class="tile t-stats">
-          <h3>Listening stats</h3>
-          <p>Top artists, genres and hours from your last 400 plays, counted on your machine. Turn on Last.fm to scrobble.</p>
-          <div class="crop" role="img" aria-label="Stats screen with total plays, artists and hours, and a top artists list"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="install">
-    <div class="wrap">
-      <h2>Install</h2>
-      <div class="os">
-        <div class="os-row" data-os="mac">
-          <h3>macOS</h3>
-          <a href="https://github.com/mollykitten/waveform/releases/latest" target="_blank" rel="noopener">waveform-macos.dmg</a>
-          <p>Signed and notarized, so Gatekeeper opens it without asking. Needs macOS 12 Monterey or later.</p>
-        </div>
-        <div class="os-row" data-os="win">
-          <h3>Windows</h3>
-          <a href="https://github.com/mollykitten/waveform/releases/latest" target="_blank" rel="noopener">waveform-windows.zip</a>
-          <p>Unzip and run Waveform.exe. SmartScreen asks once: click More info, then Run anyway.</p>
-        </div>
-        <div class="os-row" data-os="linux">
-          <h3>Linux</h3>
-          <a href="https://github.com/mollykitten/waveform/releases/latest" target="_blank" rel="noopener">waveform-linux.tar.gz</a>
-          <p>Extract with <span class="mono">tar xzf</span> and run <span class="mono">./waveform_app</span>.</p>
-        </div>
-      </div>
-      <p class="after">Test builds go to the Telegram channel first: <a href="https://t.me/waveformsc" target="_blank" rel="noopener">t.me/waveformsc</a></p>
-    </div>
-  </section>
-</main>
-
-<footer>
+<main class="pad">
   <div class="wrap">
-    <div class="links">
-      <a href="https://github.com/mollykitten/waveform/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a>
-      <a href="https://t.me/waveformsc" target="_blank" rel="noopener">telegram</a>
-      <a href="https://github.com/mollykitten/waveform/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>
+    <img class="shot hero-shot rise" style="--d: 200ms" src="assets/home-light.webp" width="2200" height="1375" alt="home screen in the light theme: my wave, new tracks from people you follow, recently played, and a side column in the colour of the cover">
+
+    <section class="split" id="wave">
+      <div class="rise">
+        <p class="eyebrow">my wave</p>
+        <h2>one button, and the queue never ends</h2>
+        <p class="body">each batch mixes three sources, ranked on your device with no backend</p>
+        <div class="mix" aria-hidden="true"><span></span><span></span><span></span></div>
+        <dl class="sources">
+          <dt>1/2</dt><dd><b>related.</b> close to what you play, like and finish</dd>
+          <dt>1/4</dt><dd><b>your stream.</b> fresh uploads and reposts from people you follow</dd>
+          <dt>1/4</dt><dd><b>co-likers.</b> what people with your likes also liked</dd>
+        </dl>
+      </div>
+      <img class="shot rise" style="--d: 90ms" src="assets/my-wave.webp" width="1800" height="1125" loading="lazy" alt="my wave screen: a pause button inside a flowing ribbon, the playing track below">
+    </section>
+
+    <section class="split flip">
+      <img class="shot rise" src="assets/omnibox.webp" width="1800" height="1125" loading="lazy" alt="⌘K palette over the dimmed app with an action, tracks, people and playlists">
+      <div class="rise">
+        <p class="eyebrow">keyboard</p>
+        <h2>⌘K finds anything. the rest is one key away</h2>
+        <p class="body">space plays, arrows seek, shift and arrows skip, L likes, Q opens the queue. you can run it for hours without the trackpad</p>
+      </div>
+    </section>
+
+    <section class="split">
+      <div class="rise">
+        <p class="eyebrow">playback</p>
+        <h2>gapless, with the waveform everywhere</h2>
+        <p class="body">the next track preloads on a second engine and swaps in on the last sample. crossfade up to 6 s, media keys, a queue you can reorder</p>
+      </div>
+      <img class="shot rise" style="--d: 90ms" src="assets/queue.webp" width="1800" height="1125" loading="lazy" alt="a playlist with a waveform in every row and the queue on the right">
+    </section>
+
+    <section>
+      <h2>and the small things</h2>
+      <div class="cards rise">
+        <div class="card"><h3>local stats</h3><p>top artists, genres and a heatmap of when you listen, counted on your machine</p></div>
+        <div class="card"><h3>last.fm</h3><p>off until you connect it, then it scrobbles what you play</p></div>
+        <div class="card"><h3>your account</h3><p>you sign in on soundcloud's own page. the app never sees your password</p></div>
+        <div class="card"><h3>dark and light</h3><p>follows your system, or pick one in settings</p></div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2>install</h2>
+      <div class="cards rise">
+        <a class="os" data-os="mac" href="https://github.com/mollykitten/waveform/releases/latest"><h3>macOS <span>your system</span></h3><p class="file">.dmg</p><p>macos 12 or later. signed and notarized</p></a>
+        <a class="os" data-os="win" href="https://github.com/mollykitten/waveform/releases/latest"><h3>Windows <span>your system</span></h3><p class="file">-setup.exe or .zip</p><p>no admin rights, updates itself. smartscreen asks once</p></a>
+        <a class="os" data-os="linux" href="https://github.com/mollykitten/waveform/releases/latest"><h3>Linux <span>your system</span></h3><p class="file">.AppImage or .tar.gz</p><p>chmod +x and run. tested less than macos</p></a>
+      </div>
+      <p class="note">test builds go to telegram first: <a href="https://t.me/waveformsc">t.me/waveformsc</a></p>
+    </section>
+
+    <div class="band rise">
+      <div>
+        <h2>open source. come break it on your machine</h2>
+        <p>MIT and flutter. i mostly run macos, so the most useful help is a real windows or linux box and a bug report</p>
+      </div>
+      <a class="btn" href="https://github.com/mollykitten/waveform/labels/good%20first%20issue">Good first issues</a>
     </div>
-    <p class="legal">Waveform is an unofficial client, not affiliated with or endorsed by SoundCloud. It talks to an undocumented internal API, so use it with your own account and at your own risk. SoundCloud and related marks belong to their owners.</p>
+
+    <footer>
+      <p>waveform is an unofficial client, not affiliated with or endorsed by soundcloud. it uses an undocumented api, so use your own account at your own risk. soundcloud and related marks belong to their owners</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/mollykitten/waveform/blob/main/CHANGELOG.md">Changelog</a>
+        <a href="https://t.me/waveformsc">Telegram</a>
+        <a href="https://github.com/mollykitten/waveform/blob/main/LICENSE">MIT</a>
+        <a href="https://kitten.software">built by kitten.software</a>
+      </nav>
+    </footer>
   </div>
-</footer>
+</main>
 
 <script>
 (() => {
-  // Point out the visitor's own platform in the install list.
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  document.documentElement.classList.add('js');
+
+  // Name the visitor's platform on the download button and in the install list.
+  // Phones get no build, and Android reports itself as Linux.
   const ua = navigator.userAgent;
-  const os = /Mac/.test(ua) ? 'mac' : /Win/.test(ua) ? 'win' : /Linux|X11/.test(ua) ? 'linux' : null;
+  const os = /Android|iPhone|iPad|Mobile/.test(ua) ? null : /Mac/.test(ua) ? 'mac' : /Win/.test(ua) ? 'win' : /Linux|X11/.test(ua) ? 'linux' : null;
   if (os) {
-    const row = document.querySelector(`.os-row[data-os="${os}"]`);
-    row.classList.add('mine');
-    row.parentElement.prepend(row);
+    const names = { mac: 'macOS', win: 'Windows', linux: 'Linux' };
+    document.getElementById('download').textContent = 'Download for ' + names[os];
+    document.querySelector('.os[data-os="' + os + '"]').classList.add('mine');
   }
 
-  // Demo waveform: seeded, so it looks the same on every visit.
-  const wave = document.getElementById('wave');
-  const horizonEl = document.getElementById('horizon');
-  const LEN = 221;
-  const shape = (i, n) => {
-    const t = i / n;
-    const env = 0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, t * 1.25 + 0.05)) ** 0.6;
-    const jitter = 0.75 + 0.25 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1);
-    return Math.max(0.08, env * (0.45 + 0.55 * Math.abs(Math.sin(i * 0.31) * Math.cos(i * 0.07))) * jitter);
-  };
-  const ridge = i => 0.12 + 0.88 * Math.abs(Math.sin(i * 0.19) * Math.cos(i * 0.053)) ** 0.8;
-  // Bar count follows the box: one bar per `pitch` px (bar + gap), so the
-  // player never grows wider than its container on narrow screens.
-  const build = (host, pitch, max, from) => {
-    const count = Math.max(24, Math.min(max, Math.floor(host.clientWidth / pitch)));
-    host.replaceChildren();
-    return Array.from({ length: count }, (_, i) => {
-      const b = document.createElement('i');
-      b.style.height = (from(i, count) * 100).toFixed(1) + '%';
-      host.appendChild(b); return b;
-    });
-  };
-  let bars = [], horizon = [], N = 0, H = 0;
-  const layout = () => {
-    bars = build(wave, 4, 150, shape); N = bars.length;
-    horizon = build(horizonEl, 6, 220, ridge); H = horizon.length;
-    paint();
+  // The latest release, so the page doesn't go stale between deploys.
+  fetch('https://api.github.com/repos/mollykitten/waveform/releases/latest')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((release) => {
+      if (!release || !/^v\d/.test(release.tag_name)) return;
+      const pill = document.getElementById('version');
+      const when = new Date(release.published_at).toLocaleDateString('en', { month: 'short', day: 'numeric' });
+      pill.lastElementChild.textContent = 'released ' + when.toLowerCase();
+      pill.childNodes[1].textContent = release.tag_name + ' ';
+    })
+    .catch(() => {});
+
+  // Things rise in once as they come into view.
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('in');
+      seen.unobserve(entry.target);
+    }
+  }, { rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.rise, .mix').forEach((el) => seen.observe(el));
+
+  // The my wave ribbon, the same maths as lib/features/recommendations/widgets/wave_ribbon.dart.
+  const THREADS = 64, STEPS = 150, COLS = STEPS + 1, CENTRE = 0.43, HALF = THREADS / 2;
+  const canvas = document.getElementById('ribbon');
+  const eye = document.getElementById('eye');
+  const ctx = canvas.getContext('2d');
+  const ys = new Float32Array(THREADS * COLS);
+  const spring = { value: 0, target: 0, speed: 0 };
+  let time = 7, last = 0, frame = 0, width = 0, height = 0, onScreen = true;
+
+  const layOut = (energy) => {
+    const centre = height * CENTRE;
+    const eyeSize = Math.min(width, height) * 0.135;
+    const reach = Math.min(height * 0.235, width * 0.24);
+    for (let j = 0; j <= STEPS; j++) {
+      const x = j / STEPS - 0.5;
+      const near = Math.exp(-Math.pow((x * width) / (eyeSize * 2.1), 2));
+      const far = 1 - near;
+      const s = x * 6.2;
+      const swell = 0.5 + 0.3 * Math.sin(s * 0.7 - time * 0.17);
+      const drift = Math.sin(s * 0.85 - time * 0.2) * 0.34 + Math.sin(s * 1.9 + time * 0.13) * 0.12;
+      const gap = eyeSize * 1.12 * Math.sqrt(near);
+      const twist = far * reach * swell * (0.75 + 0.35 * energy);
+      const ripple = Math.sin(s * 2.3 - time * 0.5) * reach * 0.05 * energy * far;
+      const base = centre + far * reach * drift;
+      for (let i = 0; i < THREADS; i++) {
+        const u = (i / (THREADS - 1)) * 2 - 1;
+        ys[i * COLS + j] = base + Math.sign(u) * gap + u * reach * 0.5 * near +
+          twist * u * Math.cos(s * 0.95 + time * 0.22 + u * 0.55) +
+          ripple * Math.sin(s * 9 + time * 1.6 + u * 2.4);
+      }
+    }
   };
 
-  let pos = 0, playing = false, last = 0, hov = -1;
-  const tNow = document.getElementById('t-now'), playBtn = document.getElementById('play'), ico = document.getElementById('play-ico');
-  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const paint = () => {
-    const cut = Math.round(pos / LEN * N);
-    bars.forEach((b, i) => { b.classList.toggle('on', i < cut); b.classList.toggle('hov', hov >= 0 && i < hov); });
-    const hCut = Math.round(pos / LEN * H);
-    horizon.forEach((b, i) => b.classList.toggle('on', i < hCut));
-    tNow.textContent = fmt(pos);
-    wave.setAttribute('aria-valuenow', Math.round(pos));
+  const EDGE = '125, 181, 176', MIDDLE = '190, 225, 221', HEART = '245, 150, 96';
+  const along = (k) => {
+    const g = ctx.createLinearGradient(0, 0, width, 0);
+    const stop = (at, rgb, a) => g.addColorStop(at, 'rgba(' + rgb + ', ' + (a * k).toFixed(3) + ')');
+    stop(0, EDGE, 0); stop(0.14, EDGE, 0.75); stop(0.36, MIDDLE, 1); stop(0.5, HEART, 1);
+    stop(0.66, MIDDLE, 1); stop(0.88, EDGE, 0.7); stop(1, EDGE, 0);
+    return g;
   };
-  const setPlaying = p => {
-    playing = p;
-    playBtn.setAttribute('aria-label', p ? 'Pause' : 'Play');
-    ico.innerHTML = p ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/>' : '<path d="M4 2.5v11l9-5.5z" fill="currentColor"/>';
-    last = performance.now();
-    if (p) requestAnimationFrame(tick);
+  const trace = (i, from, to, move) => {
+    const step = width / STEPS, dir = from < to ? 1 : -1;
+    for (let j = from; j !== to + dir; j += dir) {
+      const x = j * step, y = ys[i * COLS + j];
+      if (move && j === from) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
   };
-  const tick = now => {
-    if (!playing) return;
-    pos += (now - last) / 1000 * 6; last = now;
-    if (pos >= LEN) pos = 0;
-    paint(); requestAnimationFrame(tick);
-  };
-  const seek = s => { pos = Math.max(0, Math.min(LEN - 0.01, s)); paint(); };
-  const ratio = x => { const r = wave.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / r.width)); };
-  playBtn.addEventListener('click', () => setPlaying(!playing));
-  wave.addEventListener('pointermove', e => { hov = Math.round(ratio(e.clientX) * N); if (e.buttons) seek(ratio(e.clientX) * LEN); paint(); });
-  wave.addEventListener('pointerleave', () => { hov = -1; paint(); });
-  wave.addEventListener('pointerdown', e => { wave.setPointerCapture(e.pointerId); seek(ratio(e.clientX) * LEN); });
 
-  // Shortcuts work only while the demo or the key list is on screen.
-  const live = new Set();
-  const vis = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? live.add(e.target) : live.delete(e.target)));
-  vis.observe(document.getElementById('deck')); vis.observe(document.getElementById('klist'));
-  const flash = k => {
-    const dt = document.querySelector(`.klist dt[data-k="${k}"]`);
-    if (!dt) return;
-    dt.classList.add('hit'); clearTimeout(dt._t); dt._t = setTimeout(() => dt.classList.remove('hit'), 360);
+  const draw = () => {
+    const energy = spring.value;
+    const strength = 0.7 + 0.3 * energy;
+    layOut(energy);
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = along(0.07);
+    for (const [top, bottom] of [[0, HALF - 1], [HALF, THREADS - 1]]) {
+      ctx.beginPath();
+      trace(top, 0, STEPS, true);
+      trace(bottom, STEPS, 0, false);
+      ctx.fill();
+    }
+    const tints = [along(0.3 * strength), along(0.55 * strength), along(0.95 * strength)];
+    for (let i = 0; i < THREADS; i++) {
+      const hem = i === 0 || i === THREADS - 1 || i === HALF || i === HALF - 1;
+      ctx.strokeStyle = tints[hem ? 2 : i % 4 === 0 ? 1 : 0];
+      ctx.lineWidth = hem ? 1.6 : 1;
+      ctx.beginPath();
+      trace(i, 0, STEPS, true);
+      ctx.stroke();
+    }
   };
-  addEventListener('keydown', e => {
-    if (!live.size || e.altKey || e.ctrlKey) return;
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    const key = e.key;
-    let hit = null;
-    if (key === ' ' && tag !== 'BUTTON' && tag !== 'A') { setPlaying(!playing); hit = 'space'; }
-    else if (e.metaKey && key.toLowerCase() === 'k') hit = 'k';
-    else if (e.metaKey) return;
-    else if (key === 'ArrowRight' && e.shiftKey) { seek(0); hit = 'slr'; }
-    else if (key === 'ArrowLeft' || key === 'ArrowRight') { seek(pos + (key === 'ArrowRight' ? 5 : -5)); hit = 'lr'; }
-    else if (/^[0-9]$/.test(key)) { seek(LEN * +key / 10); hit = 'num'; }
-    else if (/^[lqg]$/i.test(key)) hit = key.toLowerCase();
-    if (!hit) return;
-    e.preventDefault(); flash(hit);
+
+  const tick = (now) => {
+    frame = 0;
+    const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
+    last = now;
+    // A critically damped spring, as in the app.
+    const away = spring.value - spring.target;
+    const pull = spring.speed + 6.5 * away;
+    const decay = Math.exp(-6.5 * dt);
+    spring.value = spring.target + (away + pull * dt) * decay;
+    spring.speed = (spring.speed - 6.5 * pull * dt) * decay;
+    time += dt * (0.4 + 0.6 * spring.value);
+    draw();
+    run();
+  };
+  const run = () => {
+    if (!frame && onScreen && !still.matches) frame = requestAnimationFrame(tick);
+  };
+  const fit = () => {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    draw();
+  };
+
+  eye.addEventListener('click', () => {
+    const playing = eye.getAttribute('aria-pressed') !== 'true';
+    eye.setAttribute('aria-pressed', String(playing));
+    eye.setAttribute('aria-label', playing ? 'Calm the wave' : 'Play the wave');
+    spring.target = playing ? 1 : 0;
+    if (still.matches) { spring.value = spring.target; draw(); }
+    run();
   });
-
-  layout();
-  let resizeTimer;
-  new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); }).observe(wave);
-
-  // On load the played part fills to a third, the way a track you left mid-way looks.
-  const target = LEN * 0.34;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) seek(target);
-  else {
-    const t0 = performance.now();
-    const intro = now => {
-      if (playing || pos > target) return;
-      const k = Math.min(1, (now - t0) / 1400);
-      seek(target * (1 - (1 - k) ** 3));
-      if (k < 1) requestAnimationFrame(intro);
-    };
-    requestAnimationFrame(intro);
-  }
-  paint();
+  new ResizeObserver(fit).observe(canvas);
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    last = performance.now();
+    run();
+  }).observe(canvas);
+  still.addEventListener('change', run);
+  fit();
+  last = performance.now();
+  run();
 })();
 </script>
 </body>
