@@ -6,6 +6,10 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-24
+
+lyrics that were there all along.
+
 ### fixed
 - lyrics are found when soundcloud and the lyrics service write the artist in
   different alphabets, such as `фортуна⋆812` and `FORTUNA 812`.
