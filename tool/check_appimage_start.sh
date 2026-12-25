@@ -60,8 +60,14 @@ page=""
 if [ "$running" = true ]; then
   docker exec "$name-app" sh -c \
     'echo "<title>loading</title><script>document.title = \"webkit-renders\"</script>" >/tmp/page.html'
-  docker exec -d "$name-app" sh -c \
-    'exec /tmp/appimage_extracted_*/lib/webkit2gtk-4.1/MiniBrowser file:///tmp/page.html >/tmp/webkit.log 2>&1'
+  # with the environment of the running app, as webkit inherits it from there
+  docker exec -d "$name-app" sh -c '
+    for p in /proc/[0-9]*; do
+      grep -qa "[b]in/waveform_app" "$p/cmdline" 2>/dev/null && break
+    done
+    exec xargs -0 -a "$p/environ" sh -c \
+      "exec env \"\$@\" /tmp/appimage_extracted_*/lib/webkit2gtk-4.1/MiniBrowser file:///tmp/page.html" sh \
+      >/tmp/webkit.log 2>&1'
   for second in $(seq 1 20); do
     sleep 1
     if docker exec -e DISPLAY=:99 "$name-x" xdotool search --name webkit-renders >/dev/null 2>&1; then
