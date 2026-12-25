@@ -44,6 +44,8 @@ echo "$SHARUN_SCRIPT_SHA256  $work/quick-sharun.sh" | sha256sum -c -
 
 appdir="$work/Waveform.AppDir"
 mkdir -p "$work/tmp"
+# quick-sharun keeps the icon's file name, and the desktop file asks for waveform
+cp "$here/assets/icon/icon.png" "$work/waveform.png"
 # I_WANT_FAT_APPIMAGE: ubuntu's mesa links llvm, which quick-sharun refuses by
 # default for its size. the llvm-free mesa it suggests is built for arch only.
 # libmpv is opened at run time, so nothing links to it and it has to be named.
@@ -52,7 +54,7 @@ mkdir -p "$work/tmp"
   APPDIR="$appdir" \
   TMPDIR="$work/tmp" \
   DESKTOP="$here/linux/appimage/waveform.desktop" \
-  ICON="$here/assets/icon/icon.png" \
+  ICON="$work/waveform.png" \
   FLUTTER_DATA_DIR="$bundle/data" \
   DEPLOY_GLIBC=1 \
   I_WANT_FAT_APPIMAGE=1 \
