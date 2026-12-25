@@ -469,108 +469,11 @@ jobs:
           name: windows-setup
           path: waveform-windows-${{ env.ARTIFACT_REF }}-setup.exe
 
-  # ── Linux: unsigned tar.gz ──
+  # ── Linux: unsigned tar.gz and a self-contained AppImage ──
   linux:
     name: Build Linux (unsigned)
-    # pinned: on 26.04 tray_manager fails on a deprecated appindicator call,
-    # and a newer glibc would narrow where the appimage runs
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      # branch names carry slashes; tags don't, so release file names stay put
-      - name: Name artifacts after the ref
-        shell: bash
-        run: echo "ARTIFACT_REF=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_ENV"
-
-      - name: Check tag matches pubspec and kAppVersion
-        if: startsWith(github.ref, 'refs/tags/')
-        run: tool/check_version.sh "$GITHUB_REF_NAME"
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          flutter-version: 3.41.0
-          channel: stable
-          cache: true
-
-      - name: Cache pub
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.pub-cache
-          key: pub-linux-${{ hashFiles('pubspec.lock') }}
-          restore-keys: pub-linux-
-
-      - name: Cache apt packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: /var/cache/apt/archives
-          key: apt-linux-flutter-deps-v4
-
-      - name: Install linux build deps
-        # webkit2gtk + libsoup are REQUIRED by the vendored
-        # desktop_webview_window CMake. Without these, configure fails
-        # within seconds.
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y \
-            clang cmake ninja-build pkg-config libgtk-3-dev \
-            liblzma-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev \
-            libmpv-dev mpv zsync libayatana-appindicator3-dev
-
-      - name: Install pub dependencies
-        run: flutter pub get
-
-      - name: Refuse to build with a widevine device profile
-        run: tool/check_no_wvd.sh assets
-
-      - name: Build Linux release
-        env:
-          REF_NAME: ${{ github.ref_name }}
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_SHARED_SECRET: ${{ secrets.LASTFM_SHARED_SECRET }}
-          GENIUS_ACCESS_TOKEN: ${{ secrets.GENIUS_ACCESS_TOKEN }}
-        run: |
-          flutter build linux --release \
-            --dart-define=APP_VERSION="$REF_NAME" \
-            --dart-define=LASTFM_API_KEY="$LASTFM_API_KEY" \
-            --dart-define=LASTFM_SHARED_SECRET="$LASTFM_SHARED_SECRET" \
-            --dart-define=GENIUS_ACCESS_TOKEN="$GENIUS_ACCESS_TOKEN"
-
-      - name: Verify no widevine profile in build output
-        run: tool/check_no_wvd.sh build
-
-      - name: Package Linux tar.gz
-        env:
-          REF_NAME: ${{ env.ARTIFACT_REF }}
-        run: |
-          TAR="waveform-linux-$REF_NAME.tar.gz"
-          tar czf "$TAR" -C build/linux/x64/release/bundle .
-          if tar tzf "$TAR" | grep -E '\.wvd(\.|$)'; then
-            echo "::error::widevine profile in tar.gz"
-            exit 1
-          fi
-          ls -lh "$TAR"
-
-      - name: Package AppImage (+ zsync)
-        env:
-          REF_NAME: ${{ env.ARTIFACT_REF }}
-        run: tool/make_appimage.sh build/linux/x64/release/bundle "$REF_NAME"
-
-      - name: Upload Linux artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: linux-tar
-          path: waveform-linux-${{ env.ARTIFACT_REF }}.tar.gz
-
-      - name: Upload Linux AppImage
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: linux-appimage
-          path: |
-            waveform-${{ env.ARTIFACT_REF }}-x86_64.AppImage
-            waveform-${{ env.ARTIFACT_REF }}-x86_64.AppImage.zsync
+    uses: ./.github/workflows/linux.yml
+    secrets: inherit
 
   # ── Appcasts: sign the final installers with the sparkle ed25519 key ──
   # Runs after the macOS DMG is notarized and stapled (the signed bytes must
