@@ -50,8 +50,9 @@ the exact warning and available actions depend on the machine's policy.
    `tar xzf waveform-linux-v0.7.1.tar.gz -C ~/waveform` and run
    `~/waveform/waveform_app`; keep the bundled libraries and data beside it.
 
-system GTK, webkit2gtk 4.1, libsoup 3 and libmpv runtimes are required;
-package names vary by distribution.
+the AppImage carries its own libraries, including the c library. the tar.gz
+needs the system GTK 3, webkit2gtk 4.1, libsoup 3, libmpv and appindicator
+runtimes; package names vary by distribution.
 
 ## known limitations
 

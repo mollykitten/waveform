@@ -44,6 +44,8 @@ echo "$SHARUN_SCRIPT_SHA256  $work/quick-sharun.sh" | sha256sum -c -
 
 appdir="$work/Waveform.AppDir"
 mkdir -p "$work/tmp"
+# I_WANT_FAT_APPIMAGE: ubuntu's mesa links llvm, which quick-sharun refuses by
+# default for its size. the llvm-free mesa it suggests is built for arch only.
 # libmpv is opened at run time, so nothing links to it and it has to be named.
 # quick-sharun starts the app for a few seconds under xvfb to find more of those.
 (cd "$work" && env \
@@ -53,6 +55,7 @@ mkdir -p "$work/tmp"
   ICON="$here/assets/icon/icon.png" \
   FLUTTER_DATA_DIR="$bundle/data" \
   DEPLOY_GLIBC=1 \
+  I_WANT_FAT_APPIMAGE=1 \
   sh "$work/quick-sharun.sh" \
     "$bundle/waveform_app" "$bundle"/lib/*.so "$libdir/libmpv.so.2")
 

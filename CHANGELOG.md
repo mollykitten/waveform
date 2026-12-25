@@ -6,6 +6,11 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### changed
+- linux: the AppImage is self-contained. it starts on systems without gtk,
+  webkit2gtk, libsoup, libmpv or appindicator, which it used to need installed.
+  the download is much larger. the tar.gz still uses system libraries.
+
 ## [0.7.1] — 2026-12-24
 
 lyrics that were there all along.

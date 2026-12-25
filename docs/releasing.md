@@ -92,6 +92,24 @@ checking an update locally (macos): build a release app, serve an appcast on
 `SUFeedURL`/`SUPublicEDKey` of that scratch build at it, give the feed a
 higher build number and run "check for updates" in settings → about.
 
+## what the linux job does
+
+`release.yml` calls `.github/workflows/linux.yml`, which can also be run on its
+own, without the macos and windows jobs:
+
+```bash
+gh workflow run linux.yml --repo mollykitten/waveform --ref <branch>
+```
+
+it builds the tar.gz (system libraries) and the AppImage. the AppImage is
+self-contained: `tool/make_appimage.sh` uses a pinned
+[quick-sharun](https://github.com/pkgforge-dev/Anylinux-AppImages) to collect
+gtk, webkit2gtk, libsoup, libmpv, appindicator, gio modules, gl drivers and
+glibc from the runner, so a change of `runs-on` changes what ships.
+`tool/check_appimage_start.sh` then starts it in an unmodified `ubuntu:22.04`
+container without network and requires a window and a live process. it does
+not check playback or signing in.
+
 ## what the macos job does
 
 1. fetches the private drm core (`mollykitten/waveform-scdrm`) with the
