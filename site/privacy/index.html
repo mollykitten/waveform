@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy: Waveform</title>
+<meta name="description" content="What the Waveform app and wavefor.mx send over the network, what stays on your computer, and what nobody collects.">
+<meta name="theme-color" content="#154343">
+<link rel="canonical" href="https://wavefor.mx/privacy/">
+<link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300..800&display=swap" rel="stylesheet">
+<style>
+/* Light page under a hero in the cover tone. Colours follow docs/design.md. */
+:root {
+  --bg: #FFFFFF; --surface: #F1F2F4; --line: #DFE2E5;
+  --hi: #17191B; --mid: #5B6269; --accent: #F04E00;
+  --tone: #154343; --tone-hi: #ECF8F8; --tone-mid: #B5D6D3; --tone-low: #7DB5B0;
+  --gutter: clamp(20px, 5vw, 80px);
+  --wave-h: clamp(260px, 44vw, 600px);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; font-family: Geologica, system-ui, sans-serif; background: var(--bg); color: var(--hi); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+a:hover { color: #B93C00; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1200px; margin: 0 auto; }
+.pad { padding: 0 var(--gutter); }
+
+.top { background: var(--tone); color: var(--tone-hi); }
+.top a:hover { color: #FFFFFF; }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 22px 0; font-size: 16px; }
+.nav a { padding: 12px 0; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; font-size: 22px; font-weight: 600; color: #FFFFFF; text-decoration: none; }
+.doc { max-width: 720px; padding: clamp(40px, 6vw, 80px) 0 40px; }
+h1 { font-size: clamp(36px, 5vw, 60px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 700; }
+.lede { margin-top: 20px; font-size: 20px; line-height: 1.5; color: var(--mid); }
+h2 { margin-top: 56px; font-size: 26px; letter-spacing: -0.02em; font-weight: 700; }
+.doc p, .doc li { font-size: 17px; line-height: 1.6; }
+.doc p { margin-top: 14px; }
+.doc ul { margin: 14px 0 0; padding-left: 22px; }
+.doc li { margin-top: 8px; }
+.doc li b { font-weight: 600; }
+.doc .when { margin-top: 12px; font-size: 15px; color: var(--mid); }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 40px; padding: 40px 0 56px; font-size: 14px; line-height: 1.5; color: var(--mid); border-top: 1px solid var(--line); }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+footer nav a { padding: 12px 0; }
+</style>
+</head>
+<body>
+
+<header class="top pad">
+  <div class="wrap">
+    <nav class="nav" aria-label="Site">
+      <a class="brand" href="/">
+        <svg width="26" height="26" viewBox="0 0 90 90" aria-hidden="true"><g fill="#FF5500"><rect x="0" y="22.5" width="10" height="45" rx="2"/><rect x="20" y="0" width="10" height="90" rx="2"/><rect x="40" y="29.25" width="10" height="31.5" rx="2"/><rect x="60" y="9" width="10" height="72" rx="2"/><rect x="80" y="18" width="10" height="54" rx="2"/></g></svg>
+        waveform
+      </a>
+      <a href="/#install">Install</a>
+      <a href="https://github.com/mollykitten/waveform">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="pad">
+  <div class="wrap">
+    <article class="doc">
+      <h1>privacy</h1>
+      <p class="lede">waveform has no servers of its own, no analytics and no crash reporting. nobody behind it can see who you are or what you play. this page lists every place the app and this site talk to</p>
+      <p class="when">last changed 24 december 2026. the app is open source, so everything here can be checked in <a href="https://github.com/mollykitten/waveform">the code</a></p>
+
+      <h2>what the app sends, and where</h2>
+      <ul>
+        <li><b>soundcloud.</b> everything you browse and play comes from soundcloud, the same way its website gets it. when you sign in, you do it on soundcloud's own page inside the app: the app never sees your password, only the session token soundcloud gives back. likes and reposts you make go to soundcloud under your account</li>
+        <li><b>lrclib.net, for lyrics.</b> while the lyrics page is open, lrclib gets the title and artist of the playing track and nothing else: no account, no token. with the page closed nothing is sent</li>
+        <li><b>genius, for lyrics lrclib doesn't have.</b> when lrclib has nothing, or when you ask for genius yourself, genius gets the title and artist to find the song, and the app reads the words from that page. one request for a track, without cookies or an account</li>
+        <li><b>last.fm, only if you connect it.</b> it is off until you connect your account in settings. after that, what you play is sent to last.fm as now-playing and scrobbles</li>
+        <li><b>github, for updates.</b> the app asks github whether a newer release exists, and gets the update from there</li>
+      </ul>
+      <p>each of these services sees your ip address when the app talks to it, as any server does, and handles it under its own privacy policy</p>
+
+      <h2>what stays on your computer</h2>
+      <ul>
+        <li>your soundcloud session token, in a file in the app's own support folder</li>
+        <li>your settings, and your last.fm session if you connected one</li>
+        <li>the app's own play history, the last 2000 sessions, and the listening stats counted from soundcloud's history</li>
+        <li>what my wave learned from what you finish, skip and dislike. the people whose likes it compares with yours are never stored</li>
+        <li>caches of covers and waveforms, and logs you can read on the logs screen</li>
+      </ul>
+      <p>none of it is uploaded anywhere. signing out removes the token, and deleting the app's support folder removes the rest</p>
+
+      <h2>this website</h2>
+      <ul>
+        <li>no cookies, no analytics, no trackers</li>
+        <li>it is hosted on cloudflare, which processes your request and ip address to serve the page</li>
+        <li>the font comes from google fonts, and the version number in the header comes from the github api. your browser asks both directly, so google and github see your ip address</li>
+        <li>download buttons lead to github releases</li>
+      </ul>
+
+      <h2>questions</h2>
+      <p>open an issue on <a href="https://github.com/mollykitten/waveform/issues">github</a>, or write in <a href="https://t.me/waveformsc">the telegram channel</a></p>
+      <p>waveform is an unofficial client, not affiliated with or endorsed by soundcloud</p>
+    </article>
+
+    <footer>
+      <span>waveform, MIT</span>
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="https://github.com/mollykitten/waveform/blob/main/CHANGELOG.md">Changelog</a>
+        <a href="https://kitten.software">built by kitten.software</a>
+      </nav>
+    </footer>
+  </div>
+</main>
+</body>
+</html>
