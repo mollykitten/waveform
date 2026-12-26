@@ -6,3 +6,4 @@ Exec=waveform_app
 Icon=waveform
 Categories=AudioVideo;Audio;Player;
 Terminal=false
+StartupWMClass=com.waveform.waveform_app
