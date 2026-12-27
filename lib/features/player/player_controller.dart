@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import '../../core/api/liked_tracks.dart';
 import '../../core/api/providers.dart';
 import '../../core/api/soundcloud_api.dart';
 import '../../core/audio/audio_engine.dart';
+import '../../core/audio/soundcloud_web_player.dart';
 import '../../core/audio/playback_prefs.dart';
 import '../../core/audio/waveform_audio_handler.dart';
 import '../../core/drm/drm_stream_service.dart';
@@ -20,6 +22,15 @@ import '../../shared/models/track.dart';
 
 /// Событие «трек не проигрался» — для всплывающего уведомления в UI.
 /// [seq] растёт с каждым событием, чтобы listener срабатывал и на повтор.
+final protectedWebPlayerProvider = Provider<SoundcloudWebPlayer?>((ref) {
+  if (!Platform.isWindows || Platform.environment['FLUTTER_TEST'] == 'true') {
+    return null;
+  }
+  final player = SoundcloudWebPlayer();
+  ref.onDispose(player.dispose);
+  return player;
+});
+
 typedef Unplayable = ({int seq, String title, bool goPlus});
 
 /// Состояние плеера. Прогресс/признак «играет» приходят из [AudioEngine]
@@ -119,6 +130,8 @@ class PlayerState {
 
 class PlayerController extends Notifier<PlayerState> {
   AudioEngine get _engine => ref.read(audioEngineProvider);
+  SoundcloudWebPlayer? get _web => ref.read(protectedWebPlayerProvider);
+  bool _webActive = false;
   late ListeningTracker _listening;
 
   /// Очередь, из которой пришёл текущий трек (для next/previous).
@@ -182,6 +195,8 @@ class PlayerController extends Notifier<PlayerState> {
   @override
   PlayerState build() {
     final engine = ref.watch(audioEngineProvider);
+    final web = ref.watch(protectedWebPlayerProvider);
+    if (web != null) web.onEvent = _onWebEvent;
     _listening = ref.read(listeningTrackerProvider);
 
     _subs.add(
@@ -310,7 +325,46 @@ class PlayerController extends Notifier<PlayerState> {
 
   void _applyEngineVolume() {
     final v = state.volume;
-    _engine.setVolume(state.muted ? 0 : v * v * v);
+    final level = state.muted ? 0.0 : v * v * v;
+    if (_webActive) {
+      unawaited(_web?.setVolume(level));
+    } else {
+      _engine.setVolume(level);
+    }
+  }
+
+  void _onWebEvent(({String event, int pos}) e) {
+    if (!_webActive || state.track == null) return;
+    switch (e.event) {
+      case 'play':
+        _startedAt ??= DateTime.now();
+        if (!state.isPlaying) {
+          _listening.setPlaying(true);
+          state = state.copyWith(isPlaying: true);
+        }
+      case 'pause':
+        _listening.setPlaying(false);
+        if (state.isPlaying) state = state.copyWith(isPlaying: false);
+      case 'progress':
+        final p = Duration(milliseconds: e.pos);
+        if (e.pos > _maxPosMs) _maxPosMs = e.pos;
+        _listening.sample(positionMs: e.pos, playing: state.isPlaying);
+        if (state.position != p) state = state.copyWith(position: p);
+      case 'finish':
+        if (state.repeat) {
+          _restartListening(ListeningTransitionCause.naturalCompletion);
+          unawaited(_web?.seek(Duration.zero));
+          unawaited(_web?.resume());
+        } else {
+          next(reason: ListeningTransitionCause.naturalCompletion);
+        }
+      case 'error':
+        ref
+            .read(talkerProvider)
+            .warning('web player failed: ${state.track!.title}');
+        _webActive = false;
+        _markUnplayable(_loadToken, state.track!);
+    }
   }
 
   /// Запустить трек. [queue] — список-контекст для next/previous;
@@ -555,11 +609,51 @@ class PlayerController extends Notifier<PlayerState> {
   /// отдаёт 404 — тогда играем следующий источник. Мок/не streamable — тихо.
   Future<void> _load(Track track) async {
     final token = ++_loadToken;
+    final web = _web;
+    if (_webActive) {
+      _webActive = false;
+      await web?.stop();
+      if (token != _loadToken) return;
+    }
     if (track.blocked) {
       _markUnplayable(token, track);
       return;
     }
     final candidates = track.streamCandidates;
+    if (candidates.isEmpty &&
+        web != null &&
+        track.drmStreamCandidates.isNotEmpty) {
+      _staleAudioMute?.cancel();
+      _loadingToken = token;
+      final start = _start ?? Duration.zero;
+      // A normal track may still be on libmpv; stop it before the widget starts.
+      await _engine.stop();
+      if (token != _loadToken) return;
+      final ok = await web.play(track.permalinkUrl ?? '', start: start);
+      if (token != _loadToken) {
+        final current = state.track;
+        final stillProtected =
+            current != null &&
+            !current.blocked &&
+            current.streamCandidates.isEmpty &&
+            current.drmStreamCandidates.isNotEmpty;
+        if (!stillProtected) await web.stop();
+        return;
+      }
+      if (ok) {
+        _webActive = true;
+        _startedAt = DateTime.now();
+        _loadingToken = null;
+        _markSourceReady(token, positionMs: start.inMilliseconds);
+        _deadStreak = 0;
+        _start = null;
+        await web.setVolume(
+          state.muted ? 0 : state.volume * state.volume * state.volume,
+        );
+        return;
+      }
+      _loadingToken = null;
+    }
     // Нет незашифрованных источников — возможен GO+ (Widevine). Ни тех, ни
     // других (мок/не streamable) — тихо (UI оптимистичен, реальный «играет»
     // придёт из движка).
@@ -615,9 +709,11 @@ class PlayerController extends Notifier<PlayerState> {
   }
 
   /// Moves the playing source, or notes [position] for the one still loading.
-  void _seekTo(Duration position) {
+  Future<void> _seekTo(Duration position) async {
     if (_loading) {
       _start = position;
+    } else if (_webActive) {
+      await _web?.seek(position);
     } else {
       _engine.seek(position);
     }
@@ -727,7 +823,8 @@ class PlayerController extends Notifier<PlayerState> {
     final n = _upNext;
     if (n == null ||
         n.blocked ||
-        (n.streamCandidates.isEmpty && n.drmStreamCandidates.isEmpty)) {
+        (n.streamCandidates.isEmpty &&
+            (n.drmStreamCandidates.isEmpty || _web != null))) {
       await _engine.preloadNext(null);
       return;
     }
@@ -887,7 +984,12 @@ class PlayerController extends Notifier<PlayerState> {
     // ~5% ползунка. Кубическая «audio taper» растягивает её по всему ходу.
     // Смена громкости снимает mute — естественное поведение.
     state = state.copyWith(volume: v, muted: false);
-    _engine.setVolume(v * v * v);
+    final level = v * v * v;
+    if (_webActive) {
+      unawaited(_web?.setVolume(level));
+    } else {
+      _engine.setVolume(level);
+    }
     ref.read(playbackPrefsProvider.notifier).setVolume(v, muted: false);
   }
 
@@ -942,8 +1044,13 @@ class PlayerController extends Notifier<PlayerState> {
   /// The last track is over: wait at its start, so that play plays it again.
   void _stopAtEnd() {
     _listening.finish(ListeningTransitionCause.naturalCompletion);
-    _engine.pause();
-    _engine.seek(Duration.zero);
+    if (_webActive) {
+      unawaited(_web?.pause());
+      unawaited(_web?.seek(Duration.zero));
+    } else {
+      _engine.pause();
+      _engine.seek(Duration.zero);
+    }
     _ended = true;
     state = state.copyWith(
       isPlaying: false,
@@ -1062,12 +1169,20 @@ class PlayerController extends Notifier<PlayerState> {
     if (state.track == null) return;
     if (state.isPlaying) {
       _listening.setPlaying(false);
-      _engine.pause();
+      if (_webActive) {
+        unawaited(_web?.pause());
+      } else {
+        _engine.pause();
+      }
       state = state.copyWith(isPlaying: false);
     } else {
       if (_ended) _startOver();
       if (_sourceReady) _listening.setPlaying(true);
-      _engine.resume();
+      if (_webActive) {
+        unawaited(_web?.resume());
+      } else {
+        _engine.resume();
+      }
       state = state.copyWith(isPlaying: true);
     }
   }

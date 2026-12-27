@@ -13,6 +13,7 @@ class FakeAudioEngine implements AudioEngine {
   Duration? lastSeek;
   double? lastVolume;
   String? lastLoadedUrl;
+  int stops = 0;
 
   // ── Управление из тестов ──────────────────────────────────────────────
   /// Готов ли preload (контроллер решает swap vs next по этому флагу).
@@ -45,7 +46,7 @@ class FakeAudioEngine implements AudioEngine {
   @override
   Future<void> setVolume(double volume) async => lastVolume = volume;
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async => stops++;
   @override
   Future<void> preloadNext(String? url) async => lastPreloadUrl = url;
   @override
