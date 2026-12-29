@@ -11,6 +11,10 @@ All notable changes to Waveform are documented here. Format follows
   webkit2gtk, libsoup, libmpv or appindicator, which it used to need installed.
   the download is much larger. the tar.gz still uses system libraries.
 
+### fixed
+- lyrics are found when the uploader keeps a hashtag in their name, such as
+  `zombiqe #delsagate`.
+
 ## [0.7.1] — 2026-12-24
 
 lyrics that were there all along.
