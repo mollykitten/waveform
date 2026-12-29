@@ -6,7 +6,7 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
-## [0.7.2] — 2026-12-26
+## [0.7.2] — 2026-12-29
 
 an AppImage that brings its own libraries.
 
