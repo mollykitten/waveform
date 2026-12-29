@@ -73,6 +73,11 @@ for pattern in \
 done
 [ "$missing" = 0 ] || exit 1
 
+# the window's class is the application id (linux/CMakeLists.txt). a launcher
+# entry with another class leaves the window without its icon in the dock.
+grep -qx 'StartupWMClass=com.waveform.waveform_app' "$appdir"/*.desktop ||
+  { echo "::error::the desktop entry in the AppDir has the wrong StartupWMClass"; exit 1; }
+
 # never pack a widevine profile, before and after squashing
 "$here/tool/check_no_wvd.sh" "$appdir"
 

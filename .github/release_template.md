@@ -1,16 +1,14 @@
 <!-- release.yml uses this file as the github release body. -->
 
-## waveform v0.7.1
+## waveform v0.7.2
 
-a fix for lyrics that were there but not found:
+a linux release. nothing changes on macos and windows.
 
-- artists written in another alphabet, such as `фортуна⋆812` on soundcloud and
-  `FORTUNA 812` at lrclib and genius, are now recognised.
-- popular songs no longer come back empty from genius.
-- when genius doesn't know a track, its search opens in a window of the app, not
-  in your browser.
-
-lyrics are new since 0.7.0: press `T` on a playing track for its lyrics.
+- the AppImage is self-contained: it carries gtk, webkit, libmpv and the rest,
+  so it starts on a system that has none of them installed. the download grew
+  from about 20 MB to about 220 MB. the tar.gz still uses system libraries.
+- the AppImage's window is matched to its launcher entry, so the dock or
+  taskbar shows the waveform icon and keeps its windows together.
 
 see the [changelog](https://github.com/mollykitten/waveform/blob/main/CHANGELOG.md)
 for the full changes.
@@ -19,7 +17,7 @@ for the full changes.
 
 ### macos (12+)
 
-1. download `waveform-macos-v0.7.1.dmg` from the assets below.
+1. download `waveform-macos-v0.7.2.dmg` from the assets below.
 2. open the DMG and drag `Waveform.app` into applications.
 3. open waveform from applications.
 
@@ -32,9 +30,9 @@ later versions arrive through the built-in updater (sparkle).
 
 ### windows (when assets are attached)
 
-1. download `waveform-windows-v0.7.1-setup.exe` and run it. it installs per
+1. download `waveform-windows-v0.7.2-setup.exe` and run it. it installs per
    user, without admin rights, and updates itself through winsparkle.
-2. or download `waveform-windows-v0.7.1.zip`, extract the entire archive and
+2. or download `waveform-windows-v0.7.2.zip`, extract the entire archive and
    run `waveform_app.exe` with the extracted libraries and data beside it
    (no automatic updates).
 
@@ -43,11 +41,11 @@ the exact warning and available actions depend on the machine's policy.
 
 ### linux (when assets are attached)
 
-1. download `waveform-v0.7.1-x86_64.AppImage`, `chmod +x` it and run it.
+1. download `waveform-v0.7.2-x86_64.AppImage`, `chmod +x` it and run it.
    with `appimageupdatetool` installed it updates through zsync; without it
    the app points to this page.
-2. or download `waveform-linux-v0.7.1.tar.gz`, `mkdir -p ~/waveform`,
-   `tar xzf waveform-linux-v0.7.1.tar.gz -C ~/waveform` and run
+2. or download `waveform-linux-v0.7.2.tar.gz`, `mkdir -p ~/waveform`,
+   `tar xzf waveform-linux-v0.7.2.tar.gz -C ~/waveform` and run
    `~/waveform/waveform_app`; keep the bundled libraries and data beside it.
 
 the AppImage carries its own libraries, including the c library. the tar.gz

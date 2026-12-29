@@ -6,14 +6,22 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### fixed
+- lyrics are found when the uploader keeps a hashtag in their name, such as
+  `zombiqe #delsagate`.
+
+## [0.7.2] — 2026-12-29
+
+an AppImage that brings its own libraries.
+
 ### changed
 - linux: the AppImage is self-contained. it starts on systems without gtk,
   webkit2gtk, libsoup, libmpv or appindicator, which it used to need installed.
   the download is much larger. the tar.gz still uses system libraries.
 
 ### fixed
-- lyrics are found when the uploader keeps a hashtag in their name, such as
-  `zombiqe #delsagate`.
+- linux: the AppImage's launcher entry names the window class of the app, so
+  the dock or taskbar shows its icon and groups its windows.
 
 ## [0.7.1] — 2026-12-24
 
