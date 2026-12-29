@@ -306,9 +306,14 @@ bool _balanced(String text) {
 String _tidy(String text) =>
     text.replaceAll(_spaces, ' ').replaceAll(_edges, '');
 
-String _cleanUploader(String uploader) => _tidy(
-  uploader.replaceAll(_decoration, ' ').trim().replaceAll(_uploaderNoise, ''),
-);
+String _cleanUploader(String uploader) {
+  final name = _tidy(
+    uploader.replaceAll(_decoration, ' ').trim().replaceAll(_uploaderNoise, ''),
+  );
+  // `Someone #crew` is `Someone`, but a tag alone is all the name there is.
+  final untagged = _tidy(name.replaceAll(_hashtag, ' '));
+  return untagged.isEmpty ? name : untagged;
+}
 
 /// `Yung Lean ♦ Ginseng Strip` uploaded by Yung Lean is `Ginseng Strip`.
 /// Without the symbol the words are the song's: `Future Nostalgia`.

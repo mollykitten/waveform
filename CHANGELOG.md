@@ -6,6 +6,10 @@ All notable changes to Waveform are documented here. Format follows
 
 ## [Unreleased]
 
+### fixed
+- lyrics are found when the uploader keeps a hashtag in their name, such as
+  `zombiqe #delsagate`.
+
 ## [0.7.2] — 2026-12-29
 
 an AppImage that brings its own libraries.

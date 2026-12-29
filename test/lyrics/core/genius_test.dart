@@ -114,6 +114,19 @@ void main() {
     }
   });
 
+  test('leaves the tags out of the name of an uploader', () async {
+    final (page, server) = await find(
+      [_hit('z2', 'zombiqe')],
+      title: 'z2',
+      artist: 'zombiqe #delsagate',
+    );
+    expect(server.asked.single.uri.queryParameters, {'q': 'zombiqe z2'});
+    expect(page, isNotNull);
+
+    final (_, tagOnly) = await find([], title: 'z2', artist: '#delsagate');
+    expect(tagOnly.asked.single.uri.queryParameters, {'q': '#delsagate z2'});
+  });
+
   test('a slowed version has the words of the original', () async {
     final (page, _) = await find([
       _hit('A Song', 'Someone'),
